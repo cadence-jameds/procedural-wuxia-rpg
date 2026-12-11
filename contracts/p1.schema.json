@@ -1,0 +1,5403 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P1 engineering contract v1",
+  "description": "Validate objects with the corresponding $defs reference; semantic validations separately required.",
+  "$comment": "No runtime or upstream content included.",
+  "$defs": {
+    "Rules": {
+      "type": "object",
+      "properties": {
+        "rulesVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "tickHz": {
+          "const": 20
+        },
+        "maxStepsPerFrame": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "world": {
+          "type": "object",
+          "properties": {
+            "chunkMm": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 1000000
+            },
+            "collisionRadiusMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000
+            },
+            "coordinateLimitMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000000
+            },
+            "dayTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000000
+            },
+            "interactionRangeMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            },
+            "nearRadiusMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "nearDecisionTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            },
+            "farDecisionTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            }
+          },
+          "required": [
+            "chunkMm",
+            "collisionRadiusMm",
+            "coordinateLimitMm",
+            "dayTicks",
+            "interactionRangeMm",
+            "nearRadiusMm",
+            "nearDecisionTicks",
+            "farDecisionTicks"
+          ],
+          "additionalProperties": false
+        },
+        "character": {
+          "type": "object",
+          "properties": {
+            "baseAttribute": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "attributeCap": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "creationPoints": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "creationMax": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "levelCap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "realmCap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "inventorySlots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            },
+            "maxStat": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          "required": [
+            "baseAttribute",
+            "attributeCap",
+            "creationPoints",
+            "creationMax",
+            "levelCap",
+            "realmCap",
+            "inventorySlots",
+            "maxStat"
+          ],
+          "additionalProperties": false
+        },
+        "combat": {
+          "type": "object",
+          "properties": {
+            "startRangeMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            },
+            "retreatRangeMm": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20000
+            },
+            "approachTimeoutTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "retreatTimeoutTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "battleTimeoutTicks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "hitMinBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "hitMaxBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "hitBaseBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "parryBaseBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "parryCapBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "blockBaseBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "blockCapBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "critBaseBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "critCapBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "varianceMinBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "varianceMaxBp": {
+              "type": "integer",
+              "minimum": 10000,
+              "maximum": 20000
+            },
+            "blockMultiplierBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "critMultiplierBp": {
+              "type": "integer",
+              "minimum": 10000,
+              "maximum": 30000
+            },
+            "defenseBase": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "recoveryHpBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "reserveBp": {
+              "type": "object",
+              "properties": {
+                "steady": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "offense": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                },
+                "defense": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000
+                }
+              },
+              "required": [
+                "steady",
+                "offense",
+                "defense"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "startRangeMm",
+            "retreatRangeMm",
+            "approachTimeoutTicks",
+            "retreatTimeoutTicks",
+            "battleTimeoutTicks",
+            "hitMinBp",
+            "hitMaxBp",
+            "hitBaseBp",
+            "parryBaseBp",
+            "parryCapBp",
+            "blockBaseBp",
+            "blockCapBp",
+            "critBaseBp",
+            "critCapBp",
+            "varianceMinBp",
+            "varianceMaxBp",
+            "blockMultiplierBp",
+            "critMultiplierBp",
+            "defenseBase",
+            "recoveryHpBp",
+            "reserveBp"
+          ],
+          "additionalProperties": false
+        },
+        "training": {
+          "type": "object",
+          "properties": {
+            "baseMilliXpPerSec": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "insightStepBp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "capMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hpMilliPerConstitution": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "mpMilliPerResolve": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "mpMilliPerInnerLevel": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "meditationCapMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "baseMilliXpPerSec",
+            "insightStepBp",
+            "capMs",
+            "hpMilliPerConstitution",
+            "mpMilliPerResolve",
+            "mpMilliPerInnerLevel",
+            "meditationCapMs"
+          ],
+          "additionalProperties": false
+        },
+        "jianghu": {
+          "type": "object",
+          "properties": {
+            "slotMs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 86400000
+            },
+            "offlineCapMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxSlots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "summaryLimit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "journalLimit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "threatCap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "stockCap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "arrivalStockGain": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "minCooldownSlots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "noticeLifetimeSlots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "visitorLifetimeSlots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "slotMs",
+            "offlineCapMs",
+            "maxSlots",
+            "summaryLimit",
+            "journalLimit",
+            "threatCap",
+            "stockCap",
+            "arrivalStockGain",
+            "minCooldownSlots",
+            "noticeLifetimeSlots",
+            "visitorLifetimeSlots"
+          ],
+          "additionalProperties": false
+        },
+        "persistence": {
+          "type": "object",
+          "properties": {
+            "autosaveMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxImportBytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000000
+            },
+            "journalLimit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "maxCommandsPerTick": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "autosaveMs",
+            "maxImportBytes",
+            "journalLimit",
+            "maxCommandsPerTick"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rulesVersion",
+        "tickHz",
+        "maxStepsPerFrame",
+        "world",
+        "character",
+        "combat",
+        "training",
+        "jianghu",
+        "persistence"
+      ],
+      "additionalProperties": false
+    },
+    "MartialArt": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "category": {
+          "enum": [
+            "external",
+            "internal",
+            "lightness",
+            "guard",
+            "special"
+          ]
+        },
+        "weaponTypes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "unarmed",
+              "sword",
+              "saber",
+              "staff",
+              "spear",
+              "dagger",
+              "other"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "artLevel",
+                  "attribute",
+                  "factionRep",
+                  "hasItem",
+                  "questComplete",
+                  "atLocation",
+                  "always"
+                ]
+              },
+              "ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_.:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "difficultyBp": {
+          "type": "integer",
+          "minimum": 4000,
+          "maximum": 12000
+        },
+        "moveIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "trainingCurveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "schoolId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "passiveModifiers": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "mp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "atk": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "def": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "accuracy": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "evasion": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "speedMmPerSec": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "guardBonusBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "blockBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "levelGate": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "weaponTypes",
+        "requirements",
+        "difficultyBp",
+        "moveIds",
+        "trainingCurveId",
+        "schoolId",
+        "passiveModifiers",
+        "levelGate"
+      ],
+      "additionalProperties": false
+    },
+    "Move": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "artId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "requiredLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "weaponTypes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "unarmed",
+              "sword",
+              "saber",
+              "staff",
+              "spear",
+              "dagger",
+              "other"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "rangeMm": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "windupTicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "impactOffsetsTicks": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "recoveryTicks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600
+        },
+        "mpCost": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "cooldownTicks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12000
+        },
+        "powerBpByHit": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50000
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "hitBonusBp": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "critBonusBp": {
+          "type": "integer",
+          "minimum": -10000,
+          "maximum": 10000
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "damage",
+                  "guardBreak",
+                  "buff",
+                  "debuff",
+                  "healHP",
+                  "restoreMP",
+                  "stun",
+                  "bleed",
+                  "push"
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "durationTicks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12000
+              },
+              "stackPolicy": {
+                "enum": [
+                  "replace",
+                  "max",
+                  "refresh"
+                ]
+              },
+              "on": {
+                "enum": [
+                  "hit",
+                  "crit",
+                  "block",
+                  "always"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "value",
+              "durationTicks",
+              "stackPolicy",
+              "on"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "behaviorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "vfxId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "logTemplateIds": {
+          "type": "object",
+          "properties": {
+            "cast": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "hit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "dodge": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "parry": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "block": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "crit": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "miss": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "cancel": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "cast",
+            "hit",
+            "dodge",
+            "parry",
+            "block",
+            "crit",
+            "miss",
+            "cancel"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id",
+        "artId",
+        "name",
+        "requiredLevel",
+        "weaponTypes",
+        "rangeMm",
+        "windupTicks",
+        "impactOffsetsTicks",
+        "recoveryTicks",
+        "mpCost",
+        "cooldownTicks",
+        "powerBpByHit",
+        "hitBonusBp",
+        "critBonusBp",
+        "effects",
+        "behaviorId",
+        "vfxId",
+        "logTemplateIds"
+      ],
+      "additionalProperties": false
+    },
+    "WorldLocation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "kind": {
+          "enum": [
+            "village",
+            "forest",
+            "school",
+            "town",
+            "ferry",
+            "ridge",
+            "valley",
+            "dungeon"
+          ]
+        },
+        "anchorX": {
+          "type": "integer",
+          "minimum": -20000000,
+          "maximum": 20000000
+        },
+        "anchorZ": {
+          "type": "integer",
+          "minimum": -20000000,
+          "maximum": 20000000
+        },
+        "connectionIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "sceneRecipeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "allowedCombatMode": {
+          "enum": [
+            "none",
+            "spar",
+            "fight",
+            "both"
+          ]
+        },
+        "safe": {
+          "type": "boolean"
+        },
+        "npcIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "trainingPlaceBp": {
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 15000
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "anchorX",
+        "anchorZ",
+        "connectionIds",
+        "sceneRecipeId",
+        "allowedCombatMode",
+        "safe",
+        "npcIds",
+        "trainingPlaceBp"
+      ],
+      "additionalProperties": false
+    },
+    "WorldEdge": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "a": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "b": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "pathRecipeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "walkable": {
+          "type": "boolean"
+        },
+        "mandatory": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "a",
+        "b",
+        "pathRecipeId",
+        "walkable",
+        "mandatory"
+      ],
+      "additionalProperties": false
+    },
+    "Faction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "homeLocationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "artLevel",
+                  "attribute",
+                  "factionRep",
+                  "hasItem",
+                  "questComplete",
+                  "atLocation",
+                  "always"
+                ]
+              },
+              "ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_.:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "relationDefaults": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "maxProperties": 10000
+        },
+        "schoolArtIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "reputationRules": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "maxProperties": 10000
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "homeLocationId",
+        "requirements",
+        "relationDefaults",
+        "schoolArtIds",
+        "reputationRules"
+      ],
+      "additionalProperties": false
+    },
+    "NPCProfile": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "role": {
+          "enum": [
+            "master",
+            "merchant",
+            "villager",
+            "enemy",
+            "guard"
+          ]
+        },
+        "factionId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "personality": {
+          "type": "object",
+          "properties": {
+            "courage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "kindness": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "discipline": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "courage",
+            "kindness",
+            "discipline"
+          ],
+          "additionalProperties": false
+        },
+        "scheduleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "artLoadout": {
+          "type": "object",
+          "properties": {
+            "external": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "internal": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lightness": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "guard": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "external",
+            "internal",
+            "lightness",
+            "guard"
+          ],
+          "additionalProperties": false
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "constitution": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "agility": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "insight": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "resolve": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "fortune": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "strength",
+            "constitution",
+            "agility",
+            "insight",
+            "resolve",
+            "fortune"
+          ],
+          "additionalProperties": false
+        },
+        "dialogueId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "appearanceRecipeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "criticalQuest": {
+          "type": "boolean"
+        },
+        "hostile": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "role",
+        "factionId",
+        "personality",
+        "scheduleId",
+        "artLoadout",
+        "stats",
+        "dialogueId",
+        "appearanceRecipeId",
+        "criticalQuest",
+        "hostile"
+      ],
+      "additionalProperties": false
+    },
+    "ItemTemplate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "category": {
+          "enum": [
+            "weapon",
+            "armor",
+            "accessory",
+            "consumable",
+            "material",
+            "quest"
+          ]
+        },
+        "stackCap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "quality": {
+          "enum": [
+            "normal",
+            "fine",
+            "superior",
+            "rare"
+          ]
+        },
+        "weaponType": {
+          "enum": [
+            "unarmed",
+            "sword",
+            "saber",
+            "staff",
+            "spear",
+            "dagger",
+            "other"
+          ]
+        },
+        "basePrice": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "statModifiers": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "mp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "atk": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "def": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "accuracy": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "evasion": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "speedMmPerSec": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "guardBonusBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "blockBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "effectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "equipSlot": {
+          "enum": [
+            "weapon",
+            "armor",
+            "accessory",
+            "shoes"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "stackCap",
+        "quality",
+        "basePrice",
+        "statModifiers"
+      ],
+      "additionalProperties": false
+    },
+    "ItemInstance": {
+      "type": "object",
+      "properties": {
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "rolledModifiers": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "mp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "atk": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "def": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "accuracy": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "evasion": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "speedMmPerSec": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "guardBonusBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "blockBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "boundFlag": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "instanceId",
+        "templateId",
+        "quantity",
+        "rolledModifiers",
+        "boundFlag"
+      ],
+      "additionalProperties": false
+    },
+    "LootTable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "eligiblePredicate": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "artLevel",
+                "attribute",
+                "factionRep",
+                "hasItem",
+                "questComplete",
+                "atLocation",
+                "always"
+              ]
+            },
+            "ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "type": "integer",
+              "minimum": -100000,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "kind",
+            "ref",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "weight": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "countRange": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 999
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "condition": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "artLevel",
+                      "attribute",
+                      "factionRep",
+                      "hasItem",
+                      "questComplete",
+                      "atLocation",
+                      "always"
+                    ]
+                  },
+                  "ref": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-z][a-z0-9_.:-]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "type": "integer",
+                    "minimum": -100000,
+                    "maximum": 100000
+                  }
+                },
+                "required": [
+                  "kind",
+                  "ref",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "itemId",
+              "weight",
+              "countRange",
+              "condition"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "guaranteedRewards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999
+              }
+            },
+            "required": [
+              "itemId",
+              "quantity"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "id",
+        "eligiblePredicate",
+        "entries",
+        "guaranteedRewards"
+      ],
+      "additionalProperties": false
+    },
+    "Shop": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "locationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "stock": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "templateId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "cap": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              }
+            },
+            "required": [
+              "templateId",
+              "qty",
+              "cap"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "priceBp": {
+          "type": "integer",
+          "minimum": 7000,
+          "maximum": 13000
+        },
+        "availabilityEventId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "locationId",
+        "stock",
+        "priceBp",
+        "availabilityEventId"
+      ],
+      "additionalProperties": false
+    },
+    "Quest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "giverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "artLevel",
+                  "attribute",
+                  "factionRep",
+                  "hasItem",
+                  "questComplete",
+                  "atLocation",
+                  "always"
+                ]
+              },
+              "ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_.:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              }
+            },
+            "required": [
+              "kind",
+              "ref",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "defeat",
+                  "talk",
+                  "hold",
+                  "explore",
+                  "submit"
+                ]
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999
+              }
+            },
+            "required": [
+              "kind",
+              "targetId",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10000
+        },
+        "rewards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_.:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "silver": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "itemId",
+              "quantity",
+              "silver"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "repeatPolicy": {
+          "enum": [
+            "once",
+            "repeat"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "giverId",
+        "conditions",
+        "objectives",
+        "rewards",
+        "repeatPolicy"
+      ],
+      "additionalProperties": false
+    },
+    "QuestState": {
+      "type": "object",
+      "properties": {
+        "questId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "instanceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "state": {
+          "enum": [
+            "offered",
+            "accepted",
+            "inProgress",
+            "ready",
+            "completed",
+            "abandoned",
+            "failed"
+          ]
+        },
+        "objectiveProgress": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "acceptedTick": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rewardEventId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "questId",
+        "instanceId",
+        "state",
+        "objectiveProgress",
+        "acceptedTick",
+        "rewardEventId"
+      ],
+      "additionalProperties": false
+    },
+    "ActorState": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "locationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "xMm": {
+          "type": "integer",
+          "minimum": -20000000,
+          "maximum": 20000000
+        },
+        "zMm": {
+          "type": "integer",
+          "minimum": -20000000,
+          "maximum": 20000000
+        },
+        "attributes": {
+          "type": "object",
+          "properties": {
+            "strength": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "constitution": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "agility": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "insight": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "resolve": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            },
+            "fortune": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 60
+            }
+          },
+          "required": [
+            "strength",
+            "constitution",
+            "agility",
+            "insight",
+            "resolve",
+            "fortune"
+          ],
+          "additionalProperties": false
+        },
+        "realm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "baseModifiers": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "mp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "atk": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "def": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "accuracy": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "evasion": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "speedMmPerSec": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "guardBonusBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "blockBp": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "hp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "mp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "arts": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "xp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "level",
+              "xp"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 1000
+        },
+        "equipped": {
+          "type": "object",
+          "properties": {
+            "weapon": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "armor": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "accessory": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shoes": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "weapon",
+            "armor",
+            "accessory",
+            "shoes"
+          ],
+          "additionalProperties": false
+        },
+        "loadout": {
+          "type": "object",
+          "properties": {
+            "external": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "internal": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lightness": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "guard": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "external",
+            "internal",
+            "lightness",
+            "guard"
+          ],
+          "additionalProperties": false
+        },
+        "inventoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "statuses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "kind": {
+                "enum": [
+                  "damage",
+                  "guardBreak",
+                  "buff",
+                  "debuff",
+                  "healHP",
+                  "restoreMP",
+                  "stun",
+                  "bleed",
+                  "push"
+                ]
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -100000,
+                "maximum": 100000
+              },
+              "expiresTick": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sourceActionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_.:-]*$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "value",
+              "expiresTick",
+              "sourceActionId"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "combatPolicy": {
+          "enum": [
+            "steady",
+            "offense",
+            "defense"
+          ]
+        },
+        "alive": {
+          "type": "boolean"
+        },
+        "relationships": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "maxProperties": 10000
+        }
+      },
+      "required": [
+        "id",
+        "templateId",
+        "name",
+        "locationId",
+        "xMm",
+        "zMm",
+        "attributes",
+        "realm",
+        "baseModifiers",
+        "hp",
+        "mp",
+        "arts",
+        "equipped",
+        "loadout",
+        "inventoryId",
+        "statuses",
+        "combatPolicy",
+        "alive",
+        "relationships"
+      ],
+      "additionalProperties": false
+    },
+    "NPCState": {
+      "type": "object",
+      "properties": {
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "logicLocationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "activity": {
+          "enum": [
+            "idle",
+            "work",
+            "rest",
+            "teach",
+            "shop",
+            "patrol",
+            "travel",
+            "combat"
+          ]
+        },
+        "nextDecisionTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "relations": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "maxProperties": 10000
+        },
+        "goalId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "worldEventFlags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "actorId",
+        "logicLocationId",
+        "activity",
+        "nextDecisionTick",
+        "relations",
+        "goalId",
+        "worldEventFlags"
+      ],
+      "additionalProperties": false
+    },
+    "WorldDelta": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "kind": {
+          "enum": [
+            "opened",
+            "objectRemoved",
+            "threat",
+            "notice",
+            "visitor",
+            "stock"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "eventId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "targetId",
+        "revision",
+        "value",
+        "eventId"
+      ],
+      "additionalProperties": false
+    },
+    "Action": {
+      "type": "object",
+      "properties": {
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "actionSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "battleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "moveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "startTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "hitTicks": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "paidMp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cancelled": {
+          "type": "boolean"
+        },
+        "hitBitmap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "recoveryEndTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "actionId",
+        "actionSeq",
+        "battleId",
+        "actorId",
+        "targetId",
+        "moveId",
+        "startTick",
+        "hitTicks",
+        "paidMp",
+        "cancelled",
+        "hitBitmap",
+        "recoveryEndTick"
+      ],
+      "additionalProperties": false
+    },
+    "CombatState": {
+      "type": "object",
+      "properties": {
+        "battleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "mode": {
+          "enum": [
+            "fight",
+            "spar"
+          ]
+        },
+        "actorIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "stateByActor": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "enum": [
+              "approach",
+              "ready",
+              "windup",
+              "recovery",
+              "retreat"
+            ]
+          },
+          "maxProperties": 2
+        },
+        "startedTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "actionQueue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "minItems": 0,
+          "maxItems": 16
+        },
+        "actionSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "combatPrngState": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "cooldowns": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxProperties": 10000
+          },
+          "maxProperties": 10000
+        },
+        "approachDeadlineByActor": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxProperties": 2
+        },
+        "retreatDeadlineByActor": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxProperties": 2
+        },
+        "rewardStatus": {
+          "enum": [
+            "pending",
+            "none"
+          ]
+        },
+        "practiceGainByActor": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "maxProperties": 2
+        }
+      },
+      "required": [
+        "battleId",
+        "mode",
+        "actorIds",
+        "stateByActor",
+        "startedTick",
+        "actionQueue",
+        "actionSeq",
+        "combatPrngState",
+        "cooldowns",
+        "approachDeadlineByActor",
+        "retreatDeadlineByActor",
+        "rewardStatus",
+        "practiceGainByActor"
+      ],
+      "additionalProperties": false
+    },
+    "OfflineActivity": {
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "kind": {
+          "enum": [
+            "training",
+            "meditation"
+          ]
+        },
+        "startWallMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rateMilliPerSec": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "carry": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999999
+        },
+        "targetArtId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "maxDurationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "elapsedEligibleMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rulesVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "activityId",
+        "kind",
+        "startWallMs",
+        "rateMilliPerSec",
+        "carry",
+        "targetArtId",
+        "maxDurationMs",
+        "elapsedEligibleMs",
+        "rulesVersion"
+      ],
+      "additionalProperties": false
+    },
+    "JianghuEventDef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "cooldownSlots": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "locationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "kind": {
+          "enum": [
+            "arrival",
+            "notice",
+            "threat"
+          ]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "newsTemplateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "lifetimeSlots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "weight",
+        "cooldownSlots",
+        "locationId",
+        "kind",
+        "targetId",
+        "newsTemplateId",
+        "lifetimeSlots"
+      ],
+      "additionalProperties": false
+    },
+    "JianghuEvent": {
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "ruleVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "kind": {
+          "enum": [
+            "arrival",
+            "notice",
+            "threat",
+            "expireVisitor",
+            "expireNotice"
+          ]
+        },
+        "locationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "actorIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "occurredEventClockMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "visitor",
+                  "notice",
+                  "threat",
+                  "stock"
+                ]
+              },
+              "targetId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "before": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              },
+              "after": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000
+              }
+            },
+            "required": [
+              "kind",
+              "targetId",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "newsTemplateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "newsParams": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxProperties": 10000
+        },
+        "status": {
+          "enum": [
+            "active",
+            "history"
+          ]
+        },
+        "read": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "eventId",
+        "slot",
+        "ruleVersion",
+        "kind",
+        "locationId",
+        "actorIds",
+        "occurredEventClockMs",
+        "changes",
+        "newsTemplateId",
+        "newsParams",
+        "status",
+        "read"
+      ],
+      "additionalProperties": false
+    },
+    "Journal": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "eventRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "category": {
+          "enum": [
+            "combat",
+            "jianghu",
+            "system"
+          ]
+        },
+        "activeTick": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "eventClockMs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "maxProperties": 10000
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAtMs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "eventRef",
+        "category",
+        "activeTick",
+        "eventClockMs",
+        "templateId",
+        "params",
+        "read",
+        "createdAtMs"
+      ],
+      "additionalProperties": false
+    },
+    "CatchUpSummary": {
+      "type": "object",
+      "properties": {
+        "settlementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "fromMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "toMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "actualElapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "appliedMsByActivity": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "meditation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "training": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "jianghu": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "hp",
+            "meditation",
+            "training",
+            "jianghu"
+          ],
+          "additionalProperties": false
+        },
+        "hpGain": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "mpGain": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "trainingGains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "artId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "xpGain": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "levelBefore": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "levelAfter": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "stopReason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "cap",
+                      "duration",
+                      "gate",
+                      "full"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "artId",
+              "xpGain",
+              "levelBefore",
+              "levelAfter",
+              "stopReason"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "eventIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "slotsProcessed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "noNewEvents": {
+          "type": "boolean"
+        },
+        "clockWarning": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "settlementId",
+        "fromMs",
+        "toMs",
+        "actualElapsedMs",
+        "appliedMsByActivity",
+        "hpGain",
+        "mpGain",
+        "trainingGains",
+        "eventIds",
+        "slotsProcessed",
+        "noNewEvents",
+        "clockWarning"
+      ],
+      "additionalProperties": false
+    },
+    "RegionEventState": {
+      "type": "object",
+      "properties": {
+        "threatByLocation": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "maxProperties": 10000
+        },
+        "visitor": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "eventId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                "expiresSlot": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "actorId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                "locationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                }
+              },
+              "required": [
+                "eventId",
+                "expiresSlot",
+                "actorId",
+                "locationId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "eventId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                "expiresSlot": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "locationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                "questId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                }
+              },
+              "required": [
+                "eventId",
+                "expiresSlot",
+                "locationId",
+                "questId"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "threatByLocation",
+        "visitor",
+        "notice"
+      ],
+      "additionalProperties": false
+    },
+    "Inventory": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "silver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemInstance"
+          },
+          "minItems": 0,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "id",
+        "silver",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "GameSave": {
+      "type": "object",
+      "properties": {
+        "saveVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "contentVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "rulesVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "generationVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "saveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-z][a-z0-9_.:-]*$"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "worldSeed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "rngStreams": {
+          "type": "object",
+          "properties": {
+            "combat": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "worldRuntime": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "loot": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          "required": [
+            "combat",
+            "worldRuntime",
+            "loot"
+          ],
+          "additionalProperties": false
+        },
+        "activeTick": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "player": {
+          "$ref": "#/$defs/ActorState"
+        },
+        "actors": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/ActorState"
+          },
+          "maxProperties": 10000
+        },
+        "inventories": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Inventory"
+          },
+          "maxProperties": 10000
+        },
+        "worldDeltas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorldDelta"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "npcStates": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/NPCState"
+          },
+          "maxProperties": 10000
+        },
+        "factions": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "maxProperties": 10000
+        },
+        "shops": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Shop"
+          },
+          "maxProperties": 10000
+        },
+        "quests": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/QuestState"
+          },
+          "maxProperties": 10000
+        },
+        "activeCombat": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CombatState"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offlineActivity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OfflineActivity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "regenCarries": {
+          "type": "object",
+          "properties": {
+            "hp": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999999
+            }
+          },
+          "required": [
+            "hp"
+          ],
+          "additionalProperties": false
+        },
+        "lastSettledWallMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "eventClockMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nextEventSlot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "eventCooldowns": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxProperties": 10000
+        },
+        "regionEvents": {
+          "$ref": "#/$defs/RegionEventState"
+        },
+        "eventJournal": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JianghuEvent"
+          },
+          "minItems": 0,
+          "maxItems": 500
+        },
+        "journal": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Journal"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "lastSummary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CatchUpSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rewardLedger": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "minItems": 0,
+          "maxItems": 100000
+        },
+        "nextGlobalEventSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "movement": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "targetX": {
+                "type": "integer",
+                "minimum": -20000000,
+                "maximum": 20000000
+              },
+              "targetZ": {
+                "type": "integer",
+                "minimum": -20000000,
+                "maximum": 20000000
+              },
+              "carryMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 19
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "xMm": {
+                      "type": "integer",
+                      "minimum": -20000000,
+                      "maximum": 20000000
+                    },
+                    "zMm": {
+                      "type": "integer",
+                      "minimum": -20000000,
+                      "maximum": 20000000
+                    }
+                  },
+                  "required": [
+                    "xMm",
+                    "zMm"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 0,
+                "maxItems": 10000
+              },
+              "nextWaypoint": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "targetX",
+              "targetZ",
+              "carryMm",
+              "path",
+              "nextWaypoint"
+            ],
+            "additionalProperties": false
+          },
+          "maxProperties": 10000
+        }
+      },
+      "required": [
+        "saveVersion",
+        "contentVersion",
+        "rulesVersion",
+        "generationVersion",
+        "saveId",
+        "revision",
+        "worldSeed",
+        "rngStreams",
+        "activeTick",
+        "player",
+        "actors",
+        "inventories",
+        "worldDeltas",
+        "npcStates",
+        "factions",
+        "shops",
+        "quests",
+        "activeCombat",
+        "offlineActivity",
+        "regenCarries",
+        "lastSettledWallMs",
+        "eventClockMs",
+        "nextEventSlot",
+        "eventCooldowns",
+        "regionEvents",
+        "eventJournal",
+        "journal",
+        "lastSummary",
+        "rewardLedger",
+        "nextGlobalEventSeq",
+        "movement"
+      ],
+      "additionalProperties": false
+    },
+    "Command": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "MoveTo"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "xMm": {
+              "type": "integer",
+              "minimum": -20000000,
+              "maximum": 20000000
+            },
+            "zMm": {
+              "type": "integer",
+              "minimum": -20000000,
+              "maximum": 20000000
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "xMm",
+            "zMm"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "Interact"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "targetId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "StartCombat"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "mode": {
+              "enum": [
+                "fight",
+                "spar"
+              ]
+            },
+            "confirmHostile": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "targetId",
+            "mode",
+            "confirmHostile"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "Retreat"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "UseItem"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "instanceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "instanceId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "Equip"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "slot": {
+              "enum": [
+                "weapon",
+                "armor",
+                "accessory",
+                "shoes"
+              ]
+            },
+            "instanceId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "slot",
+            "instanceId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "SetCombatPolicy"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "policy": {
+              "enum": [
+                "steady",
+                "offense",
+                "defense"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "policy"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "LearnArt"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "artId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "teacherId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "artId",
+            "teacherId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "StartTraining"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "artId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "artId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "StartMeditation"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "StopActivity"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "Buy"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "shopId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "templateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "shopId",
+            "templateId",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "Sell"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "shopId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "instanceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "shopId",
+            "instanceId",
+            "quantity"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "AcceptQuest"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "questId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "questId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "TurnInQuest"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "instanceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "instanceId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ReadNews"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "eventId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "AdvanceRealm"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "SetLoadout"
+            },
+            "commandId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "loadout": {
+              "type": "object",
+              "properties": {
+                "external": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-z][a-z0-9_.:-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "internal": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-z][a-z0-9_.:-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lightness": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-z][a-z0-9_.:-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "guard": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[a-z][a-z0-9_.:-]*$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "external",
+                "internal",
+                "lightness",
+                "guard"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "commandId",
+            "actorId",
+            "tick",
+            "seq",
+            "loadout"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FightEvent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "CastStarted"
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "battleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "moveId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "mpCost": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hitTicks": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "minItems": 1,
+              "maxItems": 8
+            },
+            "recoveryEndTick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "presentationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "eventSeq",
+            "tick",
+            "battleId",
+            "actorId",
+            "targetId",
+            "moveId",
+            "actionId",
+            "mpCost",
+            "hitTicks",
+            "recoveryEndTick",
+            "presentationId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "HitResolved"
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "battleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "targetId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "moveId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "hitIndex": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "result": {
+              "enum": [
+                "hit",
+                "crit",
+                "block",
+                "dodge",
+                "parry",
+                "miss",
+                "cancel"
+              ]
+            },
+            "hpBefore": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hpAfter": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "appliedDamage": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "presentationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "eventSeq",
+            "tick",
+            "battleId",
+            "actorId",
+            "targetId",
+            "moveId",
+            "actionId",
+            "hitIndex",
+            "result",
+            "hpBefore",
+            "hpAfter",
+            "appliedDamage",
+            "presentationId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "StatusChanged"
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "battleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "statusId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "change": {
+              "enum": [
+                "added",
+                "removed",
+                "refreshed"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "eventSeq",
+            "tick",
+            "battleId",
+            "actorId",
+            "statusId",
+            "change"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "CombatEnded"
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "battleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "outcome": {
+              "enum": [
+                "victory",
+                "defeat",
+                "sparWin",
+                "sparLoss",
+                "retreat",
+                "unreachable",
+                "timeout"
+              ]
+            },
+            "winnerId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-z][a-z0-9_.:-]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "eventSeq",
+            "tick",
+            "battleId",
+            "outcome",
+            "winnerId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "RewardGranted"
+            },
+            "eventId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "eventSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "tick": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "battleId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "rewardId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "actorId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_.:-]*$"
+            },
+            "silver": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "itemIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            }
+          },
+          "required": [
+            "type",
+            "eventId",
+            "eventSeq",
+            "tick",
+            "battleId",
+            "rewardId",
+            "actorId",
+            "silver",
+            "itemIds"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Content": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "contentVersion": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "arts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MartialArt"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Move"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorldLocation"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorldEdge"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "factions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Faction"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "npcs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NPCProfile"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ItemTemplate"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "lootTables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LootTable"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "shops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Shop"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "quests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Quest"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "jianghuEvents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JianghuEventDef"
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "logTemplates": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[a-z][a-z0-9_.:-]*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "maxProperties": 10000
+        },
+        "originalSourceLedger": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_.:-]*$"
+              },
+              "origin": {
+                "const": "original-p1"
+              },
+              "status": {
+                "const": "original-design"
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            },
+            "required": [
+              "id",
+              "origin",
+              "status",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "contentVersion",
+        "arts",
+        "moves",
+        "locations",
+        "edges",
+        "factions",
+        "npcs",
+        "items",
+        "lootTables",
+        "shops",
+        "quests",
+        "jianghuEvents",
+        "logTemplates",
+        "originalSourceLedger"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Rules"
+    },
+    {
+      "$ref": "#/$defs/Content"
+    },
+    {
+      "$ref": "#/$defs/GameSave"
+    }
+  ]
+}

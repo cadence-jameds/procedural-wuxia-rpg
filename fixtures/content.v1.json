@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": 1,
+  "arts": [
+    {
+      "id": "art.palm",
+      "name": "青石掌",
+      "category": "external",
+      "weaponTypes": [
+        "unarmed"
+      ],
+      "requirements": [],
+      "difficultyBp": 10000,
+      "moveIds": [
+        "move.dust",
+        "move.stone"
+      ],
+      "trainingCurveId": "curve.quadratic.v1",
+      "schoolId": null,
+      "passiveModifiers": {},
+      "levelGate": 100
+    },
+    {
+      "id": "art.sword",
+      "name": "流雲劍法",
+      "category": "external",
+      "weaponTypes": [
+        "sword"
+      ],
+      "requirements": [],
+      "difficultyBp": 10000,
+      "moveIds": [
+        "move.wind",
+        "move.cloud",
+        "move.willow"
+      ],
+      "trainingCurveId": "curve.quadratic.v1",
+      "schoolId": "faction.school",
+      "passiveModifiers": {},
+      "levelGate": 100
+    },
+    {
+      "id": "art.breath",
+      "name": "靜泉心法",
+      "category": "internal",
+      "weaponTypes": [],
+      "requirements": [],
+      "difficultyBp": 10000,
+      "moveIds": [],
+      "trainingCurveId": "curve.quadratic.v1",
+      "schoolId": "faction.school",
+      "passiveModifiers": {},
+      "levelGate": 100
+    },
+    {
+      "id": "art.step",
+      "name": "踏葉身法",
+      "category": "lightness",
+      "weaponTypes": [],
+      "requirements": [],
+      "difficultyBp": 10000,
+      "moveIds": [],
+      "trainingCurveId": "curve.quadratic.v1",
+      "schoolId": null,
+      "passiveModifiers": {},
+      "levelGate": 100
+    },
+    {
+      "id": "art.guard",
+      "name": "守中式",
+      "category": "guard",
+      "weaponTypes": [],
+      "requirements": [],
+      "difficultyBp": 10000,
+      "moveIds": [],
+      "trainingCurveId": "curve.quadratic.v1",
+      "schoolId": null,
+      "passiveModifiers": {},
+      "levelGate": 100
+    }
+  ],
+  "moves": [
+    {
+      "id": "move.dust",
+      "artId": "art.palm",
+      "name": "拂塵掌",
+      "requiredLevel": 1,
+      "weaponTypes": [
+        "unarmed"
+      ],
+      "rangeMm": 1500,
+      "windupTicks": 5,
+      "impactOffsetsTicks": [
+        5
+      ],
+      "recoveryTicks": 9,
+      "mpCost": 0,
+      "cooldownTicks": 0,
+      "powerBpByHit": [
+        9000
+      ],
+      "hitBonusBp": 0,
+      "critBonusBp": 0,
+      "effects": [],
+      "behaviorId": "behavior.melee",
+      "vfxId": "vfx.dust",
+      "logTemplateIds": {
+        "cast": "log.cast",
+        "hit": "log.hit",
+        "dodge": "log.dodge",
+        "parry": "log.parry",
+        "block": "log.block",
+        "crit": "log.crit",
+        "miss": "log.miss",
+        "cancel": "log.cancel"
+      }
+    },
+    {
+      "id": "move.stone",
+      "artId": "art.palm",
+      "name": "沉石掌",
+      "requiredLevel": 5,
+      "weaponTypes": [
+        "unarmed"
+      ],
+      "rangeMm": 1500,
+      "windupTicks": 8,
+      "impactOffsetsTicks": [
+        8
+      ],
+      "recoveryTicks": 14,
+      "mpCost": 7,
+      "cooldownTicks": 60,
+      "powerBpByHit": [
+        14500
+      ],
+      "hitBonusBp": 0,
+      "critBonusBp": 0,
+      "effects": [
+        {
+          "kind": "guardBreak",
+          "value": 500,
+          "durationTicks": 20,
+          "stackPolicy": "refresh",
+          "on": "hit"
+        }
+      ],
+      "behaviorId": "behavior.melee",
+      "vfxId": "vfx.stone",
+      "logTemplateIds": {
+        "cast": "log.cast",
+        "hit": "log.hit",
+        "dodge": "log.dodge",
+        "parry": "log.parry",
+        "block": "log.block",
+        "crit": "log.crit",
+        "miss": "log.miss",
+        "cancel": "log.cancel"
+      }
+    },
+    {
+      "id": "move.wind",
+      "artId": "art.sword",
+      "name": "破風式",
+      "requiredLevel": 1,
+      "weaponTypes": [
+        "sword"
+      ],
+      "rangeMm": 2000,
+      "windupTicks": 5,
+      "impactOffsetsTicks": [
+        5
+      ],
+      "recoveryTicks": 9,
+      "mpCost": 0,
+      "cooldownTicks": 0,
+      "powerBpByHit": [
+        10000
+      ],
+      "hitBonusBp": 0,
+      "critBonusBp": 0,
+      "effects": [],
+      "behaviorId": "behavior.melee",
+      "vfxId": "vfx.wind",
+      "logTemplateIds": {
+        "cast": "log.cast",
+        "hit": "log.hit",
+        "dodge": "log.dodge",
+        "parry": "log.parry",
+        "block": "log.block",
+        "crit": "log.crit",
+        "miss": "log.miss",
+        "cancel": "log.cancel"
+      }
+    },
+    {
+      "id": "move.cloud",
+      "artId": "art.sword",
+      "name": "回雲式",
+      "requiredLevel": 5,
+      "weaponTypes": [
+        "sword"
+      ],
+      "rangeMm": 2000,
+      "windupTicks": 7,
+      "impactOffsetsTicks": [
+        7
+      ],
+      "recoveryTicks": 12,
+      "mpCost": 6,
+      "cooldownTicks": 45,
+      "powerBpByHit": [
+        13500
+      ],
+      "hitBonusBp": 0,
+      "critBonusBp": 0,
+      "effects": [],
+      "behaviorId": "behavior.melee",
+      "vfxId": "vfx.cloud",
+      "logTemplateIds": {
+        "cast": "log.cast",
+        "hit": "log.hit",
+        "dodge": "log.dodge",
+        "parry": "log.parry",
+        "block": "log.block",
+        "crit": "log.crit",
+        "miss": "log.miss",
+        "cancel": "log.cancel"
+      }
+    },
+    {
+      "id": "move.willow",
+      "artId": "art.sword",
+      "name": "穿柳式",
+      "requiredLevel": 10,
+      "weaponTypes": [
+        "sword"
+      ],
+      "rangeMm": 2400,
+      "windupTicks": 8,
+      "impactOffsetsTicks": [
+        8,
+        12
+      ],
+      "recoveryTicks": 10,
+      "mpCost": 12,
+      "cooldownTicks": 80,
+      "powerBpByHit": [
+        7500,
+        7500
+      ],
+      "hitBonusBp": 0,
+      "critBonusBp": 0,
+      "effects": [],
+      "behaviorId": "behavior.melee",
+      "vfxId": "vfx.willow",
+      "logTemplateIds": {
+        "cast": "log.cast",
+        "hit": "log.hit",
+        "dodge": "log.dodge",
+        "parry": "log.parry",
+        "block": "log.block",
+        "crit": "log.crit",
+        "miss": "log.miss",
+        "cancel": "log.cancel"
+      }
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc.qingxi",
+      "name": "青溪村",
+      "kind": "village",
+      "anchorX": 0,
+      "anchorZ": 0,
+      "connectionIds": [
+        "edge.village_forest",
+        "edge.village_school"
+      ],
+      "sceneRecipeId": "scene.qingxi",
+      "allowedCombatMode": "none",
+      "safe": true,
+      "npcIds": [
+        "npc.villager",
+        "npc.merchant"
+      ],
+      "trainingPlaceBp": 10000
+    },
+    {
+      "id": "loc.bamboo",
+      "name": "聽竹林",
+      "kind": "forest",
+      "anchorX": 200000,
+      "anchorZ": 0,
+      "connectionIds": [
+        "edge.village_forest"
+      ],
+      "sceneRecipeId": "scene.bamboo",
+      "allowedCombatMode": "both",
+      "safe": false,
+      "npcIds": [
+        "npc.bandit"
+      ],
+      "trainingPlaceBp": 8000
+    },
+    {
+      "id": "loc.school",
+      "name": "雲松武館",
+      "kind": "school",
+      "anchorX": 0,
+      "anchorZ": 200000,
+      "connectionIds": [
+        "edge.village_school"
+      ],
+      "sceneRecipeId": "scene.school",
+      "allowedCombatMode": "spar",
+      "safe": true,
+      "npcIds": [
+        "npc.master"
+      ],
+      "trainingPlaceBp": 12000
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge.village_forest",
+      "a": "loc.qingxi",
+      "b": "loc.bamboo",
+      "pathRecipeId": "path.road",
+      "walkable": true,
+      "mandatory": true
+    },
+    {
+      "id": "edge.village_school",
+      "a": "loc.qingxi",
+      "b": "loc.school",
+      "pathRecipeId": "path.road",
+      "walkable": true,
+      "mandatory": true
+    }
+  ],
+  "factions": [
+    {
+      "id": "faction.school",
+      "name": "雲松武館",
+      "homeLocationId": "loc.school",
+      "requirements": [],
+      "relationDefaults": {},
+      "schoolArtIds": [
+        "art.sword",
+        "art.breath"
+      ],
+      "reputationRules": {}
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc.master",
+      "name": "程師父",
+      "role": "master",
+      "factionId": "faction.school",
+      "personality": {
+        "courage": 50,
+        "kindness": 50,
+        "discipline": 50
+      },
+      "scheduleId": "schedule.master",
+      "artLoadout": {
+        "external": "art.palm",
+        "internal": null,
+        "lightness": "art.step",
+        "guard": "art.guard"
+      },
+      "stats": {
+        "strength": 10,
+        "constitution": 10,
+        "agility": 10,
+        "insight": 10,
+        "resolve": 10,
+        "fortune": 10
+      },
+      "dialogueId": "dialogue.master",
+      "appearanceRecipeId": "appearance.master",
+      "criticalQuest": true,
+      "hostile": false
+    },
+    {
+      "id": "npc.merchant",
+      "name": "行腳商人",
+      "role": "merchant",
+      "factionId": null,
+      "personality": {
+        "courage": 50,
+        "kindness": 50,
+        "discipline": 50
+      },
+      "scheduleId": "schedule.merchant",
+      "artLoadout": {
+        "external": "art.palm",
+        "internal": null,
+        "lightness": "art.step",
+        "guard": "art.guard"
+      },
+      "stats": {
+        "strength": 10,
+        "constitution": 10,
+        "agility": 10,
+        "insight": 10,
+        "resolve": 10,
+        "fortune": 10
+      },
+      "dialogueId": "dialogue.merchant",
+      "appearanceRecipeId": "appearance.merchant",
+      "criticalQuest": false,
+      "hostile": false
+    },
+    {
+      "id": "npc.villager",
+      "name": "青溪村民",
+      "role": "villager",
+      "factionId": null,
+      "personality": {
+        "courage": 50,
+        "kindness": 50,
+        "discipline": 50
+      },
+      "scheduleId": "schedule.villager",
+      "artLoadout": {
+        "external": "art.palm",
+        "internal": null,
+        "lightness": "art.step",
+        "guard": "art.guard"
+      },
+      "stats": {
+        "strength": 10,
+        "constitution": 10,
+        "agility": 10,
+        "insight": 10,
+        "resolve": 10,
+        "fortune": 10
+      },
+      "dialogueId": "dialogue.villager",
+      "appearanceRecipeId": "appearance.villager",
+      "criticalQuest": true,
+      "hostile": false
+    },
+    {
+      "id": "npc.bandit",
+      "name": "山路匪徒",
+      "role": "enemy",
+      "factionId": null,
+      "personality": {
+        "courage": 50,
+        "kindness": 50,
+        "discipline": 50
+      },
+      "scheduleId": "schedule.enemy",
+      "artLoadout": {
+        "external": "art.palm",
+        "internal": null,
+        "lightness": "art.step",
+        "guard": "art.guard"
+      },
+      "stats": {
+        "strength": 10,
+        "constitution": 10,
+        "agility": 10,
+        "insight": 10,
+        "resolve": 10,
+        "fortune": 10
+      },
+      "dialogueId": "dialogue.bandit",
+      "appearanceRecipeId": "appearance.bandit",
+      "criticalQuest": false,
+      "hostile": true
+    }
+  ],
+  "items": [
+    {
+      "id": "item.sword",
+      "name": "木劍",
+      "category": "weapon",
+      "stackCap": 1,
+      "quality": "normal",
+      "weaponType": "sword",
+      "basePrice": 20,
+      "statModifiers": {
+        "atk": 5
+      },
+      "equipSlot": "weapon"
+    },
+    {
+      "id": "item.herb",
+      "name": "青葉草",
+      "category": "material",
+      "stackCap": 20,
+      "quality": "normal",
+      "basePrice": 5,
+      "statModifiers": {}
+    }
+  ],
+  "lootTables": [
+    {
+      "id": "loot.bandit",
+      "eligiblePredicate": {
+        "kind": "always",
+        "ref": null,
+        "value": 0
+      },
+      "entries": [
+        {
+          "itemId": "item.herb",
+          "weight": 100,
+          "countRange": [
+            1,
+            1
+          ],
+          "condition": {
+            "kind": "always",
+            "ref": null,
+            "value": 0
+          }
+        }
+      ],
+      "guaranteedRewards": []
+    }
+  ],
+  "shops": [
+    {
+      "id": "shop.qingxi",
+      "locationId": "loc.qingxi",
+      "stock": [
+        {
+          "templateId": "item.sword",
+          "qty": 2,
+          "cap": 2
+        },
+        {
+          "templateId": "item.herb",
+          "qty": 2,
+          "cap": 8
+        }
+      ],
+      "priceBp": 10000,
+      "availabilityEventId": null
+    }
+  ],
+  "quests": [
+    {
+      "id": "quest.visit_school",
+      "name": "拜訪武館",
+      "giverId": "npc.villager",
+      "conditions": [],
+      "objectives": [
+        {
+          "kind": "talk",
+          "targetId": "npc.master",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "itemId": null,
+          "quantity": 0,
+          "silver": 10
+        }
+      ],
+      "repeatPolicy": "once"
+    },
+    {
+      "id": "quest.bandit",
+      "name": "竹林調查",
+      "giverId": "npc.master",
+      "conditions": [],
+      "objectives": [
+        {
+          "kind": "defeat",
+          "targetId": "npc.bandit",
+          "count": 1
+        }
+      ],
+      "rewards": [
+        {
+          "itemId": "item.herb",
+          "quantity": 2,
+          "silver": 15
+        }
+      ],
+      "repeatPolicy": "once"
+    }
+  ],
+  "jianghuEvents": [
+    {
+      "id": "ev.trader_arrival",
+      "weight": 35,
+      "cooldownSlots": 2,
+      "locationId": "loc.qingxi",
+      "kind": "arrival",
+      "targetId": "shop.qingxi",
+      "newsTemplateId": "log.arrival",
+      "lifetimeSlots": 3
+    },
+    {
+      "id": "ev.school_notice",
+      "weight": 35,
+      "cooldownSlots": 2,
+      "locationId": "loc.school",
+      "kind": "notice",
+      "targetId": "quest.bandit",
+      "newsTemplateId": "log.notice",
+      "lifetimeSlots": 4
+    },
+    {
+      "id": "ev.bandit_activity",
+      "weight": 30,
+      "cooldownSlots": 2,
+      "locationId": "loc.bamboo",
+      "kind": "threat",
+      "targetId": "loc.bamboo",
+      "newsTemplateId": "log.threat",
+      "lifetimeSlots": 0
+    }
+  ],
+  "logTemplates": {
+    "log.cast": "{actor}使出「{move}」！",
+    "log.hit": "{target}中招，氣血減少{damage}。",
+    "log.dodge": "{target}側身閃避。",
+    "log.parry": "{target}招架化解攻勢。",
+    "log.block": "{target}格擋，仍損失{damage}點氣血。",
+    "log.crit": "{actor}攻勢凌厲，{target}氣血減少{damage}。",
+    "log.miss": "{actor}未能擊中{target}。",
+    "log.cancel": "此段攻勢已中止。",
+    "log.arrival": "行腳商人抵達青溪村。",
+    "log.notice": "雲松武館張貼新公告。",
+    "log.threat": "聽竹林傳出山匪活動的消息。",
+    "log.expirevisitor": "行腳商人已啟程。",
+    "log.expirenotice": "武館先前公告已撤下。"
+  },
+  "originalSourceLedger": [
+    {
+      "id": "source.p1_examples",
+      "origin": "original-p1",
+      "status": "original-design",
+      "notes": "P1 原創示範數值與名稱；未匯入上游素材。"
+    }
+  ]
+}

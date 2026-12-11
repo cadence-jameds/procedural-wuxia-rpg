@@ -1,0 +1,1 @@
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.

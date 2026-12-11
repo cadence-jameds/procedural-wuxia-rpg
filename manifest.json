@@ -1,0 +1,100 @@
+{
+  "version": "P1-C1",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 1320,
+      "sha256": "ebec6e5fb61f027204d18f89f053eed554f2a3aa3c66a4be84547d9e436dd6a9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2684,
+      "sha256": "7b3bff04d28fa6e475e69f69e60a7fb022364e81b1eab3a6c280a18023009c4e"
+    },
+    {
+      "path": "baseline/P0-R3.md",
+      "bytes": 28875,
+      "sha256": "5cc3c61e7f2568e643d33460a765663061db14f08658bb8babaa7505a39981af"
+    },
+    {
+      "path": "baseline/P0-source-inventory.csv",
+      "bytes": 1659135,
+      "sha256": "55436d30b534d20d71776d022aab8389a46a5d1af7172d8e518fd15f6106e17d"
+    },
+    {
+      "path": "baseline/P1-R1.md",
+      "bytes": 51746,
+      "sha256": "e6da5cc81f86010bfad40ce181a317bc228b43b0045d71b6a2109e72affe1383"
+    },
+    {
+      "path": "build_contracts.py",
+      "bytes": 22261,
+      "sha256": "c250e2ae001379256f5898e41e8ad2aeee076de602a629361fb2971bc4ece117"
+    },
+    {
+      "path": "contracts/p1.schema.json",
+      "bytes": 136876,
+      "sha256": "f3bc8c7e2d8d25aefdd1615992f69bd58ef28bec1b53dab076d935c8a0d98f9f"
+    },
+    {
+      "path": "contracts/rules.v1.json",
+      "bytes": 1814,
+      "sha256": "49c0ede8fbc3fde51147d9252fb1e28f7e974e0d7c09dad70df08dbfb244eff4"
+    },
+    {
+      "path": "docs/P1_工程封口契約.md",
+      "bytes": 24060,
+      "sha256": "bdfdc612f135536952f240cf0497848acced0898496f0bc291e9e506e8add0a4"
+    },
+    {
+      "path": "docs/P2_驗收追蹤表.csv",
+      "bytes": 4625,
+      "sha256": "d743f530c6d11905bf4a8c7790588a668cbba8e7328b29d758f7e6af1b11887b"
+    },
+    {
+      "path": "docs/js-test-results.txt",
+      "bytes": 138,
+      "sha256": "520e3ebf8e3b3c1a2ecaf1e633ea727965ae5aba2cb2098da4c3e7682f568e7b"
+    },
+    {
+      "path": "docs/reference-test-results.txt",
+      "bytes": 991,
+      "sha256": "611e7bd68df8fbbcefd2b9bb786cf17fa14c4f1388864101eb0d9d4c7c4f72bd"
+    },
+    {
+      "path": "fixtures/content.v1.json",
+      "bytes": 14692,
+      "sha256": "4cf1d7f9ef8bba547c40cc2656713a932ad64200b71bec2c9c7f5692f86d6687"
+    },
+    {
+      "path": "fixtures/golden.v1.json",
+      "bytes": 82225,
+      "sha256": "65740671fca9e362421450e14681cec2c37cc5947560607a07653b553d6669a5"
+    },
+    {
+      "path": "fixtures/save.v1.json",
+      "bytes": 8073,
+      "sha256": "7e70770b8901b49391ac912a67fb65ae82c5aa474d57c7917c9003a5fa9bd8a2"
+    },
+    {
+      "path": "reference/check.py",
+      "bytes": 9156,
+      "sha256": "300389ba6541622a4451042c071cfc5f993aa91a36dcf3e1a761ae0d40edfaa2"
+    },
+    {
+      "path": "reference/export_vectors.py",
+      "bytes": 2026,
+      "sha256": "442767e576887ea15860d9ae0d95cb205e9d57dacff1e5fa7d11dba1463448ed"
+    },
+    {
+      "path": "reference/model.py",
+      "bytes": 9987,
+      "sha256": "e06a90a0d51b1597fc9ca38a9c6175e2a05ca56195b3f17fa5e88be5feece65b"
+    },
+    {
+      "path": "reference/verify_vectors.mjs",
+      "bytes": 2143,
+      "sha256": "aa9463cb5a11a372793e21e068303540193b82d7c062c84b9024f2bfe3d1662f"
+    }
+  ]
+}

@@ -1,0 +1,3183 @@
+{
+  "format": "p1-v1",
+  "xorshift32": {
+    "initial": 1,
+    "outputs": [
+      270369,
+      67634689,
+      2647435461,
+      307599695,
+      2398689233
+    ]
+  },
+  "seedCases": [
+    {
+      "args": [
+        "qingxi-demo-001",
+        1,
+        1,
+        "world-event"
+      ],
+      "output": 2816559656
+    },
+    {
+      "args": [
+        "青溪",
+        2,
+        1,
+        "world-event"
+      ],
+      "output": 2773355909
+    },
+    {
+      "args": [
+        "demo",
+        0,
+        0,
+        "terrain"
+      ],
+      "output": 1245313287
+    }
+  ],
+  "combatDraws": {
+    "initial": 1,
+    "next": 2398689233,
+    "draws": [
+      368,
+      4688,
+      5460,
+      9694,
+      9487
+    ]
+  },
+  "damageCases": [
+    {
+      "name": "normal",
+      "input": {
+        "atk": 80,
+        "defense": 50,
+        "power": 12500,
+        "threshold": [
+          7500,
+          800,
+          500,
+          500
+        ],
+        "draws": [
+          0,
+          9999,
+          9999,
+          9999,
+          10000
+        ],
+        "hp": 100,
+        "spar": false
+      },
+      "expected": {
+        "result": "hit",
+        "normal": 66,
+        "hpBefore": 100,
+        "hpAfter": 34,
+        "appliedDamage": 66
+      }
+    },
+    {
+      "name": "block",
+      "input": {
+        "atk": 80,
+        "defense": 50,
+        "power": 12500,
+        "threshold": [
+          7500,
+          800,
+          500,
+          500
+        ],
+        "draws": [
+          0,
+          9999,
+          0,
+          9999,
+          10000
+        ],
+        "hp": 100,
+        "spar": false
+      },
+      "expected": {
+        "result": "block",
+        "normal": 66,
+        "hpBefore": 100,
+        "hpAfter": 71,
+        "appliedDamage": 29
+      }
+    },
+    {
+      "name": "crit",
+      "input": {
+        "atk": 80,
+        "defense": 50,
+        "power": 12500,
+        "threshold": [
+          7500,
+          800,
+          500,
+          500
+        ],
+        "draws": [
+          0,
+          9999,
+          9999,
+          0,
+          10000
+        ],
+        "hp": 100,
+        "spar": false
+      },
+      "expected": {
+        "result": "crit",
+        "normal": 66,
+        "hpBefore": 100,
+        "hpAfter": 1,
+        "appliedDamage": 99
+      }
+    },
+    {
+      "name": "dodge",
+      "input": {
+        "atk": 80,
+        "defense": 50,
+        "power": 12500,
+        "threshold": [
+          7500,
+          800,
+          500,
+          500
+        ],
+        "draws": [
+          9999,
+          0,
+          0,
+          0,
+          10000
+        ],
+        "hp": 100,
+        "spar": false
+      },
+      "expected": {
+        "result": "dodge",
+        "normal": 66,
+        "hpBefore": 100,
+        "hpAfter": 100,
+        "appliedDamage": 0
+      }
+    },
+    {
+      "name": "parry",
+      "input": {
+        "atk": 80,
+        "defense": 50,
+        "power": 12500,
+        "threshold": [
+          7500,
+          800,
+          500,
+          500
+        ],
+        "draws": [
+          0,
+          0,
+          0,
+          0,
+          10000
+        ],
+        "hp": 100,
+        "spar": false
+      },
+      "expected": {
+        "result": "parry",
+        "normal": 66,
+        "hpBefore": 100,
+        "hpAfter": 100,
+        "appliedDamage": 0
+      }
+    }
+  ],
+  "trainingCases": [
+    {
+      "input": [
+        1,
+        0,
+        120,
+        100
+      ],
+      "expected": [
+        2,
+        0,
+        120,
+        null
+      ]
+    },
+    {
+      "input": [
+        1,
+        119,
+        1,
+        100
+      ],
+      "expected": [
+        2,
+        0,
+        1,
+        null
+      ]
+    },
+    {
+      "input": [
+        1,
+        0,
+        3456,
+        100
+      ],
+      "expected": [
+        10,
+        456,
+        3456,
+        null
+      ]
+    },
+    {
+      "input": [
+        99,
+        50589,
+        999,
+        100
+      ],
+      "expected": [
+        100,
+        0,
+        1,
+        "cap"
+      ]
+    },
+    {
+      "input": [
+        1,
+        0,
+        999,
+        1
+      ],
+      "expected": [
+        1,
+        119,
+        119,
+        "gate"
+      ]
+    }
+  ],
+  "offlineCases": [
+    {
+      "name": "idle",
+      "observedWallMs": 1797005400000,
+      "input": {
+        "saveVersion": 1,
+        "contentVersion": 1,
+        "rulesVersion": 1,
+        "generationVersion": 1,
+        "saveId": "save.example",
+        "revision": 0,
+        "worldSeed": "qingxi-demo-001",
+        "rngStreams": {
+          "combat": 1,
+          "worldRuntime": 2,
+          "loot": 3
+        },
+        "activeTick": 0,
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "actors": {
+          "npc.master": {
+            "id": "npc.master",
+            "templateId": "npc.master",
+            "name": "程師父",
+            "locationId": "loc.school",
+            "xMm": 1000,
+            "zMm": 200000,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.master",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.merchant": {
+            "id": "npc.merchant",
+            "templateId": "npc.merchant",
+            "name": "行腳商人",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.merchant",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.villager": {
+            "id": "npc.villager",
+            "templateId": "npc.villager",
+            "name": "青溪村民",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.villager",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.bandit": {
+            "id": "npc.bandit",
+            "templateId": "npc.bandit",
+            "name": "山路匪徒",
+            "locationId": "loc.bamboo",
+            "xMm": 201000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.bandit",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          }
+        },
+        "inventories": {
+          "inventory.player": {
+            "id": "inventory.player",
+            "silver": 30,
+            "items": []
+          },
+          "inventory.master": {
+            "id": "inventory.master",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.merchant": {
+            "id": "inventory.merchant",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.villager": {
+            "id": "inventory.villager",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.bandit": {
+            "id": "inventory.bandit",
+            "silver": 0,
+            "items": []
+          }
+        },
+        "worldDeltas": [],
+        "npcStates": {
+          "npc.master": {
+            "actorId": "npc.master",
+            "logicLocationId": "loc.school",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.merchant": {
+            "actorId": "npc.merchant",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.villager": {
+            "actorId": "npc.villager",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.bandit": {
+            "actorId": "npc.bandit",
+            "logicLocationId": "loc.bamboo",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          }
+        },
+        "factions": {
+          "faction.school": 0
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "quests": {},
+        "activeCombat": null,
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "lastSettledWallMs": 1797004800000,
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "eventCooldowns": {},
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "eventJournal": [],
+        "journal": [],
+        "lastSummary": null,
+        "rewardLedger": [],
+        "nextGlobalEventSeq": 1,
+        "movement": {}
+      },
+      "expected": {
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 268,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "eventClockMs": 600000,
+        "nextEventSlot": 1,
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "eventJournal": [],
+        "eventCooldowns": {},
+        "lastSettledWallMs": 1797005400000
+      },
+      "summary": {
+        "settlementId": "settlement.1797004800000.1797005400000",
+        "fromMs": 1797004800000,
+        "toMs": 1797005400000,
+        "actualElapsedMs": 600000,
+        "appliedMsByActivity": {
+          "hp": 600000,
+          "meditation": 0,
+          "training": 0,
+          "jianghu": 600000
+        },
+        "hpGain": 168,
+        "mpGain": 0,
+        "trainingGains": [],
+        "eventIds": [],
+        "slotsProcessed": 0,
+        "noNewEvents": true,
+        "clockWarning": false
+      }
+    },
+    {
+      "name": "meditation",
+      "observedWallMs": 1797005400000,
+      "input": {
+        "saveVersion": 1,
+        "contentVersion": 1,
+        "rulesVersion": 1,
+        "generationVersion": 1,
+        "saveId": "save.example",
+        "revision": 0,
+        "worldSeed": "qingxi-demo-001",
+        "rngStreams": {
+          "combat": 1,
+          "worldRuntime": 2,
+          "loot": 3
+        },
+        "activeTick": 0,
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "actors": {
+          "npc.master": {
+            "id": "npc.master",
+            "templateId": "npc.master",
+            "name": "程師父",
+            "locationId": "loc.school",
+            "xMm": 1000,
+            "zMm": 200000,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.master",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.merchant": {
+            "id": "npc.merchant",
+            "templateId": "npc.merchant",
+            "name": "行腳商人",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.merchant",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.villager": {
+            "id": "npc.villager",
+            "templateId": "npc.villager",
+            "name": "青溪村民",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.villager",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.bandit": {
+            "id": "npc.bandit",
+            "templateId": "npc.bandit",
+            "name": "山路匪徒",
+            "locationId": "loc.bamboo",
+            "xMm": 201000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.bandit",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          }
+        },
+        "inventories": {
+          "inventory.player": {
+            "id": "inventory.player",
+            "silver": 30,
+            "items": []
+          },
+          "inventory.master": {
+            "id": "inventory.master",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.merchant": {
+            "id": "inventory.merchant",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.villager": {
+            "id": "inventory.villager",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.bandit": {
+            "id": "inventory.bandit",
+            "silver": 0,
+            "items": []
+          }
+        },
+        "worldDeltas": [],
+        "npcStates": {
+          "npc.master": {
+            "actorId": "npc.master",
+            "logicLocationId": "loc.school",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.merchant": {
+            "actorId": "npc.merchant",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.villager": {
+            "actorId": "npc.villager",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.bandit": {
+            "actorId": "npc.bandit",
+            "logicLocationId": "loc.bamboo",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          }
+        },
+        "factions": {
+          "faction.school": 0
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "quests": {},
+        "activeCombat": null,
+        "offlineActivity": {
+          "activityId": "activity.demo",
+          "kind": "meditation",
+          "startWallMs": 1797004800000,
+          "rateMilliPerSec": 840,
+          "carry": 0,
+          "targetArtId": null,
+          "maxDurationMs": 86400000,
+          "elapsedEligibleMs": 0,
+          "rulesVersion": 1
+        },
+        "regenCarries": {
+          "hp": 0
+        },
+        "lastSettledWallMs": 1797004800000,
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "eventCooldowns": {},
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "eventJournal": [],
+        "journal": [],
+        "lastSummary": null,
+        "rewardLedger": [],
+        "nextGlobalEventSeq": 1,
+        "movement": {}
+      },
+      "expected": {
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 268,
+          "mp": 152,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "eventClockMs": 600000,
+        "nextEventSlot": 1,
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "eventJournal": [],
+        "eventCooldowns": {},
+        "lastSettledWallMs": 1797005400000
+      },
+      "summary": {
+        "settlementId": "settlement.1797004800000.1797005400000",
+        "fromMs": 1797004800000,
+        "toMs": 1797005400000,
+        "actualElapsedMs": 600000,
+        "appliedMsByActivity": {
+          "hp": 600000,
+          "meditation": 157143,
+          "training": 0,
+          "jianghu": 600000
+        },
+        "hpGain": 168,
+        "mpGain": 132,
+        "trainingGains": [],
+        "eventIds": [],
+        "slotsProcessed": 0,
+        "noNewEvents": true,
+        "clockWarning": false
+      }
+    },
+    {
+      "name": "training",
+      "observedWallMs": 1799596800000,
+      "input": {
+        "saveVersion": 1,
+        "contentVersion": 1,
+        "rulesVersion": 1,
+        "generationVersion": 1,
+        "saveId": "save.example",
+        "revision": 0,
+        "worldSeed": "qingxi-demo-001",
+        "rngStreams": {
+          "combat": 1,
+          "worldRuntime": 2,
+          "loot": 3
+        },
+        "activeTick": 0,
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "actors": {
+          "npc.master": {
+            "id": "npc.master",
+            "templateId": "npc.master",
+            "name": "程師父",
+            "locationId": "loc.school",
+            "xMm": 1000,
+            "zMm": 200000,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.master",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.merchant": {
+            "id": "npc.merchant",
+            "templateId": "npc.merchant",
+            "name": "行腳商人",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.merchant",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.villager": {
+            "id": "npc.villager",
+            "templateId": "npc.villager",
+            "name": "青溪村民",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.villager",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.bandit": {
+            "id": "npc.bandit",
+            "templateId": "npc.bandit",
+            "name": "山路匪徒",
+            "locationId": "loc.bamboo",
+            "xMm": 201000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.bandit",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          }
+        },
+        "inventories": {
+          "inventory.player": {
+            "id": "inventory.player",
+            "silver": 30,
+            "items": []
+          },
+          "inventory.master": {
+            "id": "inventory.master",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.merchant": {
+            "id": "inventory.merchant",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.villager": {
+            "id": "inventory.villager",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.bandit": {
+            "id": "inventory.bandit",
+            "silver": 0,
+            "items": []
+          }
+        },
+        "worldDeltas": [],
+        "npcStates": {
+          "npc.master": {
+            "actorId": "npc.master",
+            "logicLocationId": "loc.school",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.merchant": {
+            "actorId": "npc.merchant",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.villager": {
+            "actorId": "npc.villager",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.bandit": {
+            "actorId": "npc.bandit",
+            "logicLocationId": "loc.bamboo",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          }
+        },
+        "factions": {
+          "faction.school": 0
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "quests": {},
+        "activeCombat": null,
+        "offlineActivity": {
+          "activityId": "activity.demo",
+          "kind": "training",
+          "startWallMs": 1797004800000,
+          "rateMilliPerSec": 120,
+          "carry": 0,
+          "targetArtId": "art.palm",
+          "maxDurationMs": 28800000,
+          "elapsedEligibleMs": 0,
+          "rulesVersion": 1
+        },
+        "regenCarries": {
+          "hp": 0
+        },
+        "lastSettledWallMs": 1797004800000,
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "eventCooldowns": {},
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "eventJournal": [],
+        "journal": [],
+        "lastSummary": null,
+        "rewardLedger": [],
+        "nextGlobalEventSeq": 1,
+        "movement": {}
+      },
+      "expected": {
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 268,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 10,
+              "xp": 456
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "eventClockMs": 86400000,
+        "nextEventSlot": 13,
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 3
+          },
+          "visitor": {
+            "eventId": "jianghu.11.0",
+            "expiresSlot": 14,
+            "actorId": "npc.merchant",
+            "locationId": "loc.qingxi"
+          },
+          "notice": {
+            "eventId": "jianghu.10.2",
+            "expiresSlot": 14,
+            "locationId": "loc.school",
+            "questId": "quest.bandit"
+          }
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 8,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "eventJournal": [
+          {
+            "eventId": "jianghu.1.0",
+            "slot": 1,
+            "ruleVersion": 1,
+            "kind": "threat",
+            "locationId": "loc.bamboo",
+            "actorIds": [
+              "npc.bandit"
+            ],
+            "occurredEventClockMs": 7200000,
+            "changes": [
+              {
+                "kind": "threat",
+                "targetId": "loc.bamboo",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.threat",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.2.0",
+            "slot": 2,
+            "ruleVersion": 1,
+            "kind": "notice",
+            "locationId": "loc.school",
+            "actorIds": [
+              "npc.master"
+            ],
+            "occurredEventClockMs": 14400000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "quest.bandit",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.notice",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.3.0",
+            "slot": 3,
+            "ruleVersion": 1,
+            "kind": "threat",
+            "locationId": "loc.bamboo",
+            "actorIds": [
+              "npc.bandit"
+            ],
+            "occurredEventClockMs": 21600000,
+            "changes": [
+              {
+                "kind": "threat",
+                "targetId": "loc.bamboo",
+                "before": 1,
+                "after": 2
+              }
+            ],
+            "newsTemplateId": "log.threat",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.4.0",
+            "slot": 4,
+            "ruleVersion": 1,
+            "kind": "arrival",
+            "locationId": "loc.qingxi",
+            "actorIds": [
+              "npc.merchant"
+            ],
+            "occurredEventClockMs": 28800000,
+            "changes": [
+              {
+                "kind": "visitor",
+                "targetId": "npc.merchant",
+                "before": 0,
+                "after": 1
+              },
+              {
+                "kind": "stock",
+                "targetId": "item.herb",
+                "before": 2,
+                "after": 5
+              }
+            ],
+            "newsTemplateId": "log.arrival",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.5.0",
+            "slot": 5,
+            "ruleVersion": 1,
+            "kind": "threat",
+            "locationId": "loc.bamboo",
+            "actorIds": [
+              "npc.bandit"
+            ],
+            "occurredEventClockMs": 36000000,
+            "changes": [
+              {
+                "kind": "threat",
+                "targetId": "loc.bamboo",
+                "before": 2,
+                "after": 3
+              }
+            ],
+            "newsTemplateId": "log.threat",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.6.0",
+            "slot": 6,
+            "ruleVersion": 1,
+            "kind": "expireNotice",
+            "locationId": "loc.school",
+            "actorIds": [],
+            "occurredEventClockMs": 43200000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "loc.school",
+                "before": 1,
+                "after": 0
+              }
+            ],
+            "newsTemplateId": "log.expirenotice",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.6.1",
+            "slot": 6,
+            "ruleVersion": 1,
+            "kind": "notice",
+            "locationId": "loc.school",
+            "actorIds": [
+              "npc.master"
+            ],
+            "occurredEventClockMs": 43200000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "quest.bandit",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.notice",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.7.0",
+            "slot": 7,
+            "ruleVersion": 1,
+            "kind": "expireVisitor",
+            "locationId": "loc.qingxi",
+            "actorIds": [],
+            "occurredEventClockMs": 50400000,
+            "changes": [
+              {
+                "kind": "visitor",
+                "targetId": "loc.qingxi",
+                "before": 1,
+                "after": 0
+              }
+            ],
+            "newsTemplateId": "log.expirevisitor",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.7.1",
+            "slot": 7,
+            "ruleVersion": 1,
+            "kind": "arrival",
+            "locationId": "loc.qingxi",
+            "actorIds": [
+              "npc.merchant"
+            ],
+            "occurredEventClockMs": 50400000,
+            "changes": [
+              {
+                "kind": "visitor",
+                "targetId": "npc.merchant",
+                "before": 0,
+                "after": 1
+              },
+              {
+                "kind": "stock",
+                "targetId": "item.herb",
+                "before": 5,
+                "after": 8
+              }
+            ],
+            "newsTemplateId": "log.arrival",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.10.0",
+            "slot": 10,
+            "ruleVersion": 1,
+            "kind": "expireVisitor",
+            "locationId": "loc.qingxi",
+            "actorIds": [],
+            "occurredEventClockMs": 72000000,
+            "changes": [
+              {
+                "kind": "visitor",
+                "targetId": "loc.qingxi",
+                "before": 1,
+                "after": 0
+              }
+            ],
+            "newsTemplateId": "log.expirevisitor",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.10.1",
+            "slot": 10,
+            "ruleVersion": 1,
+            "kind": "expireNotice",
+            "locationId": "loc.school",
+            "actorIds": [],
+            "occurredEventClockMs": 72000000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "loc.school",
+                "before": 1,
+                "after": 0
+              }
+            ],
+            "newsTemplateId": "log.expirenotice",
+            "newsParams": {},
+            "status": "history",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.10.2",
+            "slot": 10,
+            "ruleVersion": 1,
+            "kind": "notice",
+            "locationId": "loc.school",
+            "actorIds": [
+              "npc.master"
+            ],
+            "occurredEventClockMs": 72000000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "quest.bandit",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.notice",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.11.0",
+            "slot": 11,
+            "ruleVersion": 1,
+            "kind": "arrival",
+            "locationId": "loc.qingxi",
+            "actorIds": [
+              "npc.merchant"
+            ],
+            "occurredEventClockMs": 79200000,
+            "changes": [
+              {
+                "kind": "visitor",
+                "targetId": "npc.merchant",
+                "before": 0,
+                "after": 1
+              },
+              {
+                "kind": "stock",
+                "targetId": "item.herb",
+                "before": 8,
+                "after": 8
+              }
+            ],
+            "newsTemplateId": "log.arrival",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          }
+        ],
+        "eventCooldowns": {
+          "ev.bandit_activity": 7,
+          "ev.school_notice": 12,
+          "ev.trader_arrival": 13
+        },
+        "lastSettledWallMs": 1799596800000
+      },
+      "summary": {
+        "settlementId": "settlement.1797004800000.1799596800000",
+        "fromMs": 1797004800000,
+        "toMs": 1799596800000,
+        "actualElapsedMs": 2592000000,
+        "appliedMsByActivity": {
+          "hp": 600000,
+          "meditation": 0,
+          "training": 28800000,
+          "jianghu": 86400000
+        },
+        "hpGain": 168,
+        "mpGain": 0,
+        "trainingGains": [
+          {
+            "artId": "art.palm",
+            "xpGain": 3456,
+            "levelBefore": 1,
+            "levelAfter": 10,
+            "stopReason": "duration"
+          }
+        ],
+        "eventIds": [
+          "jianghu.1.0",
+          "jianghu.2.0",
+          "jianghu.3.0",
+          "jianghu.4.0",
+          "jianghu.5.0",
+          "jianghu.6.0",
+          "jianghu.6.1",
+          "jianghu.7.0",
+          "jianghu.7.1",
+          "jianghu.10.0",
+          "jianghu.10.1",
+          "jianghu.10.2",
+          "jianghu.11.0"
+        ],
+        "slotsProcessed": 12,
+        "noNewEvents": false,
+        "clockWarning": false
+      }
+    },
+    {
+      "name": "rollback",
+      "observedWallMs": 1797004799000,
+      "input": {
+        "saveVersion": 1,
+        "contentVersion": 1,
+        "rulesVersion": 1,
+        "generationVersion": 1,
+        "saveId": "save.example",
+        "revision": 0,
+        "worldSeed": "qingxi-demo-001",
+        "rngStreams": {
+          "combat": 1,
+          "worldRuntime": 2,
+          "loot": 3
+        },
+        "activeTick": 0,
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "actors": {
+          "npc.master": {
+            "id": "npc.master",
+            "templateId": "npc.master",
+            "name": "程師父",
+            "locationId": "loc.school",
+            "xMm": 1000,
+            "zMm": 200000,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.master",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.merchant": {
+            "id": "npc.merchant",
+            "templateId": "npc.merchant",
+            "name": "行腳商人",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.merchant",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.villager": {
+            "id": "npc.villager",
+            "templateId": "npc.villager",
+            "name": "青溪村民",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.villager",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.bandit": {
+            "id": "npc.bandit",
+            "templateId": "npc.bandit",
+            "name": "山路匪徒",
+            "locationId": "loc.bamboo",
+            "xMm": 201000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.bandit",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          }
+        },
+        "inventories": {
+          "inventory.player": {
+            "id": "inventory.player",
+            "silver": 30,
+            "items": []
+          },
+          "inventory.master": {
+            "id": "inventory.master",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.merchant": {
+            "id": "inventory.merchant",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.villager": {
+            "id": "inventory.villager",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.bandit": {
+            "id": "inventory.bandit",
+            "silver": 0,
+            "items": []
+          }
+        },
+        "worldDeltas": [],
+        "npcStates": {
+          "npc.master": {
+            "actorId": "npc.master",
+            "logicLocationId": "loc.school",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.merchant": {
+            "actorId": "npc.merchant",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.villager": {
+            "actorId": "npc.villager",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.bandit": {
+            "actorId": "npc.bandit",
+            "logicLocationId": "loc.bamboo",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          }
+        },
+        "factions": {
+          "faction.school": 0
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "quests": {},
+        "activeCombat": null,
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "lastSettledWallMs": 1797004800000,
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "eventCooldowns": {},
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "eventJournal": [],
+        "journal": [],
+        "lastSummary": null,
+        "rewardLedger": [],
+        "nextGlobalEventSeq": 1,
+        "movement": {}
+      },
+      "expected": {
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "eventJournal": [],
+        "eventCooldowns": {},
+        "lastSettledWallMs": 1797004800000
+      },
+      "summary": {
+        "settlementId": "settlement.1797004800000.1797004800000",
+        "fromMs": 1797004800000,
+        "toMs": 1797004800000,
+        "actualElapsedMs": 0,
+        "appliedMsByActivity": {
+          "hp": 0,
+          "meditation": 0,
+          "training": 0,
+          "jianghu": 0
+        },
+        "hpGain": 0,
+        "mpGain": 0,
+        "trainingGains": [],
+        "eventIds": [],
+        "slotsProcessed": 0,
+        "noNewEvents": true,
+        "clockWarning": true
+      }
+    },
+    {
+      "name": "events5h",
+      "observedWallMs": 1797022800000,
+      "input": {
+        "saveVersion": 1,
+        "contentVersion": 1,
+        "rulesVersion": 1,
+        "generationVersion": 1,
+        "saveId": "save.example",
+        "revision": 0,
+        "worldSeed": "qingxi-demo-001",
+        "rngStreams": {
+          "combat": 1,
+          "worldRuntime": 2,
+          "loot": 3
+        },
+        "activeTick": 0,
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 100,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "actors": {
+          "npc.master": {
+            "id": "npc.master",
+            "templateId": "npc.master",
+            "name": "程師父",
+            "locationId": "loc.school",
+            "xMm": 1000,
+            "zMm": 200000,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.master",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.merchant": {
+            "id": "npc.merchant",
+            "templateId": "npc.merchant",
+            "name": "行腳商人",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.merchant",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.villager": {
+            "id": "npc.villager",
+            "templateId": "npc.villager",
+            "name": "青溪村民",
+            "locationId": "loc.qingxi",
+            "xMm": 1000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.villager",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          },
+          "npc.bandit": {
+            "id": "npc.bandit",
+            "templateId": "npc.bandit",
+            "name": "山路匪徒",
+            "locationId": "loc.bamboo",
+            "xMm": 201000,
+            "zMm": 0,
+            "attributes": {
+              "strength": 10,
+              "constitution": 10,
+              "agility": 10,
+              "insight": 10,
+              "resolve": 10,
+              "fortune": 10
+            },
+            "realm": 0,
+            "baseModifiers": {},
+            "hp": 220,
+            "mp": 120,
+            "arts": {
+              "art.palm": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.step": {
+                "level": 1,
+                "xp": 0
+              },
+              "art.guard": {
+                "level": 1,
+                "xp": 0
+              }
+            },
+            "equipped": {
+              "weapon": null,
+              "armor": null,
+              "accessory": null,
+              "shoes": null
+            },
+            "loadout": {
+              "external": "art.palm",
+              "internal": null,
+              "lightness": "art.step",
+              "guard": "art.guard"
+            },
+            "inventoryId": "inventory.bandit",
+            "statuses": [],
+            "combatPolicy": "steady",
+            "alive": true,
+            "relationships": {}
+          }
+        },
+        "inventories": {
+          "inventory.player": {
+            "id": "inventory.player",
+            "silver": 30,
+            "items": []
+          },
+          "inventory.master": {
+            "id": "inventory.master",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.merchant": {
+            "id": "inventory.merchant",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.villager": {
+            "id": "inventory.villager",
+            "silver": 0,
+            "items": []
+          },
+          "inventory.bandit": {
+            "id": "inventory.bandit",
+            "silver": 0,
+            "items": []
+          }
+        },
+        "worldDeltas": [],
+        "npcStates": {
+          "npc.master": {
+            "actorId": "npc.master",
+            "logicLocationId": "loc.school",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.merchant": {
+            "actorId": "npc.merchant",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.villager": {
+            "actorId": "npc.villager",
+            "logicLocationId": "loc.qingxi",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          },
+          "npc.bandit": {
+            "actorId": "npc.bandit",
+            "logicLocationId": "loc.bamboo",
+            "activity": "idle",
+            "nextDecisionTick": 0,
+            "relations": {},
+            "goalId": null,
+            "worldEventFlags": []
+          }
+        },
+        "factions": {
+          "faction.school": 0
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "quests": {},
+        "activeCombat": null,
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "lastSettledWallMs": 1797004800000,
+        "eventClockMs": 0,
+        "nextEventSlot": 1,
+        "eventCooldowns": {},
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 0
+          },
+          "visitor": null,
+          "notice": null
+        },
+        "eventJournal": [],
+        "journal": [],
+        "lastSummary": null,
+        "rewardLedger": [],
+        "nextGlobalEventSeq": 1,
+        "movement": {}
+      },
+      "expected": {
+        "player": {
+          "id": "actor.player",
+          "templateId": "template.player",
+          "name": "無名俠客",
+          "locationId": "loc.qingxi",
+          "xMm": 0,
+          "zMm": 0,
+          "attributes": {
+            "strength": 14,
+            "constitution": 14,
+            "agility": 10,
+            "insight": 10,
+            "resolve": 14,
+            "fortune": 10
+          },
+          "realm": 0,
+          "baseModifiers": {},
+          "hp": 268,
+          "mp": 20,
+          "arts": {
+            "art.palm": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.step": {
+              "level": 1,
+              "xp": 0
+            },
+            "art.guard": {
+              "level": 1,
+              "xp": 0
+            }
+          },
+          "equipped": {
+            "weapon": null,
+            "armor": null,
+            "accessory": null,
+            "shoes": null
+          },
+          "loadout": {
+            "external": "art.palm",
+            "internal": null,
+            "lightness": "art.step",
+            "guard": "art.guard"
+          },
+          "inventoryId": "inventory.player",
+          "statuses": [],
+          "combatPolicy": "steady",
+          "alive": true,
+          "relationships": {}
+        },
+        "offlineActivity": null,
+        "regenCarries": {
+          "hp": 0
+        },
+        "eventClockMs": 18000000,
+        "nextEventSlot": 3,
+        "regionEvents": {
+          "threatByLocation": {
+            "loc.bamboo": 1
+          },
+          "visitor": null,
+          "notice": {
+            "eventId": "jianghu.2.0",
+            "expiresSlot": 6,
+            "locationId": "loc.school",
+            "questId": "quest.bandit"
+          }
+        },
+        "shops": {
+          "shop.qingxi": {
+            "id": "shop.qingxi",
+            "locationId": "loc.qingxi",
+            "stock": [
+              {
+                "templateId": "item.sword",
+                "qty": 2,
+                "cap": 2
+              },
+              {
+                "templateId": "item.herb",
+                "qty": 2,
+                "cap": 8
+              }
+            ],
+            "priceBp": 10000,
+            "availabilityEventId": null
+          }
+        },
+        "eventJournal": [
+          {
+            "eventId": "jianghu.1.0",
+            "slot": 1,
+            "ruleVersion": 1,
+            "kind": "threat",
+            "locationId": "loc.bamboo",
+            "actorIds": [
+              "npc.bandit"
+            ],
+            "occurredEventClockMs": 7200000,
+            "changes": [
+              {
+                "kind": "threat",
+                "targetId": "loc.bamboo",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.threat",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          },
+          {
+            "eventId": "jianghu.2.0",
+            "slot": 2,
+            "ruleVersion": 1,
+            "kind": "notice",
+            "locationId": "loc.school",
+            "actorIds": [
+              "npc.master"
+            ],
+            "occurredEventClockMs": 14400000,
+            "changes": [
+              {
+                "kind": "notice",
+                "targetId": "quest.bandit",
+                "before": 0,
+                "after": 1
+              }
+            ],
+            "newsTemplateId": "log.notice",
+            "newsParams": {},
+            "status": "active",
+            "read": false
+          }
+        ],
+        "eventCooldowns": {
+          "ev.bandit_activity": 3,
+          "ev.school_notice": 4
+        },
+        "lastSettledWallMs": 1797022800000
+      },
+      "summary": {
+        "settlementId": "settlement.1797004800000.1797022800000",
+        "fromMs": 1797004800000,
+        "toMs": 1797022800000,
+        "actualElapsedMs": 18000000,
+        "appliedMsByActivity": {
+          "hp": 600000,
+          "meditation": 0,
+          "training": 0,
+          "jianghu": 18000000
+        },
+        "hpGain": 168,
+        "mpGain": 0,
+        "trainingGains": [],
+        "eventIds": [
+          "jianghu.1.0",
+          "jianghu.2.0"
+        ],
+        "slotsProcessed": 2,
+        "noNewEvents": false,
+        "clockWarning": false
+      }
+    }
+  ]
+}

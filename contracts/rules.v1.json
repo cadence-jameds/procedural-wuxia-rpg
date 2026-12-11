@@ -1,0 +1,80 @@
+{
+  "rulesVersion": 1,
+  "tickHz": 20,
+  "maxStepsPerFrame": 5,
+  "world": {
+    "chunkMm": 64000,
+    "collisionRadiusMm": 350,
+    "coordinateLimitMm": 20000000,
+    "dayTicks": 24000,
+    "interactionRangeMm": 2500,
+    "nearRadiusMm": 64000,
+    "nearDecisionTicks": 20,
+    "farDecisionTicks": 200
+  },
+  "character": {
+    "baseAttribute": 10,
+    "attributeCap": 60,
+    "creationPoints": 12,
+    "creationMax": 16,
+    "levelCap": 100,
+    "realmCap": 1,
+    "inventorySlots": 30,
+    "maxStat": 1000000
+  },
+  "combat": {
+    "startRangeMm": 15000,
+    "retreatRangeMm": 10000,
+    "approachTimeoutTicks": 200,
+    "retreatTimeoutTicks": 200,
+    "battleTimeoutTicks": 12000,
+    "hitMinBp": 1500,
+    "hitMaxBp": 9500,
+    "hitBaseBp": 7500,
+    "parryBaseBp": 800,
+    "parryCapBp": 3500,
+    "blockBaseBp": 500,
+    "blockCapBp": 3000,
+    "critBaseBp": 500,
+    "critCapBp": 3000,
+    "varianceMinBp": 9000,
+    "varianceMaxBp": 11000,
+    "blockMultiplierBp": 4500,
+    "critMultiplierBp": 15000,
+    "defenseBase": 100,
+    "recoveryHpBp": 2000,
+    "reserveBp": {
+      "steady": 2000,
+      "offense": 500,
+      "defense": 4000
+    }
+  },
+  "training": {
+    "baseMilliXpPerSec": 120,
+    "insightStepBp": 150,
+    "capMs": 28800000,
+    "hpMilliPerConstitution": 20,
+    "mpMilliPerResolve": 60,
+    "mpMilliPerInnerLevel": 20,
+    "meditationCapMs": 86400000
+  },
+  "jianghu": {
+    "slotMs": 7200000,
+    "offlineCapMs": 86400000,
+    "maxSlots": 12,
+    "summaryLimit": 3,
+    "journalLimit": 200,
+    "threatCap": 3,
+    "stockCap": 8,
+    "arrivalStockGain": 3,
+    "minCooldownSlots": 2,
+    "noticeLifetimeSlots": 4,
+    "visitorLifetimeSlots": 3
+  },
+  "persistence": {
+    "autosaveMs": 10000,
+    "maxImportBytes": 20000000,
+    "journalLimit": 200,
+    "maxCommandsPerTick": 32
+  }
+}
