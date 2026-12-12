@@ -1,0 +1,7 @@
+automatically restored tabs 0
+offline false status 200 cache false
+T16 crashed test renderer after committed revision 3
+automatically restored tabs 1
+offline true status 200 cache true
+T19 new offline Chromium process, service worker navigation, same snapshot and inventory 4
+PASS offline action after restart
