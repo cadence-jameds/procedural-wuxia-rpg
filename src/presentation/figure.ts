@@ -1,4 +1,6 @@
+import type { pose } from "./forms.ts";
 // Low-poly articulated figures, projected with an orthographic camera.
+import { pitch as fieldPitch, lift as fieldLift } from "./field.ts";
 type V = [number, number, number];
 const tau = 2 * Math.PI;
 export function troupe(canvas: HTMLCanvasElement) {
@@ -54,36 +56,49 @@ export function troupe(canvas: HTMLCanvasElement) {
     x: number,
     y: number,
     scale: number,
-    dir: number,
+    angle: number,
     robe: number,
     hat: boolean,
     sword: boolean,
     phase: number,
     action: string,
     pulse: number,
+    form?: ReturnType<typeof pose>,
+    cargo = false,
+    duel = false,
   ) {
     const lean =
+      form?.lean ??
       pulse *
-      (action === "hit"
-        ? -0.24
-        : action === "dodge"
-          ? -0.38
-          : action === "attack"
-            ? 0.29
-            : action === "run"
-              ? 0.17
-              : action === "cast"
-                ? -0.12
-                : 0);
-    const sit = action === "sit" ? 0.3 : 0,
+        (action === "hit"
+          ? -0.24
+          : action === "dodge"
+            ? -0.38
+            : action === "attack"
+              ? 0.29
+              : action === "run"
+                ? 0.17
+                : action === "cast"
+                  ? -0.12
+                  : 0);
+    angle += form?.turn ?? 0;
+    const sit = form?.sink ?? (action === "sit" ? 0.3 : 0),
       fall = action === "fall" ? pulse * 1.35 : 0;
+    const pitch = duel ? 0.39 : fieldPitch,
+      lift = duel ? Math.sqrt(1 - pitch * pitch) : fieldLift;
+    const cYaw = Math.cos(angle),
+      sYaw = Math.sin(angle);
     function vertex([a, h, z]: V, c: number, b: number) {
       const u = a * Math.cos(fall) + h * Math.sin(fall),
         v = h * Math.cos(fall) - a * Math.sin(fall);
       data.push(
-        ((x + u * scale * dir) * 2) / canvas.width - 1,
-        1 - ((y + (z * 0.55 - v * 0.84) * scale) * 2) / canvas.height,
-        -(y + (z + v * 0.55) * scale * 0.55) / canvas.height / 2,
+        ((x + (u * cYaw - z * sYaw) * scale) * 2) / canvas.width - 1,
+        1 -
+          ((y + ((z * cYaw + u * sYaw) * pitch - v * lift) * scale) * 2) /
+            canvas.height,
+        -(y + ((z * cYaw + u * sYaw) * lift + v * pitch) * scale * 0.55) /
+          canvas.height /
+          2,
         ((c >> 16) * b) / 255,
         (((c >> 8) & 255) * b) / 255,
         ((c & 255) * b) / 255,
@@ -127,10 +142,21 @@ export function troupe(canvas: HTMLCanvasElement) {
     for (const k of [-1, 1]) {
       const foot: V = [
         k * (0.16 + phase * (action === "run" ? 0.44 : 0.29) + sit),
-        0.08 + Math.max(0, phase * k * (action === "run" ? 0.32 : 0.18)),
+        0.08 +
+          (k > 0 ? (form?.knee ?? 0) : 0) +
+          Math.max(0, phase * k * (action === "run" ? 0.32 : 0.18)),
         k * 0.13,
       ];
-      tube(foot, [k * 0.08, hip[1], k * 0.1], 0.075, 0.112, ink);
+      const knee: V = [
+        foot[0] * 0.55 +
+          0.13 +
+          sit * 0.52 +
+          (k > 0 ? (form?.knee ?? 0) * 0.49 : 0),
+        0.42 - sit * 0.35 + foot[1] * 0.62,
+        k * 0.14,
+      ];
+      tube(foot, knee, 0.073, 0.09, ink);
+      tube(knee, [k * 0.08, hip[1], k * 0.1], 0.09, 0.112, ink);
       tube(foot, [foot[0] + 0.15, foot[1], foot[2]], 0.08, 0.055, ink);
     }
     tube([0, 0.34 - sit * 0.6, 0], hip, 0.34, 0.185, robe);
@@ -172,25 +198,103 @@ export function troupe(canvas: HTMLCanvasElement) {
           sit,
         0.23 * k,
       ];
+      if (form) {
+        hand[0] = lean + (k === 1 ? form.reach : form.back);
+        hand[1] = neck[1] + (k === 1 ? form.rise : form.spread);
+        elbow[0] = (hand[0] + lean) * 0.5;
+        elbow[1] = (hand[1] + neck[1]) * 0.5 - 0.17;
+        elbow[2] = k * 0.34;
+      }
+      if (cargo && k === 1) {
+        hand[0] = 0.38;
+        hand[1] = neck[1];
+        elbow[0] = 0.23;
+      }
       tube([lean, neck[1] - 0.06, 0.18 * k], elbow, 0.125, 0.128, robe);
       tube(elbow, hand, 0.16, 0.1, robe);
-      tube(hand, [hand[0] + 0.09, hand[1], hand[2]], 0.076, 0.06, skin);
-      if (sword && k === 1)
+      tube(
+        hand,
+        [
+          hand[0] + (form && !sword ? 0.03 : 0.09),
+          hand[1] + (form && !sword ? 0.16 : 0),
+          hand[2],
+        ],
+        0.076,
+        0.06,
+        skin,
+      );
+      if (sword && k === 1) {
         tube(
           hand,
           [
-            hand[0] + (strike ? 1.25 : guard ? 0.15 : -0.97 + drawProgress),
+            hand[0] +
+              (form
+                ? 1.26 * Math.cos(form.blade)
+                : strike
+                  ? 1.25
+                  : guard
+                    ? 0.15
+                    : -0.97 + drawProgress),
             hand[1] +
-              (strike ? 0.12 : guard ? 1.1 : -0.55 + 1.62 * drawProgress),
+              (form
+                ? 1.26 * Math.sin(form.blade)
+                : strike
+                  ? 0.12
+                  : guard
+                    ? 1.1
+                    : -0.55 + 1.62 * drawProgress),
             0.25,
           ],
-          0.048,
-          0.006,
+          0.059,
+          0.01,
           0xeaffff,
           4,
         );
+        if (form) {
+          const v = Math.cos(form.blade) * 0.18,
+            u = Math.sin(form.blade) * 0.18;
+          tube(
+            [hand[0] - u, hand[1] + v, 0.26],
+            [hand[0] + u, hand[1] - v, 0.26],
+            0.028,
+            0.028,
+            gold,
+            5,
+          );
+        }
+      }
     }
     const h = neck[1];
+    if (cargo) {
+      tube([-0.99, h, 0.22], [0.99, h, 0.22], 0.036, 0.036, 0x624326, 5);
+      for (const k of [-1, 1]) {
+        const dx = 0.85 * k,
+          sway = phase * 0.09;
+        for (const j of [-1, 1])
+          tube(
+            [dx, h, 0.22],
+            [dx + sway + j * 0.23, h - 0.63, 0.22],
+            0.012,
+            0.012,
+            ink,
+            4,
+          );
+        tube(
+          [dx + sway, h - 1.02, 0.22],
+          [dx + sway, h - 0.63, 0.22],
+          0.19,
+          0.28,
+          0xaf7534,
+        );
+        tube(
+          [dx + sway, h - 0.68, 0.22],
+          [dx + sway, h - 0.63, 0.22],
+          0.29,
+          0.29,
+          0x5c391f,
+        );
+      }
+    }
     // Wind in the tails and scarf includes footfall and attack motion.
     if (robe === 0x203b42) {
       const red = 0xcc3922;
@@ -255,6 +359,22 @@ export function troupe(canvas: HTMLCanvasElement) {
       ink,
       5,
     );
+    if (robe === 0x7e3022) {
+      tube(
+        [lean - 0.02, h + 0.27, 0],
+        [lean - 0.02, h + 0.36, 0],
+        0.222,
+        0.215,
+        0xb23722,
+      );
+      tube(
+        [lean - 0.2, h + 0.32, 0],
+        [lean - 0.72, h + 0.12 + phase * 0.08, 0],
+        0.056,
+        0.015,
+        0xb23722,
+      );
+    }
     if (hat) {
       tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.52, 0.04, 0x9f7637, 16);
       tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.52, 0.52, ink, 16);

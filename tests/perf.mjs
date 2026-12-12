@@ -99,14 +99,8 @@ try {
         ...document.querySelectorAll("canvas")[1].dataset,
       })),
     );
-    let trips = 0;
+    await p.keyboard.down("d");
     while (performance.now() - start < duration * 1000) {
-      if (!(await p.locator('[data-act="halt"]').isVisible())) {
-        await click("map");
-        await click(
-          "travel:loc." + ["school", "qingxi", "bamboo", "qingxi"][trips++ % 4],
-        );
-      }
       await p.evaluate(() => {
         window.framesSeen = [];
         window.rendered = [];
@@ -141,13 +135,14 @@ try {
           low1Fps: +(1000 / p99).toFixed(1),
           heap: metrics.find((m) => m.name === "JSHeapUsedSize").value,
           ...(await memory()),
-          trip: trips,
+          movement: "east",
           location: await p.locator("#where").textContent(),
         }),
       );
       assert.deepEqual(errors, []);
       assert.ok(!(await p.locator("#reload").isVisible()));
     }
+    await p.keyboard.up("d");
     await ctx.close();
   }
 } finally {

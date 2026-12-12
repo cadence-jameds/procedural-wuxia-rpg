@@ -1,5 +1,5 @@
-import { allPlaces, paths } from "../content/north.ts";
-import { C, R, loc, check } from "../content/data.ts";
+import { allPlaces, paths, north } from "../content/north.ts";
+import { C, R, loc, check, npc } from "../content/data.ts";
 import type { ActorState, GameSave } from "../content/types.ts";
 import { clamp, seed, stats, next } from "../core/math.ts";
 export type Point = { xMm: number; zMm: number };
@@ -251,10 +251,10 @@ export function stride(s: GameSave, a: ActorState, target: Point, mm: number) {
   if (okZ && walkable(a.xMm, z)) a.zMm = z;
   if (a === s.player && !s.activeCombat) a.locationId = nearest(a).id;
 }
-export function walk(s: GameSave, a: ActorState) {
+export function walk(s: GameSave, a: ActorState, pace?: number) {
   const m = s.movement[a.id];
   if (!m) return;
-  const speed = stats(s, a).speed + m.carryMm;
+  const speed = (pace ?? stats(s, a).speed) + m.carryMm;
   m.carryMm = speed % R.tickHz;
   let left = floor(speed / R.tickHz);
   while (left > 0 && m.nextWaypoint < m.path.length) {
@@ -273,10 +273,46 @@ export function present(s: GameSave, id: string) {
     (id !== "npc.merchant" || s.regionEvents.visitor?.actorId === id)
   );
 }
+// Keep residents in speaking distance of a new arrival. Wanderers use living().
+const locals = [...C.npcs, ...north.map((l) => npc[l.npcIds[0]])];
+const circuits = {
+  patrol: [
+    [2, -1],
+    [2, 1],
+    [1, 1],
+    [1, -1],
+  ],
+  work: [
+    [1, -1],
+    [1, -2],
+    [-1, -2],
+    [-1, -1],
+    [-2, -1],
+    [-2, 0],
+    [-1, 0],
+    [-1, 1],
+    [1, 1],
+    [2, 1],
+    [2, -1],
+  ],
+  teach: [
+    [2, 0],
+    [2, -1],
+    [1, -1],
+    [1, 1],
+    [2, 1],
+  ],
+  shop: [
+    [-1, 1],
+    [-2, 1],
+    [-2, 0],
+    [-1, 0],
+  ],
+};
 export function schedule(s: GameSave, talking?: string) {
   const tick = s.activeTick,
     period = floor((tick % w.dayTicks) / (w.dayTicks / 4));
-  for (const n of C.npcs) {
+  for (const n of s.book ? locals : C.npcs) {
     const a = s.actors[n.id],
       state = s.npcStates[n.id];
     if (
@@ -285,6 +321,43 @@ export function schedule(s: GameSave, talking?: string) {
       talking === a.id
     )
       continue;
+    if (s.book) {
+      const pace = n.hostile ? 1750 : 1250;
+      if (
+        !s.movement[a.id] &&
+        (tick >= state.nextDecisionTick || talking === "travel." + a.locationId)
+      ) {
+        const near = distance2(a, s.player) <= w.nearRadiusMm ** 2;
+        if (!near && n.role !== "merchant") {
+          state.nextDecisionTick = tick + w.farDecisionTicks;
+          continue;
+        }
+        const role = n.hostile
+          ? "patrol"
+          : n.role === "master"
+            ? "teach"
+            : n.role === "merchant"
+              ? "shop"
+              : "work";
+        const stops = circuits[role],
+          home = anchor(a.locationId);
+        const here = stops.findIndex(
+          ([x, z]) =>
+            a.xMm === home.xMm + x * 1000 && a.zMm === home.zMm + z * 1000,
+        );
+        const [x, z] = stops[(here + 1) % stops.length];
+        const goal = point(home.xMm + x * 1000, home.zMm + z * 1000);
+        state.activity = period === 3 && !n.hostile ? "rest" : role;
+        state.nextDecisionTick =
+          tick +
+          Math.ceil((Math.sqrt(distance2(a, goal)) * R.tickHz) / pace) +
+          (period === 3 ? 97 : 17) +
+          (seed(s.worldSeed, n.id, tick) % 23);
+        go(s, a, goal);
+      }
+      walk(s, a, pace);
+      continue;
+    }
     if (tick >= state.nextDecisionTick) {
       const near = distance2(a, s.player) <= w.nearRadiusMm ** 2;
       state.nextDecisionTick =

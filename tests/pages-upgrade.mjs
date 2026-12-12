@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
-  previous = "e6746c7bc5b62baaea5188171598b93b03346e20";
+  previous = "a756b6d0f494a92c68fa79380264ae3f83409f91";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -73,7 +73,7 @@ try {
           (r) => r.url.endsWith(".webp"),
         ).length,
     ),
-    3,
+    0,
   );
   await p.fill("#name", "沈苔");
   await act("create");
@@ -108,9 +108,9 @@ try {
   });
   assert.deepEqual(art, [1, 0]);
   console.log(
-    "PASS Pages RC2",
+    "PASS Pages RC3",
     previous,
-    "to RC3, retained character, offline 臂力, 1 cache, 0 images",
+    "to RC4, retained character, offline 臂力, 1 cache, 0 images",
   );
 } finally {
   await browser.close();

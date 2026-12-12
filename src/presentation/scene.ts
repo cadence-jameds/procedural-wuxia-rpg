@@ -1,23 +1,17 @@
-import { riverbank } from "./bank.ts";
-import { paths, residents } from "../content/north.ts";
-import { landscape } from "./village.ts";
+import { street } from "./street.ts";
+import { formId, pose, trail } from "./forms.ts";
+import { field, compass, pitch, lift } from "./field.ts";
+import { residents } from "../content/north.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, npc, loc, R } from "../content/data.ts";
+import { move, npc, R } from "../content/data.ts";
 import { troupe } from "./figure.ts";
-import { seed, next } from "../core/math.ts";
-import {
-  map,
-  present,
-  buildings,
-  anchor,
-  point,
-  height,
-} from "../world/world.ts";
+import { seed } from "../core/math.ts";
+import { point, present, height } from "../world/world.ts";
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
 export function scene(root: HTMLElement) {
-  const land = landscape(),
-    bank = riverbank();
+  const drawField = field(),
+    compassView = compass(document.querySelector("#compass canvas"));
   const [ground, body, overlay] = root.querySelectorAll("canvas");
   const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
@@ -27,7 +21,6 @@ export function scene(root: HTMLElement) {
     S = 0,
     X = 0,
     Z = 0,
-    base = 0,
     zoom = 1,
     cache = "",
     last = 0;
@@ -112,144 +105,57 @@ export function scene(root: HTMLElement) {
     c.ellipse(x, y, a, b, angle, 0, 7);
     c.fill();
   }
+  let centerY = 0,
+    world = "",
+    facing = 0.3;
+  let followX = 0,
+    followZ = 0,
+    playerX = 0,
+    playerZ = 0;
   const project = (x: number, z: number, h = 0) => [
     W / 2 + ((x - X) * S) / 1000,
-    H * 0.58 + (((z - Z) * 0.55 - (h - base) * 0.84) * S) / 1000,
+    centerY + (((z - Z) * pitch - h * lift) * S) / 1000,
   ];
   function paint(s: GameSave) {
-    let n = seed(s.worldSeed, "brush");
-    const rand = () => (n = next(n)) / 4294967296;
-    land.backdrop(
-      g,
-      W,
-      H,
-      n,
-      s.player.locationId,
-      s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
-    );
-    // Ground in world coordinates, with dry brush tracks along the reserved roads.
-    g.save();
-    g.beginPath();
-    g.rect(0, H * 0.31, W, H);
-    g.clip();
-    g.translate(W / 2 - (X * S) / 1000, H * 0.58 - (Z * S * 0.55) / 1000);
-    g.scale(S, S * 0.55);
-    const groundColor =
-      (
-        {
-          "loc.bamboo": "#ded9c7",
-          "loc.cavern": "#b4b7b2",
-          "loc.ridge": "#dfcdb8",
-          "loc.valley": "#d6d5bf",
-          "loc.summit": "#d9ddda",
-        } as Record<string, string>
-      )[s.player.locationId] ?? "#e6d8c2";
-    const horizon = Z / 1000 - (H * 0.27) / (S * 0.55);
-    const track = g.createLinearGradient(
-      0,
-      horizon,
-      0,
-      horizon + (H * 0.14) / (S * 0.55),
-    );
-    track.addColorStop(0, groundColor + "00");
-    track.addColorStop(1, groundColor + "9c");
-    g.strokeStyle = track;
-    g.lineWidth = 4.8;
-    g.lineJoin = "round";
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(200, 0);
-    g.lineTo(0, 0);
-    g.lineTo(0, 200);
-    for (const [x, z, tx, tz] of paths) {
-      g.moveTo(x, z);
-      g.lineTo(tx, tz);
-    }
-    g.stroke();
-    bank(g, s.player.locationId, s.worldSeed, groundColor);
-    n = seed(s.worldSeed, "flecks");
-    for (let i = 0; i < 550; i++) {
-      const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
-        z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
-      const rx = 0.08 + rand() * 0.38,
-        ry = 0.01 + rand() * 0.04;
-      if (
-        abs(x - X / 1000) > (W / S) * 0.5 + 1 ||
-        abs(z - Z / 1000) > H / S + 1
-      )
-        continue;
-      ellipse(g, x, z, rx, ry, i % 2 ? "#635b4928" : "#fff3cc70", -0.1);
-    }
-    g.restore();
-    const bamboo = ["loc.bamboo", "loc.valley", "loc.cavern"].includes(
-      s.player.locationId,
-    );
-    for (let i = -2; i <= 2; i++)
-      for (let j = -2; j <= 2; j++)
-        map(s).chunk(floor(X / 64000) + i, floor(Z / 64000) + j);
-    const trees = map(s)
-      .nearby(X, Z, max(24000, (W / S) * 500 + 5000))
-      .filter(
-        (p) =>
-          abs(p.xMm - X) < (W / S) * 500 + 3000 &&
-          abs(p.zMm - Z) < (H / S) * 1000 + 6000,
+    drawField(g, s, X, Z, S, centerY, settings.low);
+    const m = s.movement[s.player.id];
+    if (m && !s.activeCombat) {
+      const [x, y] = project(
+        m.targetX,
+        m.targetZ,
+        height(world, m.targetX, m.targetZ),
       );
-    for (let i = -5; i <= 5; i++)
-      for (const side of [-1, 1]) {
-        const center = anchor(s.player.locationId);
-        const offset = side * (6600 + rand() * 2300);
-        trees.push({
-          ...point(center.xMm + floor(offset), center.zMm + i * 2700),
-          radius: 560,
-          id: "edge." + i + "." + side,
-        });
-      }
-    for (const p of trees.sort((a, b) => a.zMm - b.zMm)) {
-      if ((abs(p.zMm) < 2500 && p.xMm > 0) || (abs(p.xMm) < 2500 && p.zMm > 0))
-        continue;
-      const [x, y] = project(p.xMm, p.zMm, height(s.worldSeed, p.xMm, p.zMm));
-      if (y < H * 0.24 || y > H * 1.3 || x < -S * 3 || x > W + S * 3) continue;
-      n = seed(s.worldSeed, p.id);
-      // Keep the visual route open. Rocks carry the line of the shore,
-      // taller motifs are spaced apart to avoid overlapping crowns.
-      const edge = p.id.startsWith("edge");
-      const k = S * (edge ? 0.85 : p.radius / 1000 + 0.35);
-      if (Math.abs(x - W / 2) < 2.7 * S && y > H * 0.4) continue;
-      if (edge && (y < H * 0.41 || n % 3 === 0)) continue;
-      const rock = edge ? n % 4 !== 0 : n % 3 !== 1;
-      g.globalAlpha = rock ? 0.73 : 0.84;
-      land.tree(g, x, y, k, n, bamboo, rock);
-      g.globalAlpha = 1;
-    }
-    for (const p of buildings) {
-      const [x, y] = project(p.xMm, p.zMm);
-      if (y > 0 && y < H + 4 * S && x > -3 * S && x < W + 3 * S)
-        land.hall(g, x, y, S, p.xMm > anchor(s.player.locationId).xMm);
-    }
-    if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
-      const [x, y] = project(-2500, 1500);
       g.save();
-      g.translate(x, y);
-      g.scale(S, S);
-      ellipse(g, 0, 0, 0.61, 0.12, "#2e412944");
-      g.fillStyle = "#44352d";
-      g.fillRect(-0.44, -0.58, 0.88, 0.59);
-      g.fillStyle = "#815842";
-      g.fillRect(-0.41, -0.55, 0.82, 0.18);
-      g.fillStyle = "#cdb288";
-      for (const x of [-0.33, 0.27]) g.fillRect(x, -0.58, 0.06, 0.58);
-      g.fillRect(-0.06, -0.43, 0.12, 0.16);
+      g.strokeStyle = "#8b331fc7";
+      g.lineWidth = max(1.25, S * 0.035);
+      g.setLineDash([0.09 * S, 0.22 * S]);
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(
+        ...(project(playerX, playerZ, height(world, playerX, playerZ)) as [
+          number,
+          number,
+        ]),
+      );
+      for (let i = m.nextWaypoint; i < m.path.length; i++) {
+        const q = m.path[i];
+        const [u, v] = project(q.xMm, q.zMm, height(world, q.xMm, q.zMm));
+        g.lineTo(u, v);
+        if (u < 0 || v < 0 || u > W || v > H) break;
+      }
+      g.stroke();
+      g.setLineDash([]);
+      g.beginPath();
+      g.ellipse(x, y, S * 0.33, S * 0.33 * pitch, 0, 0, 7);
+      g.stroke();
+      ellipse(g, x, y, 0.08 * S, 0.06 * S, "#963521");
       g.restore();
     }
-    const veil = g.createLinearGradient(0, H * 0.22, 0, H * 0.39);
-    veil.addColorStop(0, "#e2e8da00");
-    veil.addColorStop(0.56, "#f1e9dc10");
-    veil.addColorStop(1, "#e2e8da00");
-    g.fillStyle = veil;
-    g.fillRect(0, H * 0.22, W, H * 0.18);
   }
+
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;
+    const previous = last;
     last = now;
     const pixelBudget = settings.low ? 600000 : 1280000;
     const dpi = min(
@@ -264,17 +170,53 @@ export function scene(root: HTMLElement) {
       ground.width = W;
       ground.height = H;
     }
-    const p = s.player;
-    S = min(W / 9.2, H / 12.5) * zoom * (s.activeCombat ? 1.23 : 1);
-    X = p.xMm;
-    Z = p.zMm;
-    base = height(s.worldSeed, X, Z);
+    const p = s.player,
+      enemy = s.activeCombat && s.actors[s.activeCombat.actorIds[1]];
+    const dt = min(100, max(0, now - previous));
+    const snap =
+      !cache ||
+      settings.reduced ||
+      s.worldSeed !== world ||
+      Math.hypot(p.xMm - playerX, p.zMm - playerZ) > 3200;
+    world = s.worldSeed;
+    const ease = (a: number, b: number, rate: number) =>
+      snap || abs(a - b) < 4 ? b : a + (b - a) * (1 - Math.exp(-dt * rate));
+    const dx = p.xMm - playerX,
+      dz = p.zMm - playerZ;
+    if (snap) facing = 0.32;
+    else if (abs(dx) + abs(dz) > 20) facing = Math.atan2(dz, dx);
+    playerX = ease(playerX, p.xMm, 0.035);
+    playerZ = ease(playerZ, p.zMm, 0.035);
+    const walking = s.movement[p.id];
+    const waypoint = walking?.path[walking.nextWaypoint];
+    if (waypoint && (waypoint.xMm !== p.xMm || waypoint.zMm !== p.zMm))
+      facing = Math.atan2(waypoint.zMm - p.zMm, waypoint.xMm - p.xMm);
+    // Hold both combatants in frame, then return to the ordinary field of view.
+    const midpoint = (v: number) => Math.sign(v) * min(2200, abs(v) / 2);
+    const targetX = enemy ? playerX + midpoint(enemy.xMm - playerX) : playerX;
+    const targetZ = enemy ? playerZ + midpoint(enemy.zMm - playerZ) : playerZ;
+    followX = ease(followX, targetX, 0.012);
+    followZ = ease(followZ, targetZ, 0.012);
+    X = round(followX);
+    Z = round(followZ);
+    S = min(W / 11.8, H / 16) * (enemy ? min(2.15, 1.88 * zoom) : zoom);
+    // Put the brush trails behind the figures during an exchange.
+    const depth = enemy ? "1" : "";
+    if (body.style.zIndex !== depth) body.style.zIndex = depth;
+    centerY = H * (enemy ? 0.6 : H / dpi < 540 ? 0.47 : 0.53);
+    compassView(s, facing);
+
     const key = [
       W,
       H,
       X,
       Z,
       S,
+      centerY,
+      settings.low,
+      walking?.targetX,
+      walking?.targetZ,
+      walking?.nextWaypoint,
       s.worldSeed,
       p.locationId,
       s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
@@ -319,6 +261,10 @@ export function scene(root: HTMLElement) {
             (c) =>
               c.event.type === "CombatEnded" &&
               !a.alive &&
+              cues.some(
+                (h) =>
+                  h.event.type === "HitResolved" && h.event.targetId === a.id,
+              ) &&
               c.event.outcome === "victory",
           ),
       ),
@@ -330,9 +276,46 @@ export function scene(root: HTMLElement) {
         abs(a.xMm - X) <= (W / S) * 500 + 2000 &&
         abs(a.zMm - Z) <= (H / S) * 1000 + 2000,
     );
-    const coords = visible.map((a) =>
-      project(a.xMm, a.zMm, height(s.worldSeed, a.xMm, a.zMm)),
-    );
+    // Stage close exchanges in profile. Keep their actual world positions for
+    // approach, collision and range checks; this spacing is presentation only.
+    const separation = enemy
+      ? Math.hypot(enemy.xMm - p.xMm, enemy.zMm - p.zMm) / 1000
+      : 0;
+    const profile = !!enemy && separation <= 4;
+    const offset = max(1.2, separation * 0.5) * S;
+    const position = (a: typeof p) =>
+      profile
+        ? [W / 2 + (a === p ? -offset : offset), centerY]
+        : a === p
+          ? project(
+              playerX,
+              playerZ,
+              height(world, round(playerX), round(playerZ)),
+            )
+          : project(a.xMm, a.zMm, height(world, a.xMm, a.zMm));
+    const extras = street(s)
+      .map((a) => ({ ...a, pt: project(a.xMm, a.zMm) }))
+      .filter(
+        (a) =>
+          a.pt[0] > -S && a.pt[0] < W + S && a.pt[1] > 0 && a.pt[1] < H + S,
+      );
+    const coords = [...visible.map(position), ...extras.map((a) => a.pt)];
+    const chest = project(-2500, 1500);
+    if (
+      !s.activeCombat &&
+      !s.worldDeltas.some((d) => d.id === "chest.qingxi") &&
+      chest[0] > 0 &&
+      chest[0] < W &&
+      chest[1] > 0 &&
+      chest[1] < H
+    ) {
+      labels.push({
+        id: "chest.qingxi",
+        x: chest[0] / dpi,
+        y: chest[1] / dpi,
+        top: (chest[1] - 0.6 * S) / dpi,
+      });
+    }
     const xs = coords.map((v) => v[0]),
       ys = coords.map((v) => v[1]);
     const margin = max(S * (cues.length ? 3.8 : 2.3), dpi * 180),
@@ -361,13 +344,48 @@ export function scene(root: HTMLElement) {
     }
     o.setTransform(1, 0, 0, 1, -left, -top);
     o.clearRect(left, top, width, heightPx);
+    for (const a of extras) {
+      const [x, y] = a.pt;
+      ellipse(o, x - 0.15 * S, y, S * 0.5, S * 0.14, "#242b2648", -0.14);
+      mesh.draw(
+        x - left,
+        y - top,
+        S * 0.92,
+        a.angle,
+        a.robe,
+        a.id !== "guide.herbalist",
+        false,
+        settings.reduced ? 0 : a.phase,
+        "walk",
+        0,
+        undefined,
+        a.id === "guide.porter",
+      );
+      if (a.waiting)
+        label(a.name + "・問路", x, y - 1.63 * S - 14 * dpi, "#34584ee6");
+      labels.push({
+        id: a.id,
+        x: x / dpi,
+        y: y / dpi,
+        top: (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0),
+      });
+    }
+    const captions: (() => void)[] = [];
     for (const a of visible.sort((a, b) => a.zMm - b.zMm)) {
-      let [x, y] = project(a.xMm, a.zMm, height(s.worldSeed, a.xMm, a.zMm));
+      let [x, y] = position(a);
       const self = a === p,
         enemy = !!npc[a.id]?.hostile,
         walking = s.movement[a.id];
       const other = self ? s.actors[s.activeCombat?.actorIds[1] ?? ""] : p;
-      const dir = other && other.xMm < a.xMm ? -1 : 1;
+      const goal = walking?.path[walking.nextWaypoint] ?? other;
+      const angle = profile
+        ? self
+          ? 0
+          : Math.PI
+        : goal
+          ? Math.atan2(goal.zMm - a.zMm, goal.xMm - a.xMm)
+          : facing;
+      const dir = cos(angle) < 0 ? -1 : 1;
       const cast = cues.findLast(
         (c) => c.event.type === "CastStarted" && c.event.actorId === a.id,
       );
@@ -376,7 +394,7 @@ export function scene(root: HTMLElement) {
           c.event.type === "HitResolved" &&
           c.event.result !== "cancel" &&
           c.event.actorId === a.id &&
-          now - c.time < 240,
+          now - c.time < 375,
       );
       const hurt = cues.findLast(
         (c) =>
@@ -415,6 +433,22 @@ export function scene(root: HTMLElement) {
         action = "run";
         pulse = 1;
       } else if (walking) action = "walk";
+      const form =
+        settings.reduced || !a.alive
+          ? undefined
+          : cast?.event.type === "CastStarted" &&
+              castAge < windup &&
+              (!blow || cast.time > blow.time)
+            ? pose(formId(cast.event), castAge / windup)
+            : blow?.event.type === "HitResolved" &&
+                (!hurt || hurt.time <= blow.time || now - blow.time < 105)
+              ? pose(
+                  formId(blow.event),
+                  1,
+                  Math.max(0, now - blow.time),
+                  blow.event.hitIndex,
+                )
+              : undefined;
       const phase =
         (walking || running) && !settings.reduced
           ? sin(now * (running ? 0.024 : 0.017))
@@ -435,12 +469,31 @@ export function scene(root: HTMLElement) {
         );
         o.stroke();
       }
-      ellipse(o, x, y, S * 0.55, S * 0.13, "#1a343238");
+      ellipse(
+        o,
+        x - S * 0.18,
+        y + 0.045 * S,
+        S * 0.59,
+        S * 0.18,
+        "#242b2648",
+        -0.14,
+      );
+      if (self || s.activeCombat) {
+        o.beginPath();
+        o.ellipse(x, y, S * 0.59, S * 0.32, 0, 0, Math.PI * 2);
+        o.lineWidth = max(1.3, S * 0.033);
+        o.strokeStyle = self ? "#fff4cc" : "#a32f1b";
+        o.stroke();
+      }
+      if (form) {
+        x += S * cos(angle) * form.step;
+        y += S * (sin(angle) * pitch * form.step - form.jump);
+      }
       mesh.draw(
         x - left,
         y - top,
         S,
-        dir,
+        angle,
         self
           ? 0x203b42
           : enemy
@@ -452,23 +505,36 @@ export function scene(root: HTMLElement) {
                     seed(s.worldSeed, a.id) % 4
                   ]
                 : 0x8b613d,
-        self ? settings.hat : enemy,
+        self && settings.hat,
         !!a.equipped.weapon,
         phase,
         settings.reduced ? "idle" : action,
         settings.reduced ? 0 : pulse,
+        form,
+        false,
+        profile,
       );
       const ly = s.activeCombat
-        ? max(32 * dpi, H * 0.58 - 2 * S - 42 * dpi) + (self ? 27 * dpi : 0)
+        ? max(32 * dpi, centerY - 2.56 * S - 18 * dpi)
         : max(16 * dpi, y - 2 * S - 15 * dpi);
-      if (!self || cast || s.activeCombat)
-        label(
-          cast && cast.event.type === "CastStarted"
-            ? title(cast.event.moveId)
-            : a.name,
-          x,
-          ly,
-          enemy ? "#8a3529ed" : self ? "#283b43ef" : "#262420e6",
+      if (
+        (!self || cast || s.activeCombat) &&
+        x >= 0 &&
+        x <= W &&
+        y >= 0 &&
+        y <= H + S
+      )
+        captions.push(() =>
+          label(
+            cast && cast.event.type === "CastStarted"
+              ? title(cast.event.moveId)
+              : a.name,
+            s.activeCombat
+              ? W / 2 + (self ? -1 : 1) * max(85 * dpi, offset)
+              : x,
+            ly,
+            enemy ? "#8a3529ed" : self ? "#283b43ef" : "#262420e6",
+          ),
         );
       if (!self)
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });
@@ -479,95 +545,23 @@ export function scene(root: HTMLElement) {
       if (e.type !== "HitResolved" || e.result === "cancel") continue;
       const a = e.actorId === p.id ? p : s.actors[e.actorId],
         target = e.targetId === p.id ? p : s.actors[e.targetId];
-      const [x, y] = project(a.xMm, a.zMm),
-        [tx, ty] = project(target.xMm, target.zMm),
+      const [x, y] = position(a),
+        [tx, ty] = position(target),
         u = max(0, now - time) / 1000;
       if (!settings.reduced && u < 0.34) {
         o.save();
         o.translate(x, y - S);
-        o.scale(tx < x ? -1 : 1, 1);
-        o.globalAlpha = 1 - u * 2.8;
-        o.strokeStyle = e.result === "parry" ? "#ffd466" : "#e2ffff";
-        o.lineWidth = S * 0.065;
-        o.shadowColor = "#327b78";
-        o.shadowBlur = S * 0.16;
-        const d = abs(tx - x),
-          h = ty - y - (e.result === "dodge" ? S : 0);
-        o.beginPath();
-        if (e.moveId.endsWith(".return")) {
-          const hue = e.moveId.includes("tide")
-            ? "#aadfdb"
-            : e.moveId.includes("plum")
-              ? "#ffdbd8"
-              : "#f7e8a2";
-          for (let j = 0; j < 4; j++) {
-            o.strokeStyle = j % 2 ? hue : "#143331a0";
-            o.lineWidth = S * (0.115 - j * 0.025);
-            o.beginPath();
-            o.moveTo(-S * 0.52, S * (1 - j * 0.15));
-            o.bezierCurveTo(
-              S * 0.47,
-              S * 0.38,
-              d + S,
-              -S * (1.6 - j * 0.36),
-              d + S * 1.17,
-              S * (j * 0.2 - 0.18),
-            );
-            o.stroke();
-          }
-          o.beginPath();
-        } else if (e.moveId === "move.wind" || e.moveId === "move.reed") {
-          o.moveTo(0, S);
-          o.bezierCurveTo(d * 0.6, S, d, -S, d + S, -S);
-        } else if (e.moveId === "move.willow") {
-          o.moveTo(0, e.hitIndex * S * 0.4);
-          o.lineTo(d + S, h);
-        } else if (e.moveId === "move.cloud")
-          o.ellipse(d / 2, h / 2, d / 2 + S, 0.6 * S, -0.25, 0, 6.28);
-        else if (e.moveId === "move.stone") {
-          o.lineWidth = S * 0.14;
-          o.arc(d, h, (0.4 + u * 3) * S, 0, 7);
-        } else o.arc(0, 0, max(S, d) * (0.6 + u * 2), -0.7, 0.7);
-        o.stroke();
-        if (e.appliedDamage) {
-          for (let j = 0; j < 19; j++) {
-            const angle = j * 2.31,
-              ratio = 0.32 + 0.22 * Math.sin(j * 11.1) + u * 2;
-            ellipse(
-              o,
-              d + S * ratio * cos(angle),
-              h + S * ratio * sin(angle),
-              S * ((j % 3) + 0.9) * 0.027,
-              S * 0.02,
-              j % 4 === 0 ? "#a32113" : "#192f31d8",
-              angle,
-            );
-          }
-          o.shadowBlur = 0;
-          for (let j = 0; j < 22; j++) {
-            const angle = j * 2.4,
-              l = S * (0.34 + u * 2.3) * (1 + sin(j * 17) * 0.54),
-              dx = cos(angle) * l,
-              dy = sin(angle) * l;
-            o.strokeStyle = j % 4 ? "#fcf4d7" : "#932415";
-            o.lineWidth = S * (0.016 + 0.011 * cos(j));
-            o.beginPath();
-            o.moveTo(d + dx * 0.36, h + dy * 0.36);
-            o.lineTo(d + dx, h + dy);
-            o.stroke();
-          }
-        }
-        if (e.result === "parry" || e.result === "block") {
-          o.lineWidth = 0.04 * S;
-          for (let k = 0; k < 9; k++) {
-            const a = (k * Math.PI * 2) / 9,
-              l = S * (0.12 + u * 1.7);
-            o.beginPath();
-            o.moveTo(d * 0.6 + cos(a) * l, h * 0.6 + sin(a) * l);
-            o.lineTo(d * 0.6 + cos(a) * l * 1.6, h * 0.6 + sin(a) * l * 1.6);
-            o.stroke();
-          }
-        }
+        o.scale(tx < x ? -S : S, S);
+        trail(
+          o,
+          formId(e),
+          abs(tx - x) / S,
+          (ty - y) / S - (e.result === "dodge" ? 0.58 : 0),
+          u / 0.34,
+          e.hitIndex,
+          !!e.appliedDamage,
+          ["parry", "block"].includes(e.result),
+        );
         o.restore();
       }
       if (u > 0.68) continue;
@@ -577,26 +571,36 @@ export function scene(root: HTMLElement) {
       const compact = H / dpi < 540;
       label(
         results[e.result] + (e.appliedDamage ? " −" + e.appliedDamage : ""),
-        compact ? W / 2 + side * 118 * dpi : W / 2 + side * 61 * dpi,
-        (compact ? H * 0.54 : H * 0.58 + 22 * dpi) +
+        W / 2 + side * (compact ? 120 * dpi : max(61 * dpi, offset)),
+        (compact ? H * 0.54 : centerY + S * 0.5 + 10 * dpi) +
           idx * 26 * dpi +
           (settings.reduced ? 0 : u * 10 * dpi),
         e.appliedDamage ? "#a33a27" : "#245951",
       );
     }
+    for (const caption of captions) caption();
   }
   function pick(x: number, y: number) {
-    const a = labels.find(
-      (q) => abs(q.x - x) < 44 && y >= q.top - 18 && y <= q.y + 18,
-    );
-    const d = W / root.clientWidth;
-    return (
-      a?.id ??
-      point(
-        round(X + ((x * d - W / 2) / S) * 1000),
-        round(Z + ((y * d - H * 0.58) / (S * 0.55)) * 1000),
+    const a = labels
+      .filter(
+        (q) =>
+          abs(q.x - x) <
+            max(
+              24,
+              q.id === "chest.qingxi" ? (S * 0.52 * root.clientWidth) / W : 36,
+            ) &&
+          y >= q.top - 18 &&
+          y <= q.y + 18,
       )
-    );
+      .sort((a, b) => abs(a.x - x) - abs(b.x - x))[0];
+    const d = W / root.clientWidth;
+    if (a) return a.id;
+    const u = round(X + ((x * d - W / 2) * 1000) / S);
+    const flat = Z + ((y * d - centerY) * 1000) / (pitch * S);
+    let v = round(flat);
+    for (let i = 0; i < 5; i++)
+      v = round(flat + (height(world, u, v) * lift) / pitch);
+    return point(u, v);
   }
   return {
     render,

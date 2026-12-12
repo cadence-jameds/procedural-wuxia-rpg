@@ -1,0 +1,5 @@
+index.html 1647
+sw.js 861
+index-Dqf05sME.js 215648
+index-gaORrK6S.css 17002
+Pages bytes raw / gzip / Brotli 235158 79214 65613

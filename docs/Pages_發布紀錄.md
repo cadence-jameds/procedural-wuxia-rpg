@@ -1,8 +1,12 @@
 # 青溪行記 · GitHub Pages 發布紀錄
 
-[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md) 和 [RC3 程序水墨](P4_程序水墨.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
+[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md)、[RC3 程序水墨](P4_程序水墨.md) 和 [RC4 街巷與交手](P4_街巷與交手.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
 
 Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同一子目錄註冊，只快取該遊戲的首頁、CSS 和 JavaScript。RC3 重新開頁啟用後會清除先前含三張 WebP 的遊戲快取。瀏覽器存檔屬於目前網址，原本在本機網址的角色須先匯出，再從 Pages 匯入。
+
+## RC4 更新
+
+RC4 沿用同一子路徑。更新時請關閉所有遊戲分頁再重開，右上角會出現小地圖。若離線開啟舊版，請先連網讓瀏覽器下載新版。參見 [RC3 存檔離線升級](rc4/upgrade.txt) 及 [Pages 子路徑測試](rc4/pages.txt)。
 
 ## RC1 發布驗證
 

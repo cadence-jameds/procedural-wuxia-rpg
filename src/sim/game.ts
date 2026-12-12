@@ -1,3 +1,4 @@
+import { allPlaces, wanderers } from "../content/north.ts";
 import { inspect, living, nextRealm } from "./chronicle.ts";
 import { C, R, art, item, check, quest, valid } from "../content/data.ts";
 import type { Command, GameSave, ActorState, Shop } from "../content/types.ts";
@@ -6,6 +7,8 @@ import { startBattle, retreat, fight } from "./combat.ts";
 import { give } from "./inventory.ts";
 import { settle, startActivity } from "./time.ts";
 import {
+  anchor,
+  map,
   distance2,
   walk,
   go,
@@ -109,6 +112,21 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      // A named destination changes scenes in one normal foreground tick.
+      // Never accept caller-provided coordinates or award time while travelling.
+      if (id.startsWith("travel.")) {
+        const destination = allPlaces.find((l) => id === "travel." + l.id);
+        check(
+          destination &&
+            (s.book || C.locations.some((l) => l.id === destination.id)),
+          "無此地點",
+        );
+        const target = anchor(destination.id);
+        check(map(s).walkable(target.xMm, target.zMm), "落腳處無法通行");
+        delete s.movement[p.id];
+        Object.assign(p, target, { locationId: destination.id });
+        return;
+      }
       if (id === "north.exam" && s.book) {
         const teacher = s.book.teacher;
         check(s.book.heir && teacher, "請先取得師門真傳");
@@ -177,6 +195,10 @@ function execute(s: GameSave, c: Command) {
       }
       near(id);
       delete s.movement[p.id];
+      if (s.book && !wanderers.includes(id)) {
+        delete s.movement[id];
+        s.npcStates[id].nextDecisionTick = s.activeTick + R.tickHz * 10;
+      }
       if (id === "npc.master") objective(s, id);
       return;
     }

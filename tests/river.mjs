@@ -43,10 +43,9 @@ async function walk(id) {
   await tap("map");
   await snap("map");
   await tap("travel:" + id);
-  await act("halt").waitFor();
-  await act("halt").waitFor({ state: "hidden", timeout: 105000 });
-  await p.waitForTimeout(300);
-  console.log("walked", id, await p.locator("#where").innerText());
+  assert.equal((await read()).player.locationId, id);
+  assert.equal(await act("halt").isVisible(), false);
+  console.log("arrived", id, await p.locator("#where").innerText());
 }
 try {
   await p.goto("http://localhost:4173/");

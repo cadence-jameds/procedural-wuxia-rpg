@@ -79,13 +79,13 @@ try {
         await tap("map");
         assert.ok((await p.evaluate(() => window.notes)) >= 2);
         await p.locator('[data-dest="loc.market"] text').tap();
-        await act("halt").waitFor();
-        await tap("halt");
-        await act("halt").waitFor({ state: "hidden" });
+        await p.locator("#where").filter({ hasText: "白沙鎮" }).waitFor();
+        await act("npc:npc.reed").waitFor();
+        assert.equal(await act("halt").isVisible(), false);
         console.log(
           "PASS dusk, initial mute, user enabled Web Audio oscillator starts",
           await p.evaluate(() => window.notes),
-          "touching map label and stopping travel",
+          "touching map label and arriving directly",
         );
       } else {
         await tap("explore");

@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { guides } from "./presentation/street.ts";
 import {
   expand,
   portrait,
@@ -874,7 +875,8 @@ panel.oninput = (e) => {
   prefs();
 };
 function showMap() {
-  const p = s.player;
+  const p = s.player,
+    places = s.book ? allPlaces : C.locations;
   const ax = (v: number) =>
     v <= 54000 ? 127 + v * (92 / 54000) : 219 + (v - 54000) * (50 / 146000);
   const ay = (v: number) => (v < 0 ? 130 + v * 0.0011 : 130 + v * 0.000235);
@@ -882,7 +884,7 @@ function showMap() {
     "map",
     "青溪輿圖",
     '<svg viewBox="0 0 320 212" class="atlas"><path d="M35 20H219V77H35V20M127 77V177M127 130H269" stroke="#64452e" fill="none" stroke-dasharray="5 3"/>' +
-      allPlaces
+      places
         .map((l) => {
           const x = ax(l.anchorX),
             y = ay(l.anchorZ);
@@ -912,15 +914,19 @@ function showMap() {
       '" cy="' +
       ay(p.zMm) +
       '" fill="#b24632"/></svg>' +
-      hint("朱印是你的位置。點地名沿路前往，途中隨時能停。") +
-      allPlaces
+      hint("朱印是你的位置。點地名直接抵達，初訪也可使用。") +
+      places
         .map((l) =>
           block(
             "<p>" +
               l.name +
               "　" +
-              Math.round(Math.sqrt(distance2(p, anchor(l.id))) / 1000) +
-              " m</p>" +
+              (p.locationId === l.id
+                ? "所在區域"
+                : l.safe
+                  ? "可歇腳"
+                  : "險地") +
+              "</p>" +
               hint(bulletin(l.id)) +
               btn("travel:" + l.id, "前往" + l.name),
           ),
@@ -1198,7 +1204,7 @@ async function act(action: string) {
       return showMap();
     case "travel":
       hide();
-      return send({ type: "MoveTo", ...anchor(id) });
+      return send({ type: "Interact", targetId: "travel." + id });
     case "halt":
       return send({ type: "MoveTo", ...point(p.xMm, p.zMm) });
     case "npc":
@@ -1266,7 +1272,7 @@ async function act(action: string) {
             adviceSafe() +
             "</p>" +
             hint(
-              "點地面或方向鍵行走。地圖可自動引路。交手後會自動出招，也可按撤退。",
+              "點地面或方向鍵行走。點輿圖地名直接抵達。交手後會自動出招，也可按撤退。",
             ),
         ) +
           hint("最近 200 筆 · 新至舊") +
@@ -1347,7 +1353,23 @@ document.onclick = (e) => {
 $("#scene").onclick = (e) => {
   if (!playing || paused || s.activeCombat) return;
   const hit = view.pick(e.clientX, e.clientY);
-  if (typeof hit === "string") void act("npc:" + hit);
+  if (typeof hit === "string" && hit.startsWith("guide.")) {
+    const guide = guides.find((g) => g.id === hit);
+    if (guide)
+      show(
+        "guide",
+        guide.name,
+        block("「" + guide.line + "」") +
+          btn(
+            "travel:" + guide.where,
+            "前往" + loc[guide.where].name,
+            "chosen",
+          ),
+      );
+    return;
+  }
+  if (typeof hit === "string")
+    void act(hit === "chest.qingxi" ? "chest" : "npc:" + hit);
   else send({ type: "MoveTo", ...hit });
 };
 const pad = $("#pad");
@@ -1495,6 +1517,13 @@ async function frame(now: number) {
           await checkpoint();
           busy = false;
         }
+        if (
+          !errors.length &&
+          inputs.some(
+            (c) => c.type === "Interact" && c.targetId.startsWith("travel."),
+          )
+        )
+          view.reset();
         if (errors.length) notify(errors[0]);
         else if (
           inputs.some(

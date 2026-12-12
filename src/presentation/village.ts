@@ -8,7 +8,7 @@ function plate(w: number, h: number, draw: (g: Paper) => void) {
   draw(canvas.getContext("2d")!);
   return canvas;
 }
-function cottage(school: boolean, side: boolean) {
+function cottage(school: boolean, side: boolean, market = false) {
   return plate(600, 410, (g) => {
     const { dot, at, path, line, r, wash } = brushes(g, 94824);
     const dark = "#282726",
@@ -108,7 +108,15 @@ function cottage(school: boolean, side: boolean) {
     g.textAlign = "center";
     g.fillStyle = gold;
     g.fillText(
-      school ? (side ? "雲 松" : "聽 雲") : side ? "青 溪" : "客 棧",
+      school
+        ? side
+          ? "雲 松"
+          : "聽 雲"
+        : side
+          ? market
+            ? "白 沙"
+            : "青 溪"
+          : "客 棧",
       0,
       -133,
     );
@@ -556,12 +564,14 @@ export function landscape() {
     g.fillStyle = base;
     g.fillRect(-3.1, -3.1, 6.2, 6.2);
     g.restore();
-    if (side) {
-      stamp(g, 3, x, y, k * 4.95, false);
-    } else {
-      stamp(g, 1, x - k * 0.6, y, k * 4.3, false);
-      stamp(g, 2, x, y + k * 0.25, k * 3.9, true);
-    }
+    const sheetId = side ? 9 : 10;
+    if (!plates.has(sheetId))
+      plates.set(
+        sheetId,
+        cottage(habitat === "loc.school", side, habitat === "loc.market"),
+      );
+    const sheet = plates.get(sheetId)!;
+    g.drawImage(sheet, x - 2.62 * k, y - 2.54 * k, k * 5.24, k * 3.58);
   }
   return { tree, backdrop, hall };
 }

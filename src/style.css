@@ -1240,3 +1240,44 @@ body[data-hour="night"] #scene:after {
     max-height: 44%;
   }
 }
+
+#compass {
+  position: absolute;
+  top: 73px;
+  right: 20px;
+  width: clamp(100px, 10vw, 142px);
+  aspect-ratio: 1;
+  padding: 0;
+  background: #f9edd2;
+  border-radius: 50%;
+  box-shadow: 0 2px 12px #39261850;
+  border: 2px solid #49392d;
+}
+#compass canvas {
+  border-radius: 50%;
+}
+.duel #compass {
+  display: none;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  #compass {
+    top: 60px;
+    right: 10px;
+    width: 80px;
+  }
+}
+@media (max-height: 540px) {
+  #compass {
+    top: 55px;
+    right: 10px;
+    width: 65px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  #pad {
+    display: none;
+  }
+}
+
+#scene { isolation:isolate }
+#scene:after {z-index:2}

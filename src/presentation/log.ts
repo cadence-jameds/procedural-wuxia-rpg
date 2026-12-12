@@ -1,3 +1,4 @@
+import { formId, forms } from "./forms.ts";
 import { C, art, move, item, R } from "../content/data.ts";
 import type { GameSave, FightEvent, JianghuEvent } from "../content/types.ts";
 import { actor } from "../sim/combat.ts";
@@ -45,19 +46,9 @@ export function describe(s: GameSave, e: FightEvent) {
   const target = actor(s, e.targetId).name,
     m = move[e.moveId];
   if (e.type === "CastStarted") {
-    const style: Record<string, string> = {
-      "move.wind": "斜引一縷清光",
-      "move.cloud": "旋身攬雲",
-      "move.willow": "步隨柳影",
-      "move.dust": "拂袖進步",
-      "move.stone": "沉肩蓄勁",
-    };
     return (
       who +
-      (style[m.id] ??
-        (m.id.endsWith(".return")
-          ? "借上招餘勢，驟然回身"
-          : "輕踏碎石，搶入中門")) +
+      forms[formId(e)].verse +
       "，向" +
       target +
       "使出「" +

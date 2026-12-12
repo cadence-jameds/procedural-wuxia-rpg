@@ -15,8 +15,8 @@ for (const path of [
   }
 }
 const proof = process.env.PROOF ?? "docs/p4/";
-// Keep historical RC1 journey and balance evidence separate from RC3.
-const scroll = process.env.PROCEDURAL_PROOF ?? "docs/procedural/";
+// Keep historical RC1 journey and balance evidence separate from RC4.
+const scroll = process.env.PROCEDURAL_PROOF ?? "docs/rc4/";
 const report = text(scroll + "size.txt");
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
@@ -38,7 +38,7 @@ for (const name of ["pages", "package"])
   assert.match(text(scroll + name + ".txt"), /PASS cached play/);
 assert.match(
   text(scroll + "upgrade.txt"),
-  /PASS Pages RC2 .* to RC3, retained character/,
+  /PASS Pages RC3 .* to RC4, retained character/,
 );
 assert.match(text(scroll + "seeds.txt"), /PASS 9 places/);
 assert.match(text(scroll + "tests.txt"), /fail 0/);
@@ -53,6 +53,22 @@ for (const form of ["phone", "landscape", "tablet", "desktop"]) {
     if (view === "title")
       assert.ok(statSync(file).size > 40000, "empty title capture: " + file);
   }
+}
+const street = text(scroll + "street.txt");
+assert.match(street, /PASS villager screen positions/);
+assert.equal(street.match(/tap to NPC visible/g)?.length, 9);
+for (const check of ["browser", "river", "restart", "lifecycle", "balance"]) {
+  assert.match(text(scroll + check + ".txt"), /PASS/, check);
+}
+assert.match(text(scroll + "balance.txt"), /battles 864/);
+assert.equal(
+  text(scroll + "balance.txt").match(/^assessment realm /gm)?.length,
+  6,
+);
+for (const [, move] of text(scroll + "moves.txt").matchAll(
+  /^(move\.[a-z.]+) /gm,
+)) {
+  assert.equal(readFileSync(scroll + move + ".jpg").readUInt16BE(), 0xffd8);
 }
 const rows = text("docs/P2_驗收追蹤表.csv").trim().split(/\r?\n/).slice(1);
 assert.equal(rows.length, 25);
@@ -122,6 +138,6 @@ if (archive) {
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
 console.log(
-  "PASS procedural painting, offline RC2 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+  "PASS procedural painting, offline RC3 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
     (archive ? ", ZIP hash" : ""),
 );

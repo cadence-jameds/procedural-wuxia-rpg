@@ -71,10 +71,9 @@ async function resume(ms) {
 async function travel(id, npc) {
   await click("map");
   await click("travel:loc." + id);
-  await act("halt").waitFor();
-  console.log("Walking to", id);
-  await act("halt").waitFor({ state: "hidden", timeout: 190000 });
   await act("npc:npc." + npc).waitFor();
+  assert.equal((await read()).player.locationId, "loc." + id);
+  assert.equal(await act("halt").isVisible(), false);
   console.log("Arrived", await p.locator("#where").textContent());
 }
 try {
