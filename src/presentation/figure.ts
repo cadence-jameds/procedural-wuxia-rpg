@@ -103,7 +103,7 @@ export function troupe(canvas: HTMLCanvasElement) {
         for (const p of [u, v, b]) vertex(p, c, 1.1);
       }
     }
-    const ink = 0x1d2e32,
+    const ink = 0x132126,
       gold = 0xe8bf79,
       skin = 0xffdbac;
     const drawProgress = action === "draw" ? pulse : 0;
@@ -183,6 +183,39 @@ export function troupe(canvas: HTMLCanvasElement) {
         );
     }
     const h = neck[1];
+    // Wind in the tails and scarf includes footfall and attack motion.
+    if (robe === 0x203b42) {
+      const red = 0xcc3922;
+      tube([lean, h - 0.08, 0], [lean, h + 0.04, 0], 0.275, 0.193, red);
+      for (const j of [-1, 1]) {
+        let prev: V = [lean - 0.1, h, 0.16];
+        for (let n = 1; n <= 8; n++) {
+          const t = n / 8;
+          const pt: V = [
+            lean - 0.15 - t * (j > 0 ? 1.06 : 0.85),
+            h + 0.11 * Math.sin(t * 5 + phase + 2 * pulse) + t * j * 0.18,
+            0.17,
+          ];
+          tube(prev, pt, 0.061 - t * 0.032, 0.059 - t * 0.053, red, 4);
+          prev = pt;
+        }
+        for (const v of [
+          [0, 0.78 - sit, 0.2],
+          [-0.23, 0.79 - sit, 0],
+          [-0.64, 0.32 - sit, -0.14],
+          [-0.64, 0.32 - sit, -0.14],
+          [-0.33, 0.26 - sit, 0.18],
+          [0, 0.78 - sit, 0.2],
+        ] as V[]) {
+          vertex(
+            [v[0] + phase * 0.06, v[1], v[2] * j],
+            robe,
+            j > 0 ? 0.72 : 0.56,
+          );
+        }
+      }
+    }
+
     tube([lean, h, 0], [lean, h + 0.34, 0], 0.14, 0.206, skin);
     tube(
       [lean - 0.07, h + 0.11, -0.04],
@@ -215,8 +248,8 @@ export function troupe(canvas: HTMLCanvasElement) {
       5,
     );
     if (hat) {
-      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.45, 0.04, 0xd8a558, 12);
-      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.45, 0.45, ink, 12);
+      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.52, 0.04, 0x9f7637, 16);
+      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.52, 0.52, ink, 16);
     }
   }
   function flush() {

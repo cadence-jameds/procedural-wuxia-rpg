@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { frontispiece } from "./presentation/cover.ts";
 import {
   C,
   R,
@@ -124,6 +125,7 @@ function show(name: string, title: string, html: string, locked = false) {
   joy = [0, 0];
   const top = page === name ? $("article").scrollTop : 0;
   page = name;
+  shade.dataset.page = name;
   shade.hidden = false;
   $("#bar h2").textContent = title;
   $("#bar button").hidden = locked;
@@ -135,17 +137,28 @@ function home() {
   cover.hidden = false;
   game.hidden = true;
   hide();
+  const actions = [
+    revision ? btn("continue", "繼續行旅", "chosen") : "",
+    btn("new", revision ? "另起新篇" : "初入江湖", revision ? "" : "chosen"),
+    btn("import", "匯入存檔"),
+    revision ? btn("export", "匯出存檔") : "",
+    btn("settings", "遊戲設定"),
+  ];
   cover.innerHTML =
-    '<div><div><span class="seal">青溪郡</span> 卷一　山雨初晴</div><h1>青溪行記</h1><p>一卷行囊，萬里江湖。</p><div class="stack">' +
-    (revision ? btn("continue", "繼續行旅", "primary") : "") +
-    btn("new", "新建角色", revision ? "" : "primary") +
-    row(
-      btn("settings", "偏好設定"),
-      btn("import", "匯入存檔"),
-      revision ? btn("export", "匯出") : "",
-    ) +
-    "</div><small>單機武俠　／　P2 · 存檔 v1</small></div>";
+    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><div class="front"><div class="chapter">山雨初晴</div>' +
+    actions.join("") +
+    "</div>";
+  paintCover();
 }
+function paintCover() {
+  const canvas = cover.querySelector("canvas");
+  if (canvas && !cover.hidden) frontispiece(canvas);
+}
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(paintCover, 100);
+});
 function vital(a: ActorState) {
   const d = stats(s, a);
   const line = (text: string, k: "hp" | "mp") =>
@@ -207,6 +220,8 @@ function hud() {
       ["晨", "晝", "暮", "夜"][Math.floor((s.activeTick % 24000) / 6000)],
   );
   $("#enemy").hidden = !b;
+  if (game.classList.contains("duel") !== !!b)
+    game.classList.toggle("duel", !!b);
   if (b) set($("#enemy"), vital(s.actors[b.actorIds[1]]));
   $("#pad").hidden = !!b || !!a;
   const nearby = nearList();
@@ -651,9 +666,25 @@ function prefs() {
   } catch {}
   view.zoom(zoom);
   document.documentElement.style.fontSize = font + "px";
+  document.body.classList.toggle("still", view.settings.reduced);
   view.sound();
 }
 panel.oninput = (e) => {
+  if (panel.querySelector(".creator")) {
+    const rest =
+      72 -
+      Object.keys(attrs).reduce(
+        (a, k) => a + Number(($("#" + k) as HTMLInputElement).value),
+        0,
+      );
+    $("#balance").textContent =
+      rest === 0
+        ? "配點已滿"
+        : rest > 0
+          ? "尚餘 " + rest + " 點"
+          : "超出 " + -rest + " 點";
+    return;
+  }
   const el = e.target as HTMLInputElement,
     k = el.dataset.setting as keyof typeof view.settings;
   if (k) view.settings[k] = el.checked;
@@ -666,8 +697,8 @@ function showMap() {
   const p = s.player;
   show(
     "map",
-    "青溪郡 · 行路",
-    '<svg viewBox="0 0 320 150"><path d="M58 120V32H248" stroke="#8d7952" fill="none" stroke-dasharray="5 3"/>' +
+    "青溪輿圖",
+    '<svg viewBox="0 0 320 150" class="atlas"><defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#315555"/><stop offset="1" stop-color="#d3d5b7" stop-opacity=".4"/></linearGradient><path id="cliff" d="M0 60l11-13 8-17 4 3 5-8 8 13 10-32 4-3 6 11 4-3 12 37 4-6 19 18" fill="url(#mist)"/></defs><g opacity=".73"><use href="#cliff" x="100" y="-8"/><use href="#cliff" x="201" y="35"/><use href="#cliff" x="149" y="78"/><use href="#cliff" x="-43" y="18"/></g><path d="M304 147C230 111 98 146 156 78S47 30 66 -1" stroke="#608f8940" fill="none" stroke-width="12"/><path d="M58 120V32H248" stroke="#8d7952" fill="none" stroke-dasharray="5 3"/>' +
       C.locations
         .map((l) => {
           const x = 58 + l.anchorX * 0.00095,
@@ -692,9 +723,7 @@ function showMap() {
       '" cy="' +
       (32 + p.zMm * 0.00044) +
       '" fill="#b24632"/></svg>' +
-      hint(
-        "紅點為目前位置。沿道路自動步行，途中可停步；也能點地面、推搖桿或用方向鍵。",
-      ) +
+      hint("朱印標出你的位置。選一處沿路步行，途中隨時能停。") +
       C.locations
         .map((l) =>
           block(
@@ -808,14 +837,14 @@ async function act(action: string) {
       show(
         "new",
         "初入江湖",
-        '<label class="creator">姓名<input id="name" maxlength="16" value="江遙"></label><label>世界種子<input id="seed" maxlength="128" value="青溪-' +
+        '<label class="creator">名諱<input id="name" maxlength="16" value="江遙"></label><label>江湖種子<input id="seed" maxlength="128" value="青溪-' +
           crypto.getRandomValues(new Uint32Array(1))[0] +
           '"></label>' +
           row(
             '<select id="origin" aria-label="出身"><option>山居樵戶</option><option>渡口船家</option></select>',
             '<select id="look" aria-label="外觀"><option>斗笠</option><option>髮髻</option></select>',
           ) +
-          hint("每項 10～16，共 72 點。出身只影響行記序言。") +
+          '<div class="allocation"><b>天賦</b>每項 10 至 16　共 72 點<strong id="balance">配點已滿</strong></div>' +
           '<div class="grid">' +
           Object.entries(attrs)
             .map(
@@ -1099,7 +1128,15 @@ async function enter(next: GameSave, returning: boolean) {
     view.reset();
     playing = true;
     cover.hidden = true;
+    cover.replaceChildren();
     game.hidden = false;
+    if (!returning) {
+      const arrival = document.createElement("div");
+      arrival.className = "arrival";
+      arrival.textContent = loc[s.player.locationId].name;
+      game.append(arrival);
+      setTimeout(() => arrival.remove(), 2600);
+    }
     hide();
     lag = 0;
     last = performance.now();
@@ -1203,7 +1240,7 @@ async function frame(now: number) {
     }
     hud();
   }
-  if (!hidden) view.render(s, now);
+  if (playing && !hidden) view.render(s, now);
   requestAnimationFrame(loop);
 }
 function loop(t: number) {

@@ -67,7 +67,9 @@ async function run([device, width, height]) {
   }
   try {
     await p.goto(url);
+    await shot("title");
     await click("new");
+    await shot("create");
     await p.fill("#seed", "fixed");
     await click("create");
     await act("npc:npc.villager").waitFor();

@@ -1,3 +1,5 @@
+import { landscape } from "./village.ts";
+import { paper } from "./ink.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
 import { move, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
@@ -13,6 +15,7 @@ import {
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
 export function scene(root: HTMLElement) {
+  const land = landscape();
   const [ground, body, overlay] = root.querySelectorAll("canvas");
   const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
@@ -83,49 +86,7 @@ export function scene(root: HTMLElement) {
   function paint(s: GameSave) {
     let n = seed(s.worldSeed, "brush");
     const rand = () => (n = next(n)) / 4294967296;
-    const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#f6efdb");
-    grad.addColorStop(0.29, "#e1e7d8");
-    grad.addColorStop(1, "#aec5ab");
-    g.fillStyle = grad;
-    g.fillRect(0, 0, W, H);
-    ellipse(g, W * 0.72, H * 0.122, H * 0.057, H * 0.057, "#d2684f");
-    for (let i = 0; i < 3; i++) {
-      g.beginPath();
-      g.moveTo(0, H * 0.34);
-      let jitter = 0;
-      for (let x = 0; x <= W + 4; x += 3) {
-        const t = (x / H) * 10 + X / 90000 + i * 31;
-        jitter = 0.83 * jitter + rand() * 0.008 - 0.004;
-        g.lineTo(
-          x,
-          H *
-            (0.18 +
-              0.048 * i -
-              0.059 * sin(t * 0.7) -
-              0.029 * sin(t * 1.6) -
-              0.016 * sin(t * 3.1) +
-              jitter),
-        );
-      }
-      g.lineTo(W, H * 0.34);
-      const mist = g.createLinearGradient(0, 0, 0, H * 0.34);
-      mist.addColorStop(0, ["#abc2ba", "#799d95", "#426f6b"][i]);
-      mist.addColorStop(1, "#e1e7d8");
-      g.fillStyle = mist;
-      g.fill();
-    }
-    for (let i = 0; i < 6; i++) {
-      const x = W * 0.49 + rand() * W * 0.12,
-        y = H * (0.05 + rand() * 0.08);
-      g.strokeStyle = "#284345";
-      g.lineWidth = 1.2;
-      g.beginPath();
-      g.moveTo(x - 6, y - 3);
-      g.quadraticCurveTo(x, y - 2, x + 1, y + 2);
-      g.lineTo(x + 6, y - 2);
-      g.stroke();
-    }
+    land.backdrop(g, W, H, n);
     // Ground in world coordinates, with dry brush tracks along the reserved roads.
     g.save();
     g.beginPath();
@@ -133,7 +94,7 @@ export function scene(root: HTMLElement) {
     g.clip();
     g.translate(W / 2 - (X * S) / 1000, H * 0.58 - (Z * S * 0.55) / 1000);
     g.scale(S, S * 0.55);
-    g.strokeStyle = "#dacaaa";
+    g.strokeStyle = "#b3af93";
     g.lineWidth = 4.8;
     g.lineJoin = "round";
     g.lineCap = "round";
@@ -143,7 +104,7 @@ export function scene(root: HTMLElement) {
     g.lineTo(0, 200);
     g.stroke();
     for (const l of Object.values(loc))
-      ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#dacaaa");
+      ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#b3af93");
     for (const l of Object.values(loc))
       if (l.safe) {
         g.save();
@@ -151,7 +112,7 @@ export function scene(root: HTMLElement) {
         for (let i = -5; i <= 5; i++)
           for (let j = -4; j <= 4; j++) {
             if (i * i + j * j > 27) continue;
-            g.fillStyle = ["#d4c6ab", "#e1d4bb", "#e7d9bf", "#dbcfb5"][
+            g.fillStyle = ["#c5bfa4", "#ccc7af", "#d7d1b7", "#c8c4ad"][
               floor(rand() * 4)
             ];
             g.beginPath();
@@ -160,9 +121,21 @@ export function scene(root: HTMLElement) {
               i * 0.79 - 0.38,
               1.24,
               0.74,
-              0.08,
+              0.013,
             );
             g.fill();
+            for (let t = 0; t < 7; t++) {
+              const u = j * 1.28 + (i % 2) * 0.54 - 0.5 + rand(),
+                v = i * 0.79 - 0.3 + rand() * 0.56;
+              ellipse(
+                g,
+                u,
+                v,
+                0.026 + rand() * 0.103,
+                rand() * 0.034,
+                t % 2 ? "#62564128" : "#fff4cc4c",
+              );
+            }
           }
         g.restore();
       }
@@ -180,74 +153,6 @@ export function scene(root: HTMLElement) {
       );
     }
     g.restore();
-    function pine(x: number, y: number, k: number, bamboo: boolean) {
-      g.save();
-      g.translate(x, y);
-      g.scale(k, k);
-      ellipse(g, 0, 0, 1.5, 0.28, "#2b51482b");
-      for (let j = 0; j < (bamboo ? 4 : 1); j++) {
-        const h = 3.3 + rand() * 3,
-          dx = rand() - 0.5;
-        g.lineWidth = bamboo ? 0.055 : 0.22;
-        g.strokeStyle = "#38584b";
-        g.beginPath();
-        g.moveTo(0, 0);
-        g.quadraticCurveTo(dx, -h * 0.7, dx * 2, -h);
-        g.stroke();
-        for (let i = 0; i < 18; i++) {
-          const a = rand(),
-            u = dx * (1 + a) + (rand() - 0.5) * (bamboo ? 1 : 2) * (1.4 - a),
-            v = -h * (0.49 + 0.51 * a);
-          ellipse(
-            g,
-            u,
-            v,
-            bamboo ? 0.47 : 0.64,
-            bamboo ? 0.055 : 0.32,
-            ["#224f4cd9", "#436c52cd", "#738e62d9", "#284e46c9"][i % 4],
-            bamboo ? rand() * 2 - 1 : rand() * 0.5 - 0.25,
-          );
-        }
-      }
-      g.restore();
-    }
-    function hall(x: number, y: number, k: number) {
-      g.save();
-      g.translate(x, y);
-      g.scale(k, k);
-      ellipse(g, 0, 0.2, 3.5, 0.7, "#3350474a");
-      g.fillStyle = "#f4e6c4";
-      g.fillRect(-2.3, -2.6, 4.6, 2.7);
-      g.fillStyle = "#6d4734";
-      g.fillRect(-0.61, -2, 1.22, 2.1);
-      for (const i of [-1, 1]) {
-        g.fillStyle = "#443d32";
-        g.fillRect(i * 2.24 - 0.07, -2.4, 0.14, 2.6);
-        g.fillRect(i * 1.43 - 0.52, -1.85, 1.04, 1.14);
-        for (let a = -3; a < 4; a++) {
-          g.fillStyle = "#cba36d";
-          g.fillRect(i * 1.43 + a * 0.13, -1.74, 0.041, 0.9);
-        }
-      }
-      for (let i = 0; i < 8; i++) {
-        const w = 1.75 + 0.16 * i,
-          h = -3.85 + i * 0.22;
-        g.fillStyle = i % 2 ? "#233e40" : "#325253";
-        g.beginPath();
-        g.moveTo(-w, h - 0.42);
-        g.quadraticCurveTo(-w + 0.5, h + 0.12, 0, h);
-        g.quadraticCurveTo(w - 0.5, h + 0.12, w, h - 0.42);
-        g.lineTo(w, h - 0.1);
-        g.quadraticCurveTo(0, h + 0.8, -w, h - 0.1);
-        g.fill();
-      }
-      for (const i of [-1, 1]) {
-        ellipse(g, i * 2.04, -1.56, 0.2, 0.29, "#c24b32");
-        g.fillStyle = "#b3462b";
-        g.fillRect(i * 2.04 - 0.026, -1.4, 0.052, 0.36);
-      }
-      g.restore();
-    }
     const bamboo = s.player.locationId === "loc.bamboo";
     for (let i = -2; i <= 2; i++)
       for (let j = -2; j <= 2; j++)
@@ -283,11 +188,29 @@ export function scene(root: HTMLElement) {
       const [x, y] = project(p.xMm, p.zMm, height(s.worldSeed, p.xMm, p.zMm));
       if (y < H * 0.24 || y > H * 1.3 || x < -S * 3 || x > W + S * 3) continue;
       n = seed(s.worldSeed, p.id);
-      pine(x, y, S * (0.38 + p.radius / 1450), bamboo);
+      const edge = p.id.startsWith("hedge");
+      g.globalAlpha = edge ? 0.53 : y > H * 0.86 ? 0.8 : 1;
+      land.tree(
+        g,
+        x,
+        y,
+        S * (edge ? 0.37 + (n % 11) / 100 : 0.51 + p.radius / 1460),
+        n,
+        bamboo,
+      );
+      g.globalAlpha = 1;
     }
     for (const p of buildings) {
       const [x, y] = project(p.xMm, p.zMm);
-      if (y > 0 && y < H + 4 * S) hall(x, y, S * 0.83);
+      if (y > 0 && y < H + 4 * S)
+        land.hall(
+          g,
+          x,
+          y,
+          S * (p.xMm > 0 ? 0.88 : 0.76),
+          s.player.locationId === "loc.school",
+          p.xMm > 0,
+        );
     }
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       const [x, y] = project(-2500, 1500);
@@ -306,15 +229,29 @@ export function scene(root: HTMLElement) {
     }
     const veil = g.createLinearGradient(0, H * 0.22, 0, H * 0.39);
     veil.addColorStop(0, "#e2e8da00");
-    veil.addColorStop(0.56, "#e2e8da99");
+    veil.addColorStop(0.56, "#e3e6d543");
     veil.addColorStop(1, "#e2e8da00");
     g.fillStyle = veil;
     g.fillRect(0, H * 0.22, W, H * 0.18);
+    const light = g.createRadialGradient(
+      W * 0.5,
+      H * 0.5,
+      0,
+      W * 0.5,
+      H * 0.53,
+      H * 0.8,
+    );
+    light.addColorStop(0, "#fbefd42b");
+    light.addColorStop(0.6, "#2a362700");
+    light.addColorStop(1, "#15262870");
+    g.fillStyle = light;
+    g.fillRect(0, 0, W, H);
+    paper(g, W, H, 0.3);
   }
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;
     last = now;
-    const pixelBudget = settings.low ? 600000 : 1400000;
+    const pixelBudget = settings.low ? 600000 : 1280000;
     const dpi = min(
       settings.low ? 1 : 1.5,
       devicePixelRatio,
@@ -328,7 +265,7 @@ export function scene(root: HTMLElement) {
       ground.height = H;
     }
     const p = s.player;
-    S = min(W / 11, H / 12.5) * zoom;
+    S = min(W / 9.2, H / 12.5) * zoom * (s.activeCombat ? 1.23 : 1);
     X = p.xMm;
     Z = p.zMm;
     base = height(s.worldSeed, X, Z);
@@ -350,14 +287,23 @@ export function scene(root: HTMLElement) {
 
     labels = [];
     function label(text: string, x: number, y: number, color: string) {
-      o.font = "bold " + round(14 * dpi) + "px system-ui";
+      o.font = "bold " + round(15 * dpi) + "px serif";
       o.textAlign = "center";
       o.textBaseline = "middle";
       const w = o.measureText(text).width + 16 * dpi;
       x = max(w / 2, min(W - w / 2, x));
       o.fillStyle = color;
       o.beginPath();
-      o.roundRect(x - w / 2, y - 12 * dpi, w, 24 * dpi, 5 * dpi);
+      const l = x - w / 2 - 3 * dpi,
+        r = x + w / 2 + 3 * dpi;
+      o.moveTo(l, y - 11 * dpi);
+      o.lineTo(r + 3 * dpi, y - 13 * dpi);
+      o.lineTo(r, y - 6 * dpi);
+      o.lineTo(r + 3 * dpi, y);
+      o.lineTo(r - 2 * dpi, y + 11 * dpi);
+      o.lineTo(l - 3 * dpi, y + 13 * dpi);
+      o.lineTo(l + 2 * dpi, y + 5 * dpi);
+      o.lineTo(l - 2 * dpi, y - 2 * dpi);
       o.fill();
       o.fillStyle = "#fff8df";
       o.fillText(text, x, y);
@@ -494,12 +440,12 @@ export function scene(root: HTMLElement) {
         S,
         dir,
         self
-          ? 0x17615e
+          ? 0x203b42
           : enemy
-            ? 0xa64633
+            ? 0x7e3022
             : a.id === "npc.master"
               ? 0x475579
-              : 0x9b6939,
+              : 0x8b613d,
         self ? settings.hat : enemy,
         !!a.equipped.weapon,
         phase,
@@ -555,6 +501,21 @@ export function scene(root: HTMLElement) {
           o.arc(d, h, (0.4 + u * 3) * S, 0, 7);
         } else o.arc(0, 0, max(S, d) * (0.6 + u * 2), -0.7, 0.7);
         o.stroke();
+        if (e.appliedDamage) {
+          o.shadowBlur = 0;
+          for (let j = 0; j < 22; j++) {
+            const angle = j * 2.4,
+              l = S * (0.34 + u * 2.3) * (1 + sin(j * 17) * 0.54),
+              dx = cos(angle) * l,
+              dy = sin(angle) * l;
+            o.strokeStyle = j % 4 ? "#fcf4d7" : "#932415";
+            o.lineWidth = S * (0.016 + 0.011 * cos(j));
+            o.beginPath();
+            o.moveTo(d + dx * 0.36, h + dy * 0.36);
+            o.lineTo(d + dx, h + dy);
+            o.stroke();
+          }
+        }
         if (e.result === "parry" || e.result === "block") {
           o.lineWidth = 0.04 * S;
           for (let k = 0; k < 9; k++) {
