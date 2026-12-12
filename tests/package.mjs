@@ -73,7 +73,7 @@ try {
   assert.match(await p.locator("#hero").innerText(), /關山/);
   await tap("map");
   await p.screenshot({
-    path: (process.env.PROOF ?? "docs/p3/") + "atlas.jpg",
+    path: (process.env.PROOF ?? "docs/p4/") + "atlas.jpg",
     quality: 82,
   });
   await tap("close");

@@ -14,7 +14,7 @@ for (const path of [
       assert.ok(statSync(resolve(dirname(path), href)).size > 0, href);
   }
 }
-const proof = process.env.PROOF ?? "docs/p3/";
+const proof = process.env.PROOF ?? "docs/p4/";
 const report = text(proof + "size.txt");
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
@@ -59,6 +59,39 @@ assert(
   samples.at(-1).seconds >= 1800 &&
     new Set(samples.map((s) => s.location.split(" ")[0])).size === 3,
 );
+for (const name of ["finish", "moves", "balance"]) {
+  assert.match(text(proof + name + ".txt"), /PASS/, name);
+}
+const casts = [
+  ...text(proof + "moves.txt").matchAll(/^(move\.[a-z.]+) /gm),
+].map((row) => row[1]);
+assert.equal(new Set(casts).size, 11);
+for (const id of casts) {
+  const filename = proof + id + ".jpg";
+  assert.equal(readFileSync(filename).readUInt16BE(), 0xffd8, filename);
+}
+assert.equal(text(proof + "platform.txt").match(/PASS create/g)?.length, 4);
+assert.match(text(proof + "river.txt"), /assessment battle\.\d+/);
+const sim = text(proof + "balance.txt");
+assert.match(sim, /battles 864/);
+assert.equal(sim.match(/^assessment realm /gm)?.length, 6);
+assert.match(sim, /730 days/);
+const perf = text(proof + "profile.txt")
+  .split("\n")
+  .filter((l) => l.startsWith("{"))
+  .map((l) => JSON.parse(l));
+assert.equal(perf.length, 3);
+assert(perf.every((x) => x.seconds >= 15 && x.webglDraws > 0));
+const archive = process.argv[2];
+if (archive) {
+  const zip = readFileSync(archive);
+  const [, size, hash] = text(proof + "archive.txt")
+    .trim()
+    .split(" ");
+  assert.equal(zip.length, Number(size));
+  assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
+}
 console.log(
-  "Verified report links, four file hashes, 25 indexed rows, logs, two quests, three distinct rewards and continuous traversal.",
+  "PASS report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+    (archive ? ", ZIP hash" : ""),
 );

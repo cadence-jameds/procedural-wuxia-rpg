@@ -7,7 +7,7 @@ const browser = await chromium.launch({
   env: { ...process.env, XDG_CACHE_HOME: "/tmp/qx-cache" },
 });
 const url = "http://localhost:4173/";
-const dir = process.env.PROOF ?? "docs/p3/";
+const dir = process.env.PROOF ?? "docs/p4/";
 const context = await browser.newContext({
   viewport: { width: 1280, height: 800 },
   hasTouch: true,

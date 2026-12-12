@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { order } from "../src/sim/chronicle.ts";
-const dir = process.env.PROOF ?? "docs/p3/";
+const dir = process.env.PROOF ?? "docs/p4/";
 const b = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
@@ -111,8 +111,12 @@ try {
   await tap("close");
   assert.equal((await read()).book.stage, 2);
   await tap("npc:npc.reed");
-  await tap("battle:spar");
+  await tap("exam");
   await act("retreat").waitFor();
+  const exam = await read();
+  assert.ok(exam.book.exam);
+  assert.equal(exam.book.exam, exam.activeCombat?.battleId);
+  console.log("assessment", exam.book.exam);
   await p.waitForTimeout(1200);
   await snap("lineage-fight");
   await act("retreat").waitFor({ state: "hidden", timeout: 30000 });
