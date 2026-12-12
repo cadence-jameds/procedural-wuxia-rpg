@@ -32,7 +32,10 @@ type Shape = {
   propertyNames?: Shape;
   maxProperties?: number;
 };
-const defs: Record<string, Shape> = schema.$defs as unknown as Record<string,Shape>;
+const defs: Record<string, Shape> = schema.$defs as unknown as Record<
+  string,
+  Shape
+>;
 export function valid(v: unknown, t: Shape | string): boolean {
   if (typeof t === "string") return valid(v, defs[t]);
   if (t.$ref) return valid(v, t.$ref.split("/").pop()!);
@@ -112,7 +115,8 @@ export function validateContent(c: Content) {
       R.rulesVersion === 1,
     "資料版本或結構錯誤",
   );
-  for (const list of Object.values(c)) if (Array.isArray(list)) index<{id:string}>(list);
+  for (const list of Object.values(c))
+    if (Array.isArray(list)) index<{ id: string }>(list);
   const arts = index(c.arts),
     moves = index(c.moves),
     locations = index(c.locations),
