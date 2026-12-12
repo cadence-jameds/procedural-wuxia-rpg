@@ -1,16 +1,20 @@
-Chromium 156.0.8078.79 { shaderMs: '46.90', backend: 'webgl2' }
+Chromium 156.0.8078.79 {
+  shaderMs: '53.50',
+  backend: 'webgl2',
+  rect: '384,128,512,512,1280,800'
+}
 Offline cold navigation after closing first page
 Walking to school
 Arrived 雲松武館 · 晨
-resume 1329 {"settlementId":"settlement.1797035967173.1797068368398","fromMs":1797035967173,"toMs":1797068368398,"actualElapsedMs":32401225,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799650,"jianghu":32401225},"hpGain":0,"mpGain":0,"trainingGains":[{"artId":"art.sword","levelBefore":1,"levelAfter":11,"xpGain":4147,"stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
-resume 1329 {"settlementId":"settlement.1797068368399.1797068370042","fromMs":1797068368399,"toMs":1797068370042,"actualElapsedMs":1643,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":1643},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
-resume 1355 {"settlementId":"settlement.1797068371936.1797068972959","fromMs":1797068371936,"toMs":1797068972959,"actualElapsedMs":601023,"appliedMsByActivity":{"hp":0,"meditation":4302,"training":0,"jianghu":601023},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
-resume 1500 {"settlementId":"settlement.1797068982283.1797070783451","fromMs":1797068982283,"toMs":1797070783451,"actualElapsedMs":1801168,"appliedMsByActivity":{"hp":423850,"meditation":0,"training":0,"jianghu":1801168},"hpGain":119,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 1311 {"settlementId":"settlement.1797036523030.1797068923903","fromMs":1797036523030,"toMs":1797068923903,"actualElapsedMs":32400873,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799650,"jianghu":32400873},"hpGain":0,"mpGain":0,"trainingGains":[{"artId":"art.sword","levelBefore":1,"levelAfter":11,"xpGain":4147,"stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
+resume 1311 {"settlementId":"settlement.1797068924490.1797068925462","fromMs":1797068924490,"toMs":1797068925462,"actualElapsedMs":972,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":972},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 1335 {"settlementId":"settlement.1797068927175.1797069527981","fromMs":1797068927175,"toMs":1797069527981,"actualElapsedMs":600806,"appliedMsByActivity":{"hp":0,"meditation":4302,"training":0,"jianghu":600806},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 1469 {"settlementId":"settlement.1797069536077.1797071336851","fromMs":1797069536077,"toMs":1797071336851,"actualElapsedMs":1800774,"appliedMsByActivity":{"hp":424350,"meditation":0,"training":0,"jianghu":1800774},"hpGain":119,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
 Walking to qingxi
 Arrived 青溪村 · 晨
 Walking to bamboo
 Arrived 聽竹林 · 晨
-resume 3944 {"settlementId":"settlement.1797070906489.1797157308482","fromMs":1797070906489,"toMs":1797157308482,"actualElapsedMs":86401993,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.7.0","jianghu.7.1","jianghu.7.2","jianghu.8.0","jianghu.11.0","jianghu.11.1","jianghu.11.2","jianghu.12.0","jianghu.15.0","jianghu.15.1","jianghu.15.2","jianghu.16.0"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
+resume 3856 {"settlementId":"settlement.1797071456856.1797157857693","fromMs":1797071456856,"toMs":1797157857693,"actualElapsedMs":86400837,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.7.0","jianghu.7.1","jianghu.7.2","jianghu.8.0","jianghu.11.0","jianghu.11.1","jianghu.11.2","jianghu.12.0","jianghu.15.0","jianghu.15.1","jianghu.15.2","jianghu.16.0"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
 Walking to school
 Arrived 雲松武館 · 晝
 PASS offline journey, touch, transactions, timed settlements, battle resume and victory
