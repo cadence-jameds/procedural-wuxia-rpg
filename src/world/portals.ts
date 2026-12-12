@@ -1,0 +1,99 @@
+import { loc, check } from "../content/data.ts";
+import type { GameSave, ActorState } from "../content/types.ts";
+import { anchor, distance2, go, point, walk, map } from "./world.ts";
+
+export const reach = 1150;
+// Direction and adjacency are independent of legacy global coordinates.
+const pairs: [string, string, number, number][] = [
+  ["qingxi", "school", 0, 1],
+  ["qingxi", "bamboo", 1, 0],
+  ["qingxi", "market", 0, -1],
+  ["market", "valley", -1, 0],
+  ["market", "ferry", 1, 0],
+  ["market", "summit", 0, -1],
+  ["valley", "cavern", 0, -1],
+  ["ferry", "ridge", 0, -1],
+  ["cavern", "summit", 1, 0],
+  ["summit", "ridge", 1, 0],
+];
+export type Portal = {
+  id: string;
+  xMm: number;
+  zMm: number;
+  direction: string;
+};
+const network = new Map<string, Portal[]>();
+function link(from: string, to: string, x: number, z: number) {
+  const id = "loc." + from,
+    home = loc[id],
+    exits = network.get(id) ?? [];
+  exits.push({
+    id: "loc." + to,
+    xMm: home.anchorX + x * 4600,
+    zMm: home.anchorZ + z * 6400,
+    direction: x ? (x > 0 ? "東" : "西") : z > 0 ? "南" : "北",
+  });
+  network.set(id, exits);
+}
+for (const [a, b, x, z] of pairs) {
+  link(a, b, x, z);
+  link(b, a, -x, -z);
+}
+export const portals = (id: string) => network.get(id) ?? [];
+export function itinerary(from: string, to: string) {
+  const queue: { id: string; via: Portal[] }[] = [{ id: from, via: [] }],
+    seen = new Set([from]);
+  for (const { id, via } of queue) {
+    if (id === to) return via;
+    for (const gate of portals(id)) {
+      if (seen.has(gate.id)) continue;
+      seen.add(gate.id);
+      queue.push({ id: gate.id, via: [...via, gate] });
+    }
+  }
+  return [];
+}
+export function guideTo(s: GameSave, a: ActorState, destination: string) {
+  const gate = itinerary(a.locationId, destination)[0];
+  check(gate, "沒有通往此地的傳送點");
+  go(s, a, point(gate.xMm, gate.zMm));
+  if (a === s.player) s.book!.destination = destination;
+}
+// Only foreground locomotion can cross a threshold. One crossing per tick.
+// Stopping near a gate, entering combat or restoring an idle save cannot fire it.
+export function advance(s: GameSave, a: ActorState, destination?: string) {
+  const m = s.movement[a.id];
+  if (!m) return false;
+  walk(s, a);
+  if (!s.book) return false;
+  const gate = portals(a.locationId).find(
+    (g) =>
+      distance2(g, a) <= reach ** 2 &&
+      (!destination || (m.targetX === g.xMm && m.targetZ === g.zMm)),
+  );
+  if (!gate) return false;
+  delete s.movement[a.id];
+  Object.assign(a, anchor(gate.id), { locationId: gate.id });
+  if (a !== s.player) s.npcStates[a.id].logicLocationId = gate.id;
+  if (destination && destination !== gate.id) guideTo(s, a, destination);
+  return true;
+}
+
+// Called after checksum verification. Older v2 snapshots may be mid-road.
+export function settleLegacyRoutes(s: GameSave) {
+  const world = map(s);
+  for (const a of [s.player, ...Object.values(s.actors)]) {
+    const m = s.movement[a.id];
+    const stranded = !world.walkable(a.xMm, a.zMm);
+    if (stranded) Object.assign(a, anchor(a.locationId));
+    if (stranded || m?.path.some((p) => !world.walkable(p.xMm, p.zMm))) {
+      delete s.movement[a.id];
+      if (a === s.player) delete s.book!.destination;
+      else if (s.npcStates[a.id].activity === "travel") {
+        s.npcStates[a.id].activity = "idle";
+        s.npcStates[a.id].goalId = null;
+      }
+    }
+  }
+  return s;
+}

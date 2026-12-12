@@ -48,7 +48,7 @@ export function terrain(world: string, x: number, z: number) {
   return y;
 }
 // v1 connects two perpendicular roads. Keep continuous grading outside their reserved footprints.
-export function clearance(x: number, z: number) {
+function legacyClearance(x: number, z: number) {
   const d =
     min(
       Math.hypot(x - clamp(x, 0, 200000), z),
@@ -70,8 +70,15 @@ export function clearance(x: number, z: number) {
     ),
   );
 }
-export function height(world: string, x: number, z: number) {
-  const d = clearance(x, z);
+export const regionRadius = 21000;
+export function clearance(x: number, z: number) {
+  let d = Infinity;
+  for (const l of allPlaces)
+    d = min(d, (x - l.anchorX) ** 2 + (z - l.anchorZ) ** 2);
+  return floor(Math.sqrt(d)) - 9500;
+}
+export function height(world: string, x: number, z: number, regions = false) {
+  const d = (regions ? clearance : legacyClearance)(x, z);
   return d <= 0
     ? 0
     : floor(
@@ -85,6 +92,7 @@ export function generateChunk(
   version: number,
   x: number,
   z: number,
+  regions = false,
 ) {
   check(version === 1, "未知地形版本");
   const props: Prop[] = [];
@@ -93,12 +101,12 @@ export function generateChunk(
     const a = x * w.chunkMm + (n % w.chunkMm),
       b = z * w.chunkMm + (next(n) % w.chunkMm),
       radius = 400 + (next(next(n)) % 600);
-    if (clearance(a, b) < radius + 1000) continue;
-    const y = height(world, a, b);
+    if ((regions ? clearance : legacyClearance)(a, b) < radius + 1000) continue;
+    const y = height(world, a, b, regions);
     if (
       y < -2500 ||
-      abs(y - height(world, a + 1000, b)) > 500 ||
-      abs(y - height(world, a, b + 1000)) > 500
+      abs(y - height(world, a + 1000, b, regions)) > 500 ||
+      abs(y - height(world, a, b + 1000, regions)) > 500
     )
       continue;
     props.push({
@@ -116,12 +124,12 @@ export const buildings = allPlaces
     point(l.anchorX - 5500, l.anchorZ - 5500),
     point(l.anchorX + 5500, l.anchorZ - 5500),
   ]);
-export function worldMap(world: string) {
+export function worldMap(world: string, regions = false) {
   const chunks = new Map<string, Prop[]>(),
     cells = new Map<number, boolean>();
   function chunk(x: number, z: number) {
     const key = x + "," + z,
-      v = chunks.get(key) ?? generateChunk(world, 1, x, z);
+      v = chunks.get(key) ?? generateChunk(world, 1, x, z, regions);
     chunks.delete(key);
     chunks.set(key, v);
     if (chunks.size > 25) chunks.delete(chunks.keys().next().value!);
@@ -143,7 +151,8 @@ export function worldMap(world: string) {
     return list;
   }
   function open(x: number, z: number) {
-    if (clearance(x, z) > 8500) return false;
+    const d = (regions ? clearance : legacyClearance)(x, z);
+    if (d > (regions ? regionRadius - 9500 : 8500)) return false;
     if (
       buildings.some(
         (p) =>
@@ -152,12 +161,12 @@ export function worldMap(world: string) {
       )
     )
       return false;
-    if (clearance(x, z) <= 0) return true;
-    const y = height(world, x, z);
+    if (d <= 0) return true;
+    const y = height(world, x, z, regions);
     return (
       y >= -2500 &&
-      abs(y - height(world, x + 1000, z)) <= 500 &&
-      abs(y - height(world, x, z + 1000)) <= 500 &&
+      abs(y - height(world, x + 1000, z, regions)) <= 500 &&
+      abs(y - height(world, x, z + 1000, regions)) <= 500 &&
       !nearby(x, z, 1800).some(
         (p) =>
           distance2(point(x, z), p) <=
@@ -168,7 +177,7 @@ export function worldMap(world: string) {
   function walkable(x: number, z: number) {
     x = round(x / 1000);
     z = round(z / 1000);
-    if (x < -71 || z < -117 || x > 217 || z > 217) return false;
+    if (x < -76 || z < -122 || x > 222 || z > 222) return false;
     const k = x * 1000 + z;
     if (!cells.has(k)) cells.set(k, open(x * 1000, z * 1000));
     return cells.get(k)!;
@@ -176,10 +185,11 @@ export function worldMap(world: string) {
   return { chunk, nearby, walkable };
 }
 let cached: ReturnType<typeof worldMap>, key: string;
-export function map(s: GameSave) {
-  if (!cached || key !== s.worldSeed) {
-    key = s.worldSeed;
-    cached = worldMap(key);
+export function map(s: GameSave, regions = !!s.book) {
+  const version = (regions ? "area" : "v1") + s.worldSeed;
+  if (!cached || key !== version) {
+    key = version;
+    cached = worldMap(s.worldSeed, regions);
   }
   return cached;
 }
@@ -193,7 +203,11 @@ const snap = (n: number) => round(n / 1000) * 1000;
 type Node = Point & { g: number; f: number; parent?: Node };
 export function route(s: GameSave, from: Point, to: Point) {
   const { walkable } = map(s);
-  if (!walkable(to.xMm, to.zMm)) return null;
+  if (
+    !walkable(to.xMm, to.zMm) ||
+    (s.book && nearest(from).id !== nearest(to).id)
+  )
+    return null;
   const tx = snap(to.xMm),
     tz = snap(to.zMm);
   const queue: Node[] = [],
@@ -249,7 +263,8 @@ export function stride(s: GameSave, a: ActorState, target: Point, mm: number) {
   const okZ = walkable(a.xMm, z);
   if (walkable(x, a.zMm)) a.xMm = x;
   if (okZ && walkable(a.xMm, z)) a.zMm = z;
-  if (a === s.player && !s.activeCombat) a.locationId = nearest(a).id;
+  if (!s.book && a === s.player && !s.activeCombat)
+    a.locationId = nearest(a).id;
 }
 export function walk(s: GameSave, a: ActorState, pace?: number) {
   const m = s.movement[a.id];

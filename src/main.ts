@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { itinerary, portals } from "./world/portals.ts";
 import { guides } from "./presentation/street.ts";
 import {
   expand,
@@ -273,14 +274,7 @@ function hud() {
               " 秒",
           ) + btn("stop", "停止修練")
         : m
-          ? btn(
-              "halt",
-              "停步 · " +
-                Math.ceil(
-                  Math.hypot(m.targetX - p.xMm, m.targetZ - p.zMm) / 1000,
-                ) +
-                " m",
-            )
+          ? btn("halt", s.book?.destination ? "停止傳送" : "停步")
           : (north.some((l) => l.id === p.locationId) &&
             distance2(p, anchor(p.locationId)) < 8500 ** 2
               ? btn("explore", "探查此地")
@@ -315,7 +309,9 @@ function hud() {
     : a
       ? "靜心運功中，離開後仍會有限結算。"
       : m
-        ? "沿路而行 · 點選地面可改道"
+        ? s.book?.destination
+          ? "前往" + loc[s.book.destination].name + " · 靠近傳送點自動換區"
+          : "點地面可改道，靠近金色陣紋即可傳送"
         : lines || advice(s);
   if (log.textContent !== line) {
     log.textContent = line;
@@ -883,7 +879,7 @@ function showMap() {
   show(
     "map",
     "青溪輿圖",
-    '<svg viewBox="0 0 320 212" class="atlas"><path d="M35 20H219V77H35V20M127 77V177M127 130H269" stroke="#64452e" fill="none" stroke-dasharray="5 3"/>' +
+    '<svg viewBox="0 0 320 212" class="atlas">' +
       places
         .map((l) => {
           const x = ax(l.anchorX),
@@ -910,11 +906,20 @@ function showMap() {
         })
         .join("") +
       '<circle pointer-events="none" r="7" cx="' +
-      ax(p.xMm) +
+      ax(loc[p.locationId].anchorX) +
       '" cy="' +
-      ay(p.zMm) +
+      ay(loc[p.locationId].anchorZ) +
       '" fill="#b24632"/></svg>' +
-      hint("朱印是你的位置。點地名直接抵達，初訪也可使用。") +
+      hint(
+        "朱印標示所在區域。靠近金色陣紋就會傳送。點地名可自動走到傳送點，沿途可停步。",
+      ) +
+      block(
+        portals(p.locationId)
+          .map((g) =>
+            btn("travel:" + g.id, g.direction + " · " + loc[g.id].name),
+          )
+          .join(""),
+      ) +
       places
         .map((l) =>
           block(
@@ -923,12 +928,16 @@ function showMap() {
               "　" +
               (p.locationId === l.id
                 ? "所在區域"
-                : l.safe
-                  ? "可歇腳"
-                  : "險地") +
+                : (l.safe ? "可歇腳" : "險地") +
+                  " · " +
+                  itinerary(p.locationId, l.id).length +
+                  " 次傳送") +
               "</p>" +
               hint(bulletin(l.id)) +
-              btn("travel:" + l.id, "前往" + l.name),
+              btn(
+                "travel:" + l.id,
+                p.locationId === l.id ? "回到中心" : "前往" + l.name,
+              ),
           ),
         )
         .join("") +
@@ -1272,7 +1281,7 @@ async function act(action: string) {
             adviceSafe() +
             "</p>" +
             hint(
-              "點地面或方向鍵行走。點輿圖地名直接抵達。交手後會自動出招，也可按撤退。",
+              "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名可自動前往。交手後會自動出招，也可按撤退。",
             ),
         ) +
           hint("最近 200 筆 · 新至舊") +
@@ -1343,7 +1352,7 @@ document.onclick = (e) => {
   }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
-  if (busy && id !== "retreat") {
+  if (busy && id !== "retreat" && id !== "halt") {
     notify("存檔中，請稍候");
     return;
   }
@@ -1353,6 +1362,11 @@ document.onclick = (e) => {
 $("#scene").onclick = (e) => {
   if (!playing || paused || s.activeCombat) return;
   const hit = view.pick(e.clientX, e.clientY);
+  if (typeof hit === "string" && hit.startsWith("gate.")) {
+    if (!s.offlineActivity) void act("travel:" + hit.slice(5));
+    else notify("請先停止修練");
+    return;
+  }
   if (typeof hit === "string" && hit.startsWith("guide.")) {
     const guide = guides.find((g) => g.id === hit);
     if (guide)
@@ -1382,7 +1396,9 @@ function stick(e: PointerEvent) {
   $("#pad i").style.transform =
     "translate(" + joy[0] * 16 + "px," + joy[1] * 16 + "px)";
 }
+let stickPointer: number | undefined;
 pad.onpointerdown = (e) => {
+  stickPointer = e.pointerId;
   pad.setPointerCapture(e.pointerId);
   stick(e);
 };
@@ -1390,6 +1406,7 @@ pad.onpointermove = (e) => {
   if (pad.hasPointerCapture(e.pointerId)) stick(e);
 };
 pad.onlostpointercapture = () => {
+  stickPointer = undefined;
   joy = [0, 0];
   $("#pad i").style.transform = "";
 };
@@ -1399,7 +1416,7 @@ window.onkeydown = (e) => {
     else if (playing) void act("pause");
     return;
   }
-  if (!page && playing) keys.add(e.key.toLowerCase());
+  if (!page && playing && !e.repeat) keys.add(e.key.toLowerCase());
 };
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
 
@@ -1517,13 +1534,19 @@ async function frame(now: number) {
           await checkpoint();
           busy = false;
         }
-        if (
-          !errors.length &&
-          inputs.some(
-            (c) => c.type === "Interact" && c.targetId.startsWith("travel."),
-          )
-        )
+        if (s.player.locationId !== old) {
           view.reset();
+          keys.clear();
+          if (stickPointer !== undefined && pad.hasPointerCapture(stickPointer))
+            pad.releasePointerCapture(stickPointer);
+          joy = [0, 0];
+          $("#pad i").style.transform = "";
+          if (!s.activeCombat && !events.length) {
+            view.chime("travel");
+            if (!s.book?.destination)
+              notify("抵達" + loc[s.player.locationId].name);
+          }
+        }
         if (errors.length) notify(errors[0]);
         else if (
           inputs.some(

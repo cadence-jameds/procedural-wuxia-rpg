@@ -1279,5 +1279,16 @@ body[data-hour="night"] #scene:after {
   }
 }
 
-#scene { isolation:isolate }
-#scene:after {z-index:2}
+#scene {
+  isolation: isolate;
+}
+#scene:after {
+  z-index: 2;
+}
+
+/* The north portal occupies the landscape title position. The header still names the region. */
+@media (min-aspect-ratio: 1/1) {
+  .arrival {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { loc } from "../src/content/data.ts";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { order } from "../src/sim/chronicle.ts";
@@ -43,6 +44,8 @@ async function walk(id) {
   await tap("map");
   await snap("map");
   await tap("travel:" + id);
+  await p.locator("#where").filter({ hasText: loc[id].name }).waitFor();
+  await act("halt").waitFor({ state: "hidden" });
   assert.equal((await read()).player.locationId, id);
   assert.equal(await act("halt").isVisible(), false);
   console.log("arrived", id, await p.locator("#where").innerText());

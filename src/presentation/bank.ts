@@ -3,7 +3,7 @@ import { seed } from "../core/math.ts";
 import { loc } from "../content/data.ts";
 
 // One reusable 16 m square plate in the ground projection. Its ragged banks
-// join the road without changing the simulation's walkable spaces.
+// blend into the meadow without changing the simulation's walkable spaces.
 export function riverbank() {
   let key = "";
   const sheet = document.createElement("canvas");

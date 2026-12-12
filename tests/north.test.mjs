@@ -1,3 +1,4 @@
+import { itinerary } from "../src/world/portals.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { create, bag } from "../src/core/math.ts";
@@ -26,7 +27,7 @@ function send(s, input, ok = true) {
   return result;
 }
 function travel(s, id) {
-  send(s, { type: "MoveTo", ...anchor(id) });
+  send(s, { type: "Interact", targetId: "travel." + id });
   for (let i = 0; i < 3600 && s.movement[s.player.id]; i++) step(s);
   assert.equal(s.player.locationId, id);
   assert.equal(s.movement[s.player.id], undefined);
@@ -37,7 +38,16 @@ test("J1 100 seeds, each northern anchor reachable, cave exits stable and varied
   for (let i = 0; i < 100; i++) {
     const seed = "w" + i,
       s = start(seed);
-    for (const l of north) assert.ok(route(s, s.player, anchor(l.id)));
+    for (const l of north) {
+      const path = itinerary(s.player.locationId, l.id);
+      assert.equal(path.at(-1).id, l.id);
+      assert.equal(route(s, s.player, anchor(l.id)), null);
+      let here = s.player.locationId;
+      for (const g of path) {
+        assert.ok(route(s, anchor(here), g));
+        here = g.id;
+      }
+    }
     const rooms = chambers(seed);
     assert.deepEqual(rooms, chambers(seed));
     layouts.add(JSON.stringify(rooms));

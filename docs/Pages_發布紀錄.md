@@ -1,8 +1,12 @@
 # 青溪行記 · GitHub Pages 發布紀錄
 
-[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md)、[RC3 程序水墨](P4_程序水墨.md) 和 [RC4 街巷與交手](P4_街巷與交手.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
+[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md)、[RC3 程序水墨](P4_程序水墨.md)、[RC4 街巷與交手](P4_街巷與交手.md) 和 [RC5 傳送點](P4_傳送點.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
 
 Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同一子目錄註冊，只快取該遊戲的首頁、CSS 和 JavaScript。RC3 重新開頁啟用後會清除先前含三張 WebP 的遊戲快取。瀏覽器存檔屬於目前網址，原本在本機網址的角色須先匯出，再從 Pages 匯入。
+
+## RC5 更新
+
+青溪村現在有三個標明地名的陣紋。進入舊快取時請先連網，關閉所有遊戲分頁後重開。RC4 道路存檔已經過 [同網址離線升級](rc5/upgrade.txt) 及 [Pages 子路徑實測](rc5/pages.txt)。跨站途中存檔含新欄位，若需回到舊版，請先備份舊存檔。
 
 ## RC4 更新
 

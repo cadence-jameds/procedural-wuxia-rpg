@@ -99,13 +99,23 @@ try {
         ...document.querySelectorAll("canvas")[1].dataset,
       })),
     );
-    await p.keyboard.down("d");
+
     while (performance.now() - start < duration * 1000) {
       await p.evaluate(() => {
         window.framesSeen = [];
         window.rendered = [];
       });
-      await p.waitForTimeout(Math.min(30000, duration * 1000));
+      const end = performance.now() + Math.min(30000, duration * 1000);
+      while (performance.now() < end) {
+        const key = (await p.locator("#where").innerText()).includes("白沙鎮")
+          ? "s"
+          : "w";
+        await p.keyboard.down(key);
+        await p.waitForTimeout(
+          Math.min(1800, Math.max(1, end - performance.now())),
+        );
+        await p.keyboard.up(key);
+      }
       const { metrics } = await cdp.send("Performance.getMetrics");
       const [raf, gl] = await p.evaluate(() => [
         window.framesSeen.splice(0),
@@ -135,14 +145,14 @@ try {
           low1Fps: +(1000 / p99).toFixed(1),
           heap: metrics.find((m) => m.name === "JSHeapUsedSize").value,
           ...(await memory()),
-          movement: "east",
+          movement: "north/south portals",
           location: await p.locator("#where").textContent(),
         }),
       );
       assert.deepEqual(errors, []);
       assert.ok(!(await p.locator("#reload").isVisible()));
     }
-    await p.keyboard.up("d");
+
     await ctx.close();
   }
 } finally {

@@ -12,25 +12,31 @@ import { pose, formId } from "../src/presentation/forms.ts";
 import { street } from "../src/presentation/street.ts";
 const start = () => expand(create("江城", "短程", 0));
 const send = (s, input) => step(s, [command(s, input)]).errors;
-const visit = (s, id) =>
-  send(s, { type: "Interact", targetId: "travel." + id });
-test("九地初訪即到，舊路徑取消，沒有跳時或領賞", async () => {
+const visit = (s, id) => {
+  const errors = send(s, { type: "Interact", targetId: "travel." + id });
+  if (!errors.length) {
+    for (let t = 0; t < 240 && s.movement[s.player.id]; t++) step(s);
+    assert.equal(s.player.locationId, id);
+  }
+  return errors;
+};
+test("九地經陣紋抵達，舊路徑取消，沒有跳時或領賞", async () => {
   const s = start(),
     before = structuredClone(s.inventories);
-  go(s, s.player, anchor("loc.bamboo"));
+  go(s, s.player, { xMm: -2800, zMm: 3700 });
   for (const l of allPlaces.slice().reverse()) {
     const prev = s.activeTick;
     assert.deepEqual(visit(s, l.id), []);
     assert.equal(s.player.locationId, l.id);
     assert.equal(distance2(s.player, anchor(l.id)), 0);
-    assert.equal(s.activeTick, prev + 1);
+    assert.ok(s.activeTick > prev && s.activeTick - prev < 240);
     assert.equal(s.movement[s.player.id], undefined);
     assert.deepEqual(await unpack(await pack(s)), s);
   }
   assert.deepEqual(s.rewardLedger, []);
   assert.deepEqual(s.inventories, before);
   assert.equal(s.eventJournal.length, 0);
-  assert.equal(s.activeTick, 9);
+  assert.equal(s.eventClockMs, s.activeTick * 50);
 });
 test("地名、舊版世界、閉關、打坐與交手限制", () => {
   const v1 = create("秋石", "legacy", 0);

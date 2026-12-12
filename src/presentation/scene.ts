@@ -1,14 +1,17 @@
+import { portals } from "../world/portals.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
-import { field, compass, pitch, lift } from "./field.ts";
+import { field, compass, pitch, lift, seal } from "./field.ts";
 import { residents } from "../content/north.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, npc, R } from "../content/data.ts";
+import { move, npc, R, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed } from "../core/math.ts";
-import { point, present, height } from "../world/world.ts";
+import { point, present, height as terrainHeight } from "../world/world.ts";
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
+const height = (world: string, x: number, z: number) =>
+  terrainHeight(world, x, z, true);
 export function scene(root: HTMLElement) {
   const drawField = field(),
     compassView = compass(document.querySelector("#compass canvas"));
@@ -118,6 +121,44 @@ export function scene(root: HTMLElement) {
   ];
   function paint(s: GameSave) {
     drawField(g, s, X, Z, S, centerY, settings.low);
+    if (!s.activeCombat) {
+      const dpi = W / root.clientWidth;
+      for (const gate of portals(s.player.locationId)) {
+        const [x, y] = project(gate.xMm, gate.zMm);
+        if (x < -S || x > W + S || y < 0 || y > H + S) continue;
+        const m = s.movement[s.player.id],
+          chosen = m?.targetX === gate.xMm && m.targetZ === gate.zMm;
+        seal(g, x, y, S, chosen);
+        g.save();
+        g.font = "bold " + round(14 * dpi) + "px serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        const name = loc[gate.id].name;
+        const w = g.measureText(name).width / 2 + 12 * dpi;
+        const cx = max(w + 4 * dpi, min(W - w - 4 * dpi, x)),
+          cy = y - S * 0.93 - 12 * dpi;
+        g.translate(cx, cy);
+        g.beginPath();
+        g.moveTo(-w, -12 * dpi);
+        g.lineTo(w, -12 * dpi);
+        g.lineTo(w - 3 * dpi, 0);
+        g.lineTo(w, 12 * dpi);
+        g.lineTo(4 * dpi, 12 * dpi);
+        g.lineTo(0, 17 * dpi);
+        g.lineTo(-4 * dpi, 12 * dpi);
+        g.lineTo(-w, 12 * dpi);
+        g.lineTo(-w + 3 * dpi, 0);
+        g.closePath();
+        g.fillStyle = chosen ? "#973623" : "#143f3adb";
+        g.fill();
+        g.strokeStyle = "#f6d998";
+        g.lineWidth = dpi;
+        g.stroke();
+        g.fillStyle = "#fff4d4";
+        g.fillText(name, 0, 0);
+        g.restore();
+      }
+    }
     const m = s.movement[s.player.id];
     if (m && !s.activeCombat) {
       const [x, y] = project(
@@ -203,7 +244,11 @@ export function scene(root: HTMLElement) {
     // Put the brush trails behind the figures during an exchange.
     const depth = enemy ? "1" : "";
     if (body.style.zIndex !== depth) body.style.zIndex = depth;
-    centerY = H * (enemy ? 0.6 : H / dpi < 540 ? 0.47 : 0.53);
+    // Keep the southern seal clear of the journal on wider displays.
+    const journal = (H / dpi <= 540 ? 115 : W / dpi <= 760 ? 150 : 190) * dpi;
+    centerY = enemy
+      ? H * 0.6
+      : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
     compassView(s, facing);
 
     const key = [
@@ -300,6 +345,17 @@ export function scene(root: HTMLElement) {
           a.pt[0] > -S && a.pt[0] < W + S && a.pt[1] > 0 && a.pt[1] < H + S,
       );
     const coords = [...visible.map(position), ...extras.map((a) => a.pt)];
+    if (!s.activeCombat)
+      for (const gate of portals(p.locationId)) {
+        const [x, y] = project(gate.xMm, gate.zMm);
+        if (x < 0 || x > W || y < 0 || y > H) continue;
+        labels.push({
+          id: "gate." + gate.id,
+          x: x / dpi,
+          y: (y + 0.58 * S) / dpi,
+          top: (y - 0.93 * S) / dpi - 12,
+        });
+      }
     const chest = project(-2500, 1500);
     if (
       !s.activeCombat &&
@@ -585,10 +641,14 @@ export function scene(root: HTMLElement) {
       .filter(
         (q) =>
           abs(q.x - x) <
-            max(
-              24,
-              q.id === "chest.qingxi" ? (S * 0.52 * root.clientWidth) / W : 36,
-            ) &&
+            (q.id.startsWith("gate.")
+              ? max(32, (S * root.clientWidth) / W)
+              : max(
+                  24,
+                  q.id === "chest.qingxi"
+                    ? (S * 0.52 * root.clientWidth) / W
+                    : 36,
+                )) &&
           y >= q.top - 18 &&
           y <= q.y + 18,
       )

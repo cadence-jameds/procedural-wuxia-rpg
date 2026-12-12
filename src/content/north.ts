@@ -1,6 +1,7 @@
 import { C, loc, npc, item, art, move } from "./data.ts";
 import type { WorldLocation, Shop } from "./types.ts";
 export interface Chronicle {
+  destination?: string;
   teacher: string;
   exam?: string;
   heir: boolean;

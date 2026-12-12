@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { allPlaces } from "../src/content/north.ts";
-const proof = process.env.PROOF ?? "docs/rc4/";
+const proof = process.env.PROOF ?? "docs/rc5/";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],

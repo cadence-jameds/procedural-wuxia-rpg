@@ -1,3 +1,4 @@
+import { itinerary } from "../world/portals.ts";
 import {
   residents,
   clans,
@@ -23,7 +24,7 @@ import type { GameSave } from "../content/types.ts";
 import { bag, stats, need } from "../core/math.ts";
 import { rate } from "../sim/time.ts";
 import { loadout } from "../sim/game.ts";
-import { map, nearest, distance2 } from "../world/world.ts";
+import { anchor, map, nearest, distance2 } from "../world/world.ts";
 export function canonical(v: unknown): string {
   if (
     v === null ||
@@ -114,6 +115,22 @@ export function migrateSave(raw: unknown, target = 1) {
       v.every((x) => allowed.includes(x));
     const whole = (n: number, a: number, b: number) =>
       Number.isSafeInteger(n) && n >= a && n <= b;
+    if (Object.hasOwn(book, "destination")) {
+      const gate =
+          p.locationId === book.destination
+            ? anchor(p.locationId)
+            : itinerary(p.locationId, book.destination!)[0],
+        m = s.movement[p.id];
+      check(
+        !b &&
+          !a &&
+          gate &&
+          m &&
+          m.targetX === gate.xMm &&
+          m.targetZ === gate.zMm,
+        "傳送目的地錯誤",
+      );
+    }
     const school = clans.find((c) => c.teacher === book.teacher);
     check(
       (!Object.hasOwn(book, "exam") ||
@@ -122,7 +139,7 @@ export function migrateSave(raw: unknown, target = 1) {
           b.actorIds[1] === book.teacher &&
           book.exam === b.battleId)) &&
         Object.keys(book)
-          .filter((k) => k !== "exam")
+          .filter((k) => k !== "exam" && k !== "destination")
           .sort()
           .join() ===
           "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
@@ -190,13 +207,19 @@ export function migrateSave(raw: unknown, target = 1) {
       ),
     "人物缺失",
   );
+  // Accept old corridor snapshots for migration only after all structure and integrity checks.
+  const world = map(s);
+  let legacy: ReturnType<typeof map> | undefined;
+  const validCell = (x: number, z: number) =>
+    world.walkable(x, z) ||
+    (!!book && !book.destination && (legacy ??= map(s, false)).walkable(x, z));
   const instances = new Set(),
     inventories = new Set();
   for (const v of [p, ...Object.values(s.actors)]) {
     const inv = bag(s, v);
     check(
       loc[v.locationId] &&
-        map(s).walkable(v.xMm, v.zMm) &&
+        validCell(v.xMm, v.zMm) &&
         v.realm <= (book ? 5 : R.character.realmCap) &&
         inv?.id === v.inventoryId &&
         !inventories.has(inv.id) &&
@@ -318,7 +341,7 @@ export function migrateSave(raw: unknown, target = 1) {
         m.path.at(-1)?.zMm === m.targetZ &&
         m.path.every(
           (pt, i) =>
-            map(s).walkable(pt.xMm, pt.zMm) &&
+            validCell(pt.xMm, pt.zMm) &&
             (i === 0 || distance2(pt, m.path[i - 1]) <= 2000 ** 2),
         ) &&
         distance2(id === p.id ? p : s.actors[id], m.path[m.nextWaypoint]) <=

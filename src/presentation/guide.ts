@@ -16,7 +16,7 @@ export function advice(s: GameSave) {
     const job = order(s);
     return job.dest.id === where
       ? "已到" + place.name + "。點「探查此地」，尋找急信中的線索。"
-      : "急信要送到" + job.dest.name + "。開啟地圖可沿官道前往。";
+      : "急信要送到" + job.dest.name + "。點地圖可自動前往傳送點。";
   }
   if (where === "loc.qingxi") {
     if (!v && !b.teacher)
@@ -25,7 +25,7 @@ export function advice(s: GameSave) {
     if (!sword && !p.arts["art.sword"] && bag(s).silver >= 20)
       return "想學劍？向村民買把木劍，再從地圖前往雲松武館。";
     if (!p.arts["art.breath"])
-      return "村南是雲松武館。點地圖選武館，沿路走到程師父面前。";
+      return "村南是雲松武館。靠近南邊的金色陣紋，就能找到程師父。";
   }
   if (where === "loc.school") {
     if (q?.state === "ready") return "竹林風波已平。找程師父交差。";

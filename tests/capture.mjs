@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-const dir = process.env.PROOF ?? "docs/rc4/";
+const dir = process.env.PROOF ?? "docs/rc5/";
 const b = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
@@ -31,6 +31,21 @@ try {
     };
     cdp.on("Page.screencastFrame", capture);
     await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92 });
+    if (id === "passage") {
+      for (const [key, name] of [
+        ["d", "聽竹林"],
+        ["a", "青溪村"],
+      ]) {
+        await p.waitForTimeout(850);
+        await p.keyboard.down(key);
+        await p
+          .locator("#where")
+          .filter({ hasText: name })
+          .waitFor({ timeout: 6500 });
+        await p.keyboard.up(key);
+        console.log("PASS keyboard", key, name);
+      }
+    }
     await p.waitForTimeout(duration);
     await cdp.send("Page.stopScreencast");
     cdp.off("Page.screencastFrame", capture);
@@ -42,13 +57,16 @@ try {
   await p.fill("#seed", "street-check");
   await tap("create");
   await p.locator("#hero").waitFor();
-  await record("street", 4200);
-  await tap("map");
-  await tap("travel:loc.bamboo");
-  await tap("npc:npc.bandit");
-  await tap("battle:fight");
-  await p.locator('[data-act="retreat"]').waitFor();
-  await record("exchange", 4200);
+  if (process.argv.includes("--portal")) await record("passage", 900);
+  else {
+    await record("street", 4200);
+    await tap("map");
+    await tap("travel:loc.bamboo");
+    await tap("npc:npc.bandit");
+    await tap("battle:fight");
+    await p.locator('[data-act="retreat"]').waitFor();
+    await record("exchange", 4200);
+  }
   await p.close();
   for (const { frames, id } of clips) {
     const folder = await mkdtemp(join(tmpdir(), "qingxi-" + id + "-"));

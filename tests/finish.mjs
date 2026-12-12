@@ -85,7 +85,7 @@ try {
         console.log(
           "PASS dusk, initial mute, user enabled Web Audio oscillator starts",
           await p.evaluate(() => window.notes),
-          "touching map label and arriving directly",
+          "touching map label and crossing a portal",
         );
       } else {
         await tap("explore");

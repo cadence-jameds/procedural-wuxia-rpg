@@ -2,33 +2,61 @@ import { brushes, paper, type Paper } from "./ink.ts";
 import { seed, next } from "../core/math.ts";
 import { landscape } from "./village.ts";
 import { riverbank } from "./bank.ts";
-import { paths, allPlaces } from "../content/north.ts";
-import { map, buildings, clearance, height, present } from "../world/world.ts";
-import { npc, R } from "../content/data.ts";
+import { allPlaces } from "../content/north.ts";
+import { portals } from "../world/portals.ts";
+import {
+  regionRadius,
+  map,
+  buildings,
+  clearance,
+  height,
+  present,
+} from "../world/world.ts";
+import { npc, R, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 
 const { abs, min, max, round, floor, ceil } = Math;
 export const pitch = 0.68,
   lift = Math.sqrt(1 - pitch * pitch);
-const roads = [[0, 0, 200, 0], [0, 0, 0, 200], ...paths];
-
-function tracks(g: Paper) {
+// Rings are fixed in world space. The same anchors drive input and simulation.
+export function seal(
+  g: Paper,
+  x: number,
+  y: number,
+  S: number,
+  chosen: boolean,
+) {
+  g.save();
+  g.translate(x, y);
+  g.scale(S, S * pitch);
+  const ink = chosen ? "#9b3824" : "#1f5950";
+  const glow = g.createRadialGradient(0, 0, 0.12, 0, 0, 1.27);
+  glow.addColorStop(0, "#fffadc");
+  glow.addColorStop(0.58, "#f9efbbad");
+  glow.addColorStop(1, "#f7f1d200");
+  g.fillStyle = glow;
+  g.fillRect(-1.3, -1.3, 2.6, 2.6);
   g.lineCap = "round";
-  g.beginPath();
-  for (const [ax, az, bx, bz] of roads) {
-    g.moveTo(ax, az);
-    g.lineTo(bx, bz);
-  }
-  for (const [width, color] of [
-    [5.4, "#e6d7b344"],
-    [4.8, "#efe1c475"],
-    [4.22, "#eddfc6bd"],
-    [3.65, "#ebdcbfe6"],
-  ] as const) {
-    g.lineWidth = width;
-    g.strokeStyle = color;
+  for (let j = 0; j < 4; j++) {
+    g.strokeStyle = j === 2 ? "#fffce0" : ink;
+    g.lineWidth = [0.091, 0.026, 0.04, 0.045][j];
+    g.beginPath();
+    g.arc(0, 0, [0.83, 0.68, 0.88, 1][j], j * 1.8, j * 1.8 + 6.06 - j * 0.38);
     g.stroke();
   }
+  for (let k = 0; k < 8; k++) {
+    g.rotate(Math.PI / 4);
+    g.fillStyle = ink;
+    g.fillRect(-0.14, 0.72, 0.28, 0.044);
+    g.beginPath();
+    g.moveTo(0, 0.56);
+    g.lineTo(0.105, 0.2);
+    g.lineTo(0, 0.04);
+    g.lineTo(-0.105, 0.2);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
 }
 
 // Tile edges are never randomized in screen space. Each tuft, stone and
@@ -67,8 +95,11 @@ function meadow(world: string, index: number) {
 }
 
 export function field() {
-  const land = landscape(),
-    bank = riverbank();
+  // Retain only the last two sets of ink plates. Each plate verifies its
+  // own seed, dimensions and lighting before reuse after a return trip.
+  const plates = () => ({ place: "", land: landscape(), bank: riverbank() });
+  let active = plates(),
+    previous = plates();
   const peaks = document.createElement("canvas");
   let distant = "";
   const scroll = document.createElement("canvas"),
@@ -112,7 +143,7 @@ export function field() {
       g.fillStyle = stone ? "#abaeafab" : "#59847042";
       g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     }
-    tracks(g);
+
     const plants: {
       x: number;
       z: number;
@@ -138,7 +169,7 @@ export function field() {
             z > z0 + rz + 9
           )
             continue;
-          // Town squares and paths are reserved by the same world geometry.
+          // Town squares are reserved by the same world geometry.
           const d = clearance(round(x * 1000), round(z * 1000)) / 1000;
           if (d < 0) {
             if (f < 0.18)
@@ -176,14 +207,29 @@ export function field() {
                   f < 0.024 ? "#aa472c" : "#fff4bf",
                 );
             }
-            if (a < 12 && (d > 8.6 || (d > 3.8 && f < 0.16))) {
+            if (a < 12 && (d > 11 || (d > 2 && f < 0.095))) {
               const k = 0.5 + m * 0.72;
               plants.push({ x, z, n, k, rock: stone ? b < 0.68 : b < 0.14 });
             }
           }
         }
       }
-    bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
+    active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
+    const home = loc[place];
+    const radius = regionRadius / 1000;
+    const edge = g.createRadialGradient(
+      home.anchorX / 1000,
+      home.anchorZ / 1000,
+      radius - 1,
+      home.anchorX / 1000,
+      home.anchorZ / 1000,
+      radius + 2.5,
+    );
+    edge.addColorStop(0, "#183d3800");
+    edge.addColorStop(0.32, "#23423938");
+    edge.addColorStop(1, "#172e29c9");
+    g.fillStyle = edge;
+    g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     g.restore();
     const nearby = map(s).nearby(
       round(x0 * 1000),
@@ -207,7 +253,8 @@ export function field() {
       const px = sx(x),
         py =
           sy(z) -
-          (lift * height(world, round(x * 1000), round(z * 1000)) * S) / 1000;
+          (lift * height(world, round(x * 1000), round(z * 1000), true) * S) /
+            1000;
       dot(
         px - S * k * 0.41,
         py + S * k * 0.14,
@@ -216,7 +263,7 @@ export function field() {
         "#303c3658",
         -0.28,
       );
-      land.tree(g, px, py, S * k, n, bamboo, rock);
+      active.land.tree(g, px, py, S * k, n, bamboo, rock);
     }
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
@@ -225,7 +272,7 @@ export function field() {
       const right = allPlaces.some(
         (l) => l.anchorX + 5500 === p.xMm && l.anchorZ - 5500 === p.zMm,
       );
-      land.hall(g, px, py, S, right);
+      active.land.hall(g, px, py, S, right);
     }
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
@@ -257,6 +304,10 @@ export function field() {
       h = g.canvas.height;
     const place = s.player.locationId,
       night = s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75;
+    if (place !== active.place) {
+      [active, previous] = [previous, active];
+      active.place = place;
+    }
     const version = [
       w,
       h,
@@ -278,7 +329,7 @@ export function field() {
       peaks.width = w + drift * 2;
       peaks.height = farH;
       const t = peaks.getContext("2d")!;
-      land.backdrop(
+      active.land.backdrop(
         t,
         peaks.width,
         farH,
@@ -342,13 +393,22 @@ export function compass(el: HTMLCanvasElement | null) {
     g.beginPath();
     g.arc(120, 120, 117, 0, 7);
     g.clip();
-    g.fillStyle = "#dfdfc3";
+    g.fillStyle = "#96aa93";
     g.fillRect(0, 0, 240, 240);
-    for (const [a, b, c, d] of roads) {
-      line(x(a * 1000), z(b * 1000), x(c * 1000), z(d * 1000), 19, "#faf0d4");
+    const home = loc[p.locationId];
+    dot(
+      x(home.anchorX),
+      z(home.anchorZ),
+      regionRadius * 0.0043,
+      regionRadius * 0.0043,
+      "#f4ecd6",
+    );
+    for (const gate of portals(p.locationId)) {
+      const gx = x(gate.xMm),
+        gz = z(gate.zMm);
+      dot(gx, gz, 10, 10, "#0e665b");
+      dot(gx, gz, 6, 6, "#f9dc85");
     }
-    for (const v of allPlaces)
-      dot(x(v.anchorX), z(v.anchorZ), 31, 31, "#f7eccd");
     for (const q of map(s).nearby(p.xMm, p.zMm, 30000))
       dot(x(q.xMm), z(q.zMm), 4, 4, "#5f7559");
     g.fillStyle = "#806456";

@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
-  previous = "a756b6d0f494a92c68fa79380264ae3f83409f91";
+  previous = "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -78,8 +78,34 @@ try {
   await p.fill("#name", "沈苔");
   await act("create");
   await p.locator("#hero").waitFor();
+  const read = () =>
+    p.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const r = indexedDB.open("qingxi-v1");
+          r.onsuccess = () => {
+            const q = r.result
+              .transaction("book")
+              .objectStore("book")
+              .get("current");
+            q.onsuccess = () => {
+              resolve(q.result.payload);
+              r.result.close();
+            };
+            q.onerror = () => reject(q.error);
+          };
+        }),
+    );
+  // Save on the old southern road, beyond the new 21 m play area.
+  await p.keyboard.down("s");
+  await p.waitForTimeout(9500);
+  await p.keyboard.up("s");
   await act("pause");
   await act("home");
+  await p.locator("#cover").waitFor();
+  const road = await read();
+  assert.ok(road.player.zMm > 22000);
+  console.log("RC4 saved on former road at", road.player.zMm, "mm");
   files = after;
   await p.evaluate(async () => {
     await (await navigator.serviceWorker.ready).update();
@@ -95,6 +121,11 @@ try {
   await p.getByText(/離開/).first().waitFor();
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
+  const landed = await read();
+  assert.equal(landed.player.zMm, 0);
+  assert.equal(landed.player.locationId, "loc.qingxi");
+  assert.deepEqual(landed.inventories, road.inventories);
+  console.log("RC5 arrived at village center, inventory unchanged");
   await act("bag");
   assert.match(await p.locator("#panel").innerText(), /臂力/);
   const art = await p.evaluate(async () => {
@@ -108,9 +139,9 @@ try {
   });
   assert.deepEqual(art, [1, 0]);
   console.log(
-    "PASS Pages RC3",
+    "PASS Pages RC4",
     previous,
-    "to RC4, retained character, offline 臂力, 1 cache, 0 images",
+    "to RC5, retained character, offline 臂力, 1 cache, 0 images",
   );
 } finally {
   await browser.close();

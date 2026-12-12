@@ -1,3 +1,4 @@
+import { guideTo, advance } from "../world/portals.ts";
 import { allPlaces, wanderers } from "../content/north.ts";
 import { inspect, living, nextRealm } from "./chronicle.ts";
 import { C, R, art, item, check, quest, valid } from "../content/data.ts";
@@ -10,7 +11,6 @@ import {
   anchor,
   map,
   distance2,
-  walk,
   go,
   present,
   schedule,
@@ -86,6 +86,7 @@ function execute(s: GameSave, c: Command) {
   check(!s.offlineActivity, "請先停止修練");
   switch (c.type) {
     case "MoveTo":
+      if (s.book) delete s.book.destination;
       if (c.xMm === p.xMm && c.zMm === p.zMm) delete s.movement[p.id];
       else go(s, p, c);
       return;
@@ -112,7 +113,7 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
-      // A named destination changes scenes in one normal foreground tick.
+      // The map requests local movement to a gate, never a free jump.
       // Never accept caller-provided coordinates or award time while travelling.
       if (id.startsWith("travel.")) {
         const destination = allPlaces.find((l) => id === "travel." + l.id);
@@ -121,6 +122,12 @@ function execute(s: GameSave, c: Command) {
             (s.book || C.locations.some((l) => l.id === destination.id)),
           "無此地點",
         );
+        if (s.book) {
+          if (p.locationId !== destination.id)
+            return guideTo(s, p, destination.id);
+          s.book.destination = destination.id;
+          return go(s, p, anchor(p.locationId));
+        }
         const target = anchor(destination.id);
         check(map(s).walkable(target.xMm, target.zMm), "落腳處無法通行");
         delete s.movement[p.id];
@@ -350,7 +357,13 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     if (q.state === "accepted" && q.acceptedTick !== s.activeTick)
       q.state = "inProgress";
   const battle = s.activeCombat;
-  if (!battle && !s.offlineActivity) walk(s, s.player);
+  if (
+    !battle &&
+    !s.offlineActivity &&
+    advance(s, s.player, s.book?.destination)
+  )
+    talking = "travel." + s.player.locationId;
+  if (s.book && !s.movement[s.player.id]) delete s.book.destination;
   schedule(s, talking);
   if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.

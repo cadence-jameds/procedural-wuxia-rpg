@@ -1,3 +1,4 @@
+import { guideTo, advance, settleLegacyRoutes } from "../world/portals.ts";
 import { art, loc, npc, check, fresh, R } from "../content/data.ts";
 import {
   north,
@@ -10,7 +11,7 @@ import {
 } from "../content/north.ts";
 import type { GameSave } from "../content/types.ts";
 import { seed, next, stats, bag, clamp, progress } from "../core/math.ts";
-import { anchor, distance2, go, walk, nearest } from "../world/world.ts";
+import { anchor, distance2, go, walk } from "../world/world.ts";
 import { give } from "./inventory.ts";
 
 export function portrait(world: string, id: string) {
@@ -36,7 +37,7 @@ export function portrait(world: string, id: string) {
   };
 }
 export function expand(old: GameSave) {
-  if (old.saveVersion === 2) return old;
+  if (old.saveVersion === 2) return settleLegacyRoutes(old);
   check(old.saveVersion === 1 && !old.book, "未知存檔");
   const s = structuredClone(old),
     base = fresh();
@@ -97,7 +98,7 @@ export function expand(old: GameSave) {
     a.hp = stats(s, a).hp;
     a.mp = stats(s, a).mp;
   }
-  return s;
+  return settleLegacyRoutes(s);
 }
 export const orderCount = 12;
 export function order(s: GameSave) {
@@ -146,8 +147,14 @@ export function living(s: GameSave, talking?: string) {
       continue;
     const a = s.actors[id],
       state = s.npcStates[id];
-    walk(s, a);
-    a.locationId = state.logicLocationId = nearest(a).id;
+    const dest = north.find((l) => l.id === state.goalId && l.safe)?.id;
+    if (dest && advance(s, a, dest) && a.locationId === dest) {
+      const target = anchor(dest);
+      target.xMm -= (1 + wanderers.indexOf(id)) * 1000;
+      target.zMm += (wanderers.indexOf(id) - 1) * 2800;
+      state.goalId = null;
+      go(s, a, target);
+    } else if (!dest) walk(s, a);
     if (!s.movement[id]) {
       state.goalId = null;
       state.activity = "idle";
@@ -172,10 +179,7 @@ export function living(s: GameSave, talking?: string) {
   if (turn % 4 === 0) {
     const dest = north.filter((l) => l.safe && l.id !== a.locationId)[n % 2];
     if (!dest) return;
-    const target = anchor(dest.id);
-    target.xMm -= (1 + wanderers.indexOf(id)) * 1000;
-    target.zMm += (wanderers.indexOf(id) - 1) * 2800;
-    go(s, a, target);
+    guideTo(s, a, dest.id);
     state.activity = "travel";
     state.goalId = dest.id;
     letter(s, a.name + "辭別" + place + "，前往" + dest.name + "。");
