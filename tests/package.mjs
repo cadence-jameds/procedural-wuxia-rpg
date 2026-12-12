@@ -10,7 +10,7 @@ try {
       viewport: { width: 390, height: 844 },
       hasTouch: true,
     }),
-    url = "http://127.0.0.1:4178/";
+    url = "http://127.0.0.1:" + (process.env.QINGXI_PORT || 4178) + "/";
   const p = await ctx.newPage(),
     errors = [];
   p.on("pageerror", (e) => errors.push(e.message));

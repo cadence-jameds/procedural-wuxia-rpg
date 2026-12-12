@@ -12,7 +12,7 @@ const files = new Map(
     (name) => ["/" + name, readFileSync(join(root, name))],
   ),
 );
-const port = 4178;
+const port = Number(process.env.QINGXI_PORT || 4178);
 createServer((req, res) => {
   const key = req.url === "/" ? "/index.html" : req.url;
   if (

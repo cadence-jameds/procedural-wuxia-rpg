@@ -1,7 +1,8 @@
 # 青溪行記 · 程序化武俠 RPG
 
-本分支提供 P2 單機原型，使用原創資料、TypeScript、WebGL 2 和瀏覽器本機存檔。需要 Node 24。首次使用執行 `npm ci`，開發用 `npm run dev`，驗證離線版用 `npm run build` 再執行 `npm run preview`。不要直接雙擊 HTML。
+本分支提供 P3 單機版本，使用原創資料、TypeScript、WebGL 2 和瀏覽器本機存檔。需要 Node 24。首次使用執行 `npm ci`，開發用 `npm run dev`，驗證離線版用 `npm run build` 再執行 `npm run preview`。不要直接雙擊 HTML。
 
+- [北境世界驗收](docs/P3_測試報告.md)
 - [實玩與測試指引](docs/P2_驗收操作.md)
 - [進度與決策](docs/開發進度.md)
 - [驗收追蹤表](docs/P2_驗收追蹤表.csv)

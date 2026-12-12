@@ -14,7 +14,8 @@ for (const path of [
       assert.ok(statSync(resolve(dirname(path), href)).size > 0, href);
   }
 }
-const report = text("docs/evidence/size.txt");
+const proof = process.env.PROOF ?? "docs/p3/";
+const report = text(proof + "size.txt");
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
 )) {
@@ -34,20 +35,22 @@ for (const name of [
   "lifecycle",
   "journey",
   "platform",
-  "replay",
+  "visual-replay",
+  "river",
   "restart",
   "package",
   "tests",
 ]) {
-  assert.match(text("docs/evidence/" + name + ".txt"), /PASS/, name);
+  assert.match(text(proof + name + ".txt"), /PASS/, name);
 }
-const journey = JSON.parse(text("docs/evidence/journey.json"));
+const journey = JSON.parse(text(proof + "journey.json"));
 assert.deepEqual(
   Object.keys(journey.quests).map((q) => journey.quests[q].state),
   ["completed", "completed"],
 );
 assert.equal(new Set(journey.rewards).size, 3);
 assert.equal(journey.rewards.length, 3);
+assert.match(text(proof + "tests.txt"), /fail 0/);
 const samples = text("docs/evidence/soak.txt")
   .split("\n")
   .filter((s) => s.startsWith("{"))
