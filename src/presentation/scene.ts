@@ -145,6 +145,15 @@ export function scene(root: HTMLElement) {
     g.stroke();
     for (const l of Object.values(loc))
       ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#dacaaa");
+    for(const l of Object.values(loc))if(l.safe){
+      g.save();g.translate(l.anchorX/1000,l.anchorZ/1000)
+      for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){
+       if(i*i+j*j>27)continue
+       g.fillStyle=['#d4c6ab','#e1d4bb','#e7d9bf','#dbcfb5'][floor(rand()*4)]
+       g.beginPath();g.roundRect(j*1.28+(i%2)*.54-.6,i*.79-.38,1.24,.74,.08);g.fill()
+      }
+      g.restore()
+    }
     for (let i = 0; i < 550; i++) {
       const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
         z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
@@ -241,24 +250,37 @@ export function scene(root: HTMLElement) {
     for (let i = -5; i <= 5; i++)
       for (const side of [-1, 1]) {
         const center = anchor(s.player.locationId);
-        const offset = side * (8200 + rand() * 1300);
+        const offset = side * (6600 + rand() * 2300);
         trees.push({
           ...point(center.xMm + floor(offset), center.zMm + i * 2700),
           radius: 560,
           id: "edge." + i + "." + side,
         });
       }
+    const center=anchor(s.player.locationId)
+    for(let i=-7;i<=7;i++){
+      trees.push({...point(center.xMm+1350*i,center.zMm-4300),radius:300,id:'hedge.'+i})
+    }
     for (const p of trees.sort((a, b) => a.zMm - b.zMm)) {
       if ((abs(p.zMm) < 2500 && p.xMm > 0) || (abs(p.xMm) < 2500 && p.zMm > 0))
         continue;
       const [x, y] = project(p.xMm, p.zMm, height(s.worldSeed, p.xMm, p.zMm));
-      if (y < H * 0.3 || y > H * 1.3 || x < -S * 3 || x > W + S * 3) continue;
+      if (y < H * 0.24 || y > H * 1.3 || x < -S * 3 || x > W + S * 3) continue;
       n = seed(s.worldSeed, p.id);
-      pine(x, y, S * (0.55 + p.radius / 1700), bamboo);
+      pine(x, y, S * (0.38 + p.radius / 1450), bamboo);
     }
     for (const p of buildings) {
       const [x, y] = project(p.xMm, p.zMm);
-      if (y > H * 0.3 && y < H + 4 * S) hall(x, y, S);
+      if (y > 0 && y < H + 4 * S) hall(x, y, S*.83);
+    }
+    if(!s.worldDeltas.some(d=>d.id==='chest.qingxi')){
+      const [x,y]=project(-2500,1500)
+      g.save();g.translate(x,y);g.scale(S,S)
+      ellipse(g,0,0,.61,.12,'#2e412944')
+      g.fillStyle='#693b25';g.fillRect(-.44,-.58,.88,.59)
+      g.fillStyle='#ab6335';g.fillRect(-.41,-.55,.82,.18)
+      g.fillStyle='#e4aa55';for(const x of [-.33,.27])g.fillRect(x,-.58,.06,.58)
+      g.fillRect(-.06,-.43,.12,.16);g.restore()
     }
     const veil = g.createLinearGradient(0, H * 0.22, 0, H * 0.39);
     veil.addColorStop(0, "#e2e8da00");
@@ -280,11 +302,11 @@ export function scene(root: HTMLElement) {
         c.height = H;
       }
     const p = s.player;
-    S = min(W / 10, H / 9) * zoom;
+    S = min(W / 11, H / 12.5) * zoom;
     X = p.xMm;
     Z = p.zMm;
     base = height(s.worldSeed, X, Z);
-    const key = [W, H, X, Z, S, s.worldSeed, p.locationId].join(":");
+    const key = [W, H, X, Z, S, s.worldSeed, p.locationId,s.worldDeltas.length].join(":");
     if (key !== cache) {
       paint(s);
       cache = key;
@@ -379,7 +401,7 @@ export function scene(root: HTMLElement) {
         settings.reduced ? "idle" : action,
         1,
       );
-      const ly = max(16 * dpi, y - 2 * S - 15 * dpi - (self ? 0 : 24 * dpi));
+      const ly = s.activeCombat ? max(32*dpi,H*.58-2*S-42*dpi)+(self?27*dpi:0) : max(16*dpi,y-2*S-15*dpi);
       if (!self || cast || s.activeCombat)
         label(
           cast && cast.event.type === "CastStarted"
