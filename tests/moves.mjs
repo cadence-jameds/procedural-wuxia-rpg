@@ -90,7 +90,7 @@ try {
     );
     console.log(move.id, label, state.activeTick, log);
     await p.screenshot({
-      path: "docs/evidence/" + move.id + ".jpg",
+      path: (process.env.PROOF ?? "docs/p3/") + move.id + ".jpg",
       quality: 84,
     });
     assert.deepEqual(errors, []);

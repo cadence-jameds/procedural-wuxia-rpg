@@ -95,6 +95,18 @@ export function migrateSave(raw: unknown, target = 1) {
       Object.values(p.attributes).every((v) => v <= 16),
     "角色資料不符",
   );
+  if (!book) {
+    check(
+      C.locations.some((v) => v.id === p.locationId) &&
+        Object.values(s.inventories).every((inv) =>
+          inv.items.every((x) => C.items.some((t) => t.id === x.templateId)),
+        ) &&
+        [p, ...Object.values(s.actors)].every((a) =>
+          Object.keys(a.arts).every((id) => C.arts.some((v) => v.id === id)),
+        ),
+      "舊存檔包含未支援的新內容",
+    );
+  }
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -127,6 +139,11 @@ export function migrateSave(raw: unknown, target = 1) {
           (x) => book.keys.includes(x) === book.visitedRooms.includes(x),
         ) &&
         (!book.visitedRooms.includes(6) || book.keys.length === 2) &&
+        (book.cave === 0 ||
+          book.cave === 6 ||
+          book.visitedRooms.includes(book.cave)) &&
+        ((!book.cave && !book.visitedRooms.length) ||
+          !s.actors["npc.cavern"].alive) &&
         unique(book.victories, foes) &&
         foes.every((x) => book.victories.includes(x) === !s.actors[x]?.alive) &&
         whole(book.sparDay, -1, Math.floor(s.activeTick / R.world.dayTicks)) &&
@@ -182,7 +199,8 @@ export function migrateSave(raw: unknown, target = 1) {
     for (const x of inv.items) {
       check(
         !instances.has(x.instanceId) &&
-          x.quantity <= item[x.templateId]?.stackCap,
+          x.quantity <= item[x.templateId]?.stackCap &&
+          Object.keys(x.rolledModifiers).length === 0,
         "物品錯誤",
       );
       instances.add(x.instanceId);
@@ -225,6 +243,7 @@ export function migrateSave(raw: unknown, target = 1) {
     check(
       store?.id === def.id &&
         store.locationId === def.locationId &&
+        store.priceBp === def.priceBp &&
         store.stock.length === def.stock.length &&
         store.stock.every(
           (x, i) =>

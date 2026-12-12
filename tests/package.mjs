@@ -72,7 +72,10 @@ try {
   await tap("close");
   assert.match(await p.locator("#hero").innerText(), /關山/);
   await tap("map");
-  await p.screenshot({ path: "docs/evidence/atlas.jpg", quality: 82 });
+  await p.screenshot({
+    path: (process.env.PROOF ?? "docs/p3/") + "atlas.jpg",
+    quality: 82,
+  });
   await tap("close");
   assert.deepEqual(errors, []);
   console.log("PASS cached play, allocation feedback, reopen, map, name");

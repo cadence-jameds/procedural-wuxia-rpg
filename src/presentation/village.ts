@@ -183,8 +183,8 @@ export function landscape() {
     houses = new Map<number, HTMLCanvasElement>();
   let sky: HTMLCanvasElement,
     key = "";
-  function backdrop(g: Paper, w: number, h: number, n: number) {
-    const version = [w, h, n].join();
+  function backdrop(g: Paper, w: number, h: number, n: number, place: string) {
+    const version = [w, h, n, place].join();
     if (version !== key) {
       key = version;
       sky = plate(w, h, (t) => {
@@ -254,6 +254,66 @@ export function landscape() {
         );
         t.fillRect(0, h * 0.27, w, h * 0.12);
         birds(w * 0.512, h * 0.121, h * 0.0007);
+        if (["loc.ferry", "loc.summit", "loc.valley"].includes(place)) {
+          t.fillStyle = wash(
+            h * 0.273,
+            h * 0.48,
+            "#91ada300",
+            "#789891ed",
+            "#63837544",
+          );
+          t.fillRect(0, h * 0.273, w, h * 0.207);
+          const { line, at, path, r } = brushes(t, n);
+          for (let j = 0; j < 190; j++) {
+            const x = r(0, w),
+              y = r(0.31, 0.439) * h;
+            line(x, y, x + r(3, 64), y, r(0.2, 1.5), "#fff7d892");
+          }
+          if (place === "loc.ferry")
+            at(w * 0.37, h * 0.332, h / 840, () => {
+              path("M-73 -16Q-29 1 70 -13L54 -3L-47 1Z", "#352d22");
+              line(3, -95, 3, -8, 3, "#382d24");
+              path(
+                "M5 -90Q67 -36 42 -21L6 -24ZM-1 -68L-34 -26L-2 -19Z",
+                "#f5ddac",
+              );
+              for (let j = 0; j < 5; j++)
+                line(7, -28 - j * 10, 43 - j * 5, -24 - j * 11, 1, "#b89666");
+              path("M2 -98L-47 -80L2 -84Z", "#9d2a1e");
+            });
+        }
+        if (place === "loc.cavern") {
+          const { at, path, r, line } = brushes(t, n + 39);
+          at(0, 0, 1, () => {
+            t.scale(w / 1000, h / 1000);
+            path(
+              "M0 476V0H1000V420L937 365L896 207L801 196L762 109L618 82L517 121L465 91L413 144L322 130L262 180L219 159L136 275Z",
+              "#172c2c",
+            );
+            for (let i = 0; i < 230; i++) {
+              const x = r(0, 1000),
+                y = r(15, 83) + Math.abs(x - 500) * 0.07;
+              line(x, 0, x - 24, y, r(2, 20), "#84957b22");
+            }
+          });
+        }
+        if (place === "loc.ridge" || place === "loc.summit") {
+          t.save();
+          t.scale(w / 1000, h / 1000);
+          ridge(
+            0,
+            420,
+            1000,
+            370,
+            place === "loc.ridge" ? "#924a32" : "#4c616b",
+            [
+              0.56, 0.42, 0.2, 0.18, 0.3, 0.36, 0.16, 0.32, 0.6, 0.85, 0.72,
+              0.83,
+            ],
+            0.83,
+          );
+          t.restore();
+        }
         const light = t.createRadialGradient(
           w * 0.5,
           h * 0.5,

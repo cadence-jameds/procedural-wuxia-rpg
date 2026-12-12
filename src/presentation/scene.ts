@@ -1,4 +1,4 @@
-import { paths, allPlaces } from "../content/north.ts";
+import { paths, allPlaces, residents } from "../content/north.ts";
 import { landscape } from "./village.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
 import { move, npc, loc } from "../content/data.ts";
@@ -86,7 +86,7 @@ export function scene(root: HTMLElement) {
   function paint(s: GameSave) {
     let n = seed(s.worldSeed, "brush");
     const rand = () => (n = next(n)) / 4294967296;
-    land.backdrop(g, W, H, n);
+    land.backdrop(g, W, H, n, s.player.locationId);
     // Ground in world coordinates, with dry brush tracks along the reserved roads.
     g.save();
     g.beginPath();
@@ -94,7 +94,17 @@ export function scene(root: HTMLElement) {
     g.clip();
     g.translate(W / 2 - (X * S) / 1000, H * 0.58 - (Z * S * 0.55) / 1000);
     g.scale(S, S * 0.55);
-    g.strokeStyle = "#b3af93";
+    const groundColor =
+      (
+        {
+          "loc.bamboo": "#adb392",
+          "loc.cavern": "#8b958b",
+          "loc.ridge": "#c5a680",
+          "loc.valley": "#b3c198",
+          "loc.summit": "#aec2b9",
+        } as Record<string, string>
+      )[s.player.locationId] ?? "#b3af93";
+    g.strokeStyle = groundColor;
     g.lineWidth = 4.8;
     g.lineJoin = "round";
     g.lineCap = "round";
@@ -108,17 +118,14 @@ export function scene(root: HTMLElement) {
     }
     g.stroke();
     for (const l of allPlaces)
-      ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#b3af93");
+      ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, groundColor);
     for (const l of allPlaces)
-      if (l.safe) {
+      if (l.safe && !["valley", "ferry"].includes(l.kind)) {
         const showPavers =
           abs(X - l.anchorX) < (W / S) * 500 + 7000 &&
           abs(Z - l.anchorZ) < (H / S) * 950 + 7000;
-        // Still consume the same draws for off-camera tiles.
-        if (!showPavers) {
-          for (let a = 0; a < 83 * 29; a++) rand();
-          continue;
-        }
+        if (!showPavers) continue;
+        n = seed(s.worldSeed, l.id, "pavers");
         g.save();
         g.translate(l.anchorX / 1000, l.anchorZ / 1000);
         for (let i = -5; i <= 5; i++)
@@ -151,6 +158,7 @@ export function scene(root: HTMLElement) {
           }
         g.restore();
       }
+    n = seed(s.worldSeed, "flecks");
     for (let i = 0; i < 550; i++) {
       const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
         z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
@@ -196,6 +204,11 @@ export function scene(root: HTMLElement) {
       });
     }
     for (const p of trees.sort((a, b) => a.zMm - b.zMm)) {
+      if (
+        p.id.startsWith("hedge") &&
+        ["loc.cavern", "loc.ferry", "loc.summit"].includes(s.player.locationId)
+      )
+        continue;
       if ((abs(p.zMm) < 2500 && p.xMm > 0) || (abs(p.xMm) < 2500 && p.zMm > 0))
         continue;
       const [x, y] = project(p.xMm, p.zMm, height(s.worldSeed, p.xMm, p.zMm));
@@ -444,7 +457,11 @@ export function scene(root: HTMLElement) {
             ? 0x7e3022
             : a.id === "npc.master"
               ? 0x475579
-              : 0x8b613d,
+              : residents.includes(a.id)
+                ? [0x576c75, 0x26615b, 0x996245, 0x533958][
+                    seed(s.worldSeed, a.id) % 4
+                  ]
+                : 0x8b613d,
         self ? settings.hat : enemy,
         !!a.equipped.weapon,
         phase,

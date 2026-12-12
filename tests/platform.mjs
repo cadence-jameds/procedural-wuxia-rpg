@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   env: { ...process.env, XDG_CACHE_HOME: "/tmp/qx-cache" },
 });
 const url = "http://localhost:4173/";
-const dir = "docs/evidence/";
+const dir = process.env.PROOF ?? "docs/p3/";
 const cases = [
   ["phone", 360, 800],
   ["landscape", 800, 360],

@@ -352,8 +352,7 @@ function newsList(latest = false) {
               loc[e.locationId].name +
               " · 第 " +
               e.slot +
-              " 槽 · " +
-              e.eventId,
+              " 期",
           ) +
             "<p>" +
             esc(news(e)) +
@@ -841,7 +840,8 @@ panel.oninput = (e) => {
 };
 function showMap() {
   const p = s.player;
-  const ax = (v: number) => (v < 0 ? 127 + v * 0.0017 : 127 + v * 0.00071);
+  const ax = (v: number) =>
+    v <= 54000 ? 127 + v * (92 / 54000) : 219 + (v - 54000) * (50 / 146000);
   const ay = (v: number) => (v < 0 ? 130 + v * 0.0011 : 130 + v * 0.000235);
   show(
     "map",

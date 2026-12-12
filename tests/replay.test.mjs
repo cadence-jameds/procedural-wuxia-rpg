@@ -1,3 +1,5 @@
+import { expand } from "../src/sim/chronicle.ts";
+import { clans } from "../src/content/north.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -50,13 +52,18 @@ test("T01 headless replay under synthetic frame schedules", () => {
   for (const hz of [20, 30, 60, 144]) assert.equal(replay(hz), expected);
   console.log("state+events", expected);
 });
-test("T06 T07 T11 all five skills, guard break and cancelled retreat; force friendly cooldowns only in fixture", () => {
+test("T06 T07 T11 all registered moves, guard break and cancelled retreat; force friendly cooldowns only in fixture", () => {
   for (const m of Object.values(move)) {
-    const s = fresh(),
+    const clan = clans.find((c) => "art." + c.id === m.artId);
+    const s = clan ? expand(fresh()) : fresh(),
       p = s.player,
       id = "npc.bandit";
+    if (clan) {
+      Object.assign(s.book, { teacher: clan.teacher, stage: 2, heir: true });
+      p.relationships[clan.teacher] = 20;
+    }
     Object.assign(p, { locationId: "loc.bamboo", xMm: 200000 });
-    if (m.artId === "art.sword") {
+    if (m.weaponTypes.includes("sword")) {
       give(s, "item.sword", 1);
       p.equipped.weapon = s.inventories[p.inventoryId].items[0].instanceId;
     }

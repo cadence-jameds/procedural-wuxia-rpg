@@ -9,7 +9,7 @@ import {
   residents,
 } from "../content/north.ts";
 import type { GameSave } from "../content/types.ts";
-import { seed, stats, bag, clamp, progress } from "../core/math.ts";
+import { seed, next, stats, bag, clamp, progress } from "../core/math.ts";
 import { anchor, distance2, go, walk, nearest } from "../world/world.ts";
 import { give } from "./inventory.ts";
 
@@ -68,8 +68,8 @@ export function expand(old: GameSave) {
       inventoryId: inv,
       templateId: id,
       locationId: place.id,
-      xMm: at.xMm + (i < 6 ? 1300 : -1600),
-      zMm: at.zMm + (i < 6 ? 0 : (i - 7) * 1900),
+      xMm: at.xMm + (i < 6 ? 1300 : [-2700, -1300, -2000][i - 6]),
+      zMm: at.zMm + (i < 6 ? 0 : (i - 7) * 3100),
     });
     s.inventories[inv] = { id: inv, silver: 0, items: [] };
     s.npcStates[id] = {
@@ -123,8 +123,9 @@ export function chambers(world: string) {
     rooms[b].exits.push(a);
   };
   for (let i = 1; i < 7; i++) link(i - 1, i);
-  link(0, 2 + (seed(world, "cave.left") % 2));
-  link(3 + (seed(world, "cave.right") % 2), 6);
+  link(0, 2 + (next(seed(world, "cave.left")) % 3));
+  link(2 + ((next(seed(world, "cave.right")) >>> 16) % 3), 6);
+  if (next(seed(world, "cave.stream")) & 64) link(1, 5);
   return rooms;
 }
 export function letter(s: GameSave, msg: string) {
@@ -171,7 +172,10 @@ export function living(s: GameSave, talking?: string) {
   if (turn % 4 === 0) {
     const dest = north.filter((l) => l.safe && l.id !== a.locationId)[n % 2];
     if (!dest) return;
-    go(s, a, anchor(dest.id));
+    const target = anchor(dest.id);
+    target.xMm -= (1 + wanderers.indexOf(id)) * 1000;
+    target.zMm += (wanderers.indexOf(id) - 1) * 2800;
+    go(s, a, target);
     state.activity = "travel";
     state.goalId = dest.id;
     letter(s, a.name + "辭別" + place + "，前往" + dest.name + "。");

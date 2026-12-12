@@ -1,3 +1,4 @@
+import {expand} from "../src/sim/chronicle.ts";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -89,7 +90,7 @@ async function measure(s, name) {
     s.eventJournal.length,
   );
 }
-let s = fresh();
+let s = expand(fresh());
 await measure(s, "initial");
 startActivity(s, "art.palm");
 for (let i = 0; i < 20 * 36000; i++) step(s);
