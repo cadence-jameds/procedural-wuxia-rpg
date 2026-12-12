@@ -1,7 +1,8 @@
-import { paths, allPlaces, residents } from "../content/north.ts";
+import { riverbank } from "./bank.ts";
+import { paths, residents } from "../content/north.ts";
 import { landscape } from "./village.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, npc, loc } from "../content/data.ts";
+import { move, npc, loc, R } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed, next } from "../core/math.ts";
 import {
@@ -15,7 +16,8 @@ import {
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
 export function scene(root: HTMLElement) {
-  const land = landscape();
+  const land = landscape(),
+    bank = riverbank();
   const [ground, body, overlay] = root.querySelectorAll("canvas");
   const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
@@ -43,26 +45,57 @@ export function scene(root: HTMLElement) {
     audio ??= new AudioContext();
     if (audio.state === "suspended") void audio.resume();
   }
+  function note(
+    freq: number,
+    stop: number,
+    length: number,
+    level: number,
+    delay = 0,
+  ) {
+    if (!audio || settings.quiet) return;
+    const a = audio.createOscillator(),
+      gain = audio.createGain(),
+      t = audio.currentTime + delay;
+    a.type = "triangle";
+    a.frequency.setValueAtTime(freq, t);
+    a.frequency.exponentialRampToValueAtTime(stop, t + length * 0.76);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    a.connect(gain).connect(audio.destination);
+    a.start(t);
+    a.stop(t + length + 0.01);
+  }
+  function chime(id: string) {
+    if (settings.quiet) return;
+    sound();
+    note(392, 390, 0.24, 0.043);
+    if (["create", "continue", "realm"].includes(id)) {
+      note(587, 589, 0.84, 0.056, 0.11);
+      note(784, 780, 1.16, 0.032, 0.2);
+    }
+  }
   function receive(events: FightEvent[], time = performance.now()) {
     for (const event of events) {
       cues.push({ time, event });
-      if (
-        !settings.quiet &&
-        audio &&
-        event.type === "HitResolved" &&
-        event.appliedDamage
-      ) {
-        const a = audio.createOscillator(),
-          gain = audio.createGain(),
-          t = audio.currentTime;
-        a.frequency.value = event.result === "block" ? 850 : 260;
-        a.frequency.exponentialRampToValueAtTime(70, t + 0.11);
-        gain.gain.value = 0.085;
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-        a.connect(gain).connect(audio.destination);
-        a.start();
-        a.stop(t + 0.17);
+      if (event.type === "CombatEnded") {
+        note(330, 328, 0.52, 0.045);
+        note(
+          event.winnerId === "actor.player" ? 494 : 247,
+          event.winnerId === "actor.player" ? 492 : 245,
+          0.73,
+          0.048,
+          0.12,
+        );
       }
+      if (event.type !== "HitResolved" || event.result === "cancel") continue;
+      if (event.result === "parry" || event.result === "block") {
+        note(1266, 1184, 0.34, 0.043);
+        note(2240, 2192, 0.44, 0.018, 0.015);
+      } else if (event.appliedDamage) {
+        note(238, 44, 0.22, 0.094);
+        note(741, 85, 0.102, 0.034);
+      } else note(352, 870, 0.085, 0.018);
     }
   }
   function ellipse(
@@ -86,7 +119,14 @@ export function scene(root: HTMLElement) {
   function paint(s: GameSave) {
     let n = seed(s.worldSeed, "brush");
     const rand = () => (n = next(n)) / 4294967296;
-    land.backdrop(g, W, H, n, s.player.locationId);
+    land.backdrop(
+      g,
+      W,
+      H,
+      n,
+      s.player.locationId,
+      s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
+    );
     // Ground in world coordinates, with dry brush tracks along the reserved roads.
     g.save();
     g.beginPath();
@@ -104,7 +144,16 @@ export function scene(root: HTMLElement) {
           "loc.summit": "#aec2b9",
         } as Record<string, string>
       )[s.player.locationId] ?? "#b3af93";
-    g.strokeStyle = groundColor;
+    const horizon = Z / 1000 - (H * 0.27) / (S * 0.55);
+    const track = g.createLinearGradient(
+      0,
+      horizon,
+      0,
+      horizon + (H * 0.14) / (S * 0.55),
+    );
+    track.addColorStop(0, groundColor + "00");
+    track.addColorStop(1, groundColor);
+    g.strokeStyle = track;
     g.lineWidth = 4.8;
     g.lineJoin = "round";
     g.lineCap = "round";
@@ -117,53 +166,13 @@ export function scene(root: HTMLElement) {
       g.lineTo(tx, tz);
     }
     g.stroke();
-    for (const l of allPlaces)
-      ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, groundColor);
-    for (const l of allPlaces)
-      if (l.safe && !["valley", "ferry"].includes(l.kind)) {
-        const showPavers =
-          abs(X - l.anchorX) < (W / S) * 500 + 7000 &&
-          abs(Z - l.anchorZ) < (H / S) * 950 + 7000;
-        if (!showPavers) continue;
-        n = seed(s.worldSeed, l.id, "pavers");
-        g.save();
-        g.translate(l.anchorX / 1000, l.anchorZ / 1000);
-        for (let i = -5; i <= 5; i++)
-          for (let j = -4; j <= 4; j++) {
-            if (i * i + j * j > 27) continue;
-            g.fillStyle = ["#c5bfa4", "#ccc7af", "#d7d1b7", "#c8c4ad"][
-              floor(rand() * 4)
-            ];
-            g.beginPath();
-            g.roundRect(
-              j * 1.28 + (i % 2) * 0.54 - 0.6,
-              i * 0.79 - 0.38,
-              1.24,
-              0.74,
-              0.013,
-            );
-            g.fill();
-            for (let t = 0; t < 7; t++) {
-              const u = j * 1.28 + (i % 2) * 0.54 - 0.5 + rand(),
-                v = i * 0.79 - 0.3 + rand() * 0.56;
-              ellipse(
-                g,
-                u,
-                v,
-                0.026 + rand() * 0.103,
-                rand() * 0.034,
-                t % 2 ? "#62564128" : "#fff4cc4c",
-              );
-            }
-          }
-        g.restore();
-      }
+    bank(g, s.player.locationId, s.worldSeed, groundColor);
     n = seed(s.worldSeed, "flecks");
     for (let i = 0; i < 550; i++) {
       const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
         z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
-      const rx = 0.15 + rand() * 0.62,
-        ry = 0.03 + rand() * 0.08;
+      const rx = 0.08 + rand() * 0.38,
+        ry = 0.01 + rand() * 0.04;
       if (
         abs(x - X / 1000) > (W / S) * 0.5 + 1 ||
         abs(z - Z / 1000) > H / S + 1
@@ -289,6 +298,7 @@ export function scene(root: HTMLElement) {
       S,
       s.worldSeed,
       p.locationId,
+      s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
       s.worldDeltas.length,
     ].join(":");
     if (key !== cache) {
@@ -324,7 +334,8 @@ export function scene(root: HTMLElement) {
       p,
       ...Object.values(s.actors).filter(
         (a) =>
-          present(s, a.id) ||
+          (present(s, a.id) &&
+            (!s.activeCombat || s.activeCombat.actorIds.includes(a.id))) ||
           cues.some(
             (c) =>
               c.event.type === "CombatEnded" &&
@@ -504,7 +515,29 @@ export function scene(root: HTMLElement) {
         const d = abs(tx - x),
           h = ty - y - (e.result === "dodge" ? S : 0);
         o.beginPath();
-        if (e.moveId === "move.wind") {
+        if (e.moveId.endsWith(".return")) {
+          const hue = e.moveId.includes("tide")
+            ? "#aadfdb"
+            : e.moveId.includes("plum")
+              ? "#ffdbd8"
+              : "#f7e8a2";
+          for (let j = 0; j < 4; j++) {
+            o.strokeStyle = j % 2 ? hue : "#143331a0";
+            o.lineWidth = S * (0.115 - j * 0.025);
+            o.beginPath();
+            o.moveTo(-S * 0.52, S * (1 - j * 0.15));
+            o.bezierCurveTo(
+              S * 0.47,
+              S * 0.38,
+              d + S,
+              -S * (1.6 - j * 0.36),
+              d + S * 1.17,
+              S * (j * 0.2 - 0.18),
+            );
+            o.stroke();
+          }
+          o.beginPath();
+        } else if (e.moveId === "move.wind" || e.moveId === "move.reed") {
           o.moveTo(0, S);
           o.bezierCurveTo(d * 0.6, S, d, -S, d + S, -S);
         } else if (e.moveId === "move.willow") {
@@ -518,6 +551,19 @@ export function scene(root: HTMLElement) {
         } else o.arc(0, 0, max(S, d) * (0.6 + u * 2), -0.7, 0.7);
         o.stroke();
         if (e.appliedDamage) {
+          for (let j = 0; j < 19; j++) {
+            const angle = j * 2.31,
+              ratio = 0.32 + 0.22 * Math.sin(j * 11.1) + u * 2;
+            ellipse(
+              o,
+              d + S * ratio * cos(angle),
+              h + S * ratio * sin(angle),
+              S * ((j % 3) + 0.9) * 0.027,
+              S * 0.02,
+              j % 4 === 0 ? "#a32113" : "#192f31d8",
+              angle,
+            );
+          }
           o.shadowBlur = 0;
           for (let j = 0; j < 22; j++) {
             const angle = j * 2.4,
@@ -577,6 +623,7 @@ export function scene(root: HTMLElement) {
     render,
     pick,
     receive,
+    chime,
     settings,
     sound,
     zoom: (v: number) => (zoom = v),

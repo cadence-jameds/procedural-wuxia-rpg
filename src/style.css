@@ -1141,3 +1141,82 @@ nav svg {
 #toast {
   z-index: 3;
 }
+#panel progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  margin: 7px 0;
+  border: 0;
+}
+#panel progress::-webkit-progress-bar {
+  background: #cabe9c;
+}
+#panel progress::-webkit-progress-value {
+  background: #9f3822;
+}
+.atlas g[data-dest] {
+  cursor: pointer;
+  fill: var(--ink);
+}
+.atlas g[data-dest]:hover {
+  fill: var(--red);
+  text-decoration: underline;
+}
+#game.duel #log {
+  border-top-color: #e9b882;
+}
+#game.duel #log div {
+  color: #fff2ce;
+}
+#game.duel #enemy {
+  border-left-color: #e09864;
+}
+#shade[data-page="log"] #panel > p {
+  padding: 3px 0 9px;
+  border-bottom: 1px dotted #90795070;
+}
+#scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background-color 4s;
+}
+body[data-hour="day"] #scene:after {
+  background: #ffc3680c;
+}
+body[data-hour="dusk"] #scene:after {
+  background: #97432639;
+}
+body[data-hour="night"] #scene:after {
+  background: #071a4182;
+}
+#panel .block button {
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  #log div {
+    line-height: 1.42;
+    max-height: 4.26em;
+  }
+  #log {
+    min-height: 57px;
+  }
+  #actions {
+    max-height: 30%;
+    scrollbar-width: thin;
+  }
+}
+@media (max-height: 540px) {
+  #log div {
+    max-height: 3em;
+  }
+  #log {
+    min-height: 46px;
+  }
+  #actions {
+    right: 7px;
+    max-height: 44%;
+  }
+}

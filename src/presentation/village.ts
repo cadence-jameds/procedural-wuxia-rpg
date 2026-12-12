@@ -183,15 +183,33 @@ export function landscape() {
     houses = new Map<number, HTMLCanvasElement>();
   let sky: HTMLCanvasElement,
     key = "";
-  function backdrop(g: Paper, w: number, h: number, n: number, place: string) {
-    const version = [w, h, n, place].join();
+  function backdrop(
+    g: Paper,
+    w: number,
+    h: number,
+    n: number,
+    place: string,
+    night: boolean,
+  ) {
+    const version = [w, h, n, place, night].join();
     if (version !== key) {
       key = version;
       sky = plate(w, h, (t) => {
         const { dot, ridge, birds, wash, pagoda } = brushes(t, n);
-        t.fillStyle = wash(0, h, "#ebdcc0", "#f6eed7", "#c9ccab", "#a3ae8d");
+        t.fillStyle = night
+          ? wash(0, h, "#344b59", "#b5ccc5", "#a4b7aa", "#79948b")
+          : wash(0, h, "#ebdcc0", "#f6eed7", "#c9ccab", "#a3ae8d");
         t.fillRect(0, 0, w, h);
-        dot(w * 0.574, h * 0.148, h * 0.052, h * 0.052, "#c5492d");
+        if (night) {
+          const x = w * 0.574,
+            y = h * 0.157;
+          const glow = t.createRadialGradient(x, y, 0, x, y, h * 0.145);
+          glow.addColorStop(0, "#fffde0dc");
+          glow.addColorStop(1, "#e9fdff00");
+          t.fillStyle = glow;
+          t.fillRect(0, 0, w, h * 0.32);
+          dot(x, y, h * 0.043, h * 0.043, "#fffde2");
+        } else dot(w * 0.574, h * 0.148, h * 0.052, h * 0.052, "#c5492d");
         t.save();
         t.scale(w / 1390, h / 900);
         ridge(
@@ -253,7 +271,7 @@ export function landscape() {
           "#c9ccab00",
         );
         t.fillRect(0, h * 0.27, w, h * 0.12);
-        birds(w * 0.512, h * 0.121, h * 0.0007);
+        if (!night) birds(w * 0.512, h * 0.121, h * 0.0007);
         if (["loc.ferry", "loc.summit", "loc.valley"].includes(place)) {
           t.fillStyle = wash(
             h * 0.273,

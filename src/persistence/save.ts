@@ -116,8 +116,16 @@ export function migrateSave(raw: unknown, target = 1) {
       Number.isSafeInteger(n) && n >= a && n <= b;
     const school = clans.find((c) => c.teacher === book.teacher);
     check(
-      Object.keys(book).sort().join() ===
-        "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
+      (!Object.hasOwn(book, "exam") ||
+        (book.heir &&
+          b?.mode === "spar" &&
+          b.actorIds[1] === book.teacher &&
+          book.exam === b.battleId)) &&
+        Object.keys(book)
+          .filter((k) => k !== "exam")
+          .sort()
+          .join() ===
+          "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
         (book.teacher === "" ||
           (school && whole(p.relationships[school.teacher], 0, 100))) &&
         typeof book.heir === "boolean" &&

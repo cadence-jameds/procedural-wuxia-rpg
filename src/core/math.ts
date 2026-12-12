@@ -1,3 +1,4 @@
+import { assessment } from "../content/north.ts";
 import { R, item, check, fresh } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 export const clamp = (v: number, min: number, max: number) =>
@@ -46,6 +47,18 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+  if (
+    s.book?.exam &&
+    s.book.exam === s.activeCombat?.battleId &&
+    a.id === s.book.teacher
+  ) {
+    const rank = s.player.realm;
+    const reed = a.id === "npc.reed";
+    mods.push({
+      atk: assessment.attack[rank] + (reed ? assessment.reedAttack : 0),
+      def: assessment.defense[rank] + (reed ? assessment.reedDefense : 0),
+    });
+  }
   for (const id of Object.values(a.equipped))
     if (id) {
       const gear = bag(s, a).items.find((x) => x.instanceId === id)!;

@@ -15,6 +15,7 @@ import {
   gates,
   foes,
 } from "./content/north.ts";
+import { advice } from "./presentation/guide.ts";
 import { frontispiece } from "./presentation/cover.ts";
 import {
   C,
@@ -248,7 +249,9 @@ function hud() {
     $("#where"),
     loc[p.locationId].name +
       " · " +
-      ["晨", "晝", "暮", "夜"][Math.floor((s.activeTick % 24000) / 6000)],
+      ["晨", "晝", "暮", "夜"][
+        Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
+      ],
   );
   $("#enemy").hidden = !b;
   if (game.classList.contains("duel") !== !!b)
@@ -291,20 +294,31 @@ function hud() {
             btn("arts", "修練"),
   );
   const log = $("#log div");
-  const lines = s.journal
-    .slice(-2)
-    .map((j) => j.params.text)
-    .join("\n");
+  const caption = $("#log button"),
+    captionText = b ? "戰報" : "行記";
+  if (caption.textContent !== captionText) caption.textContent = captionText;
+  const period = ["dawn", "day", "dusk", "night"][
+    Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
+  ];
+  if (document.body.dataset.hour !== period)
+    document.body.dataset.hour = period;
+  const recent = s.journal.at(-1);
+  const lines =
+    recent?.category === "combat" &&
+    recent.activeTick != null &&
+    s.activeTick - recent.activeTick < 90
+      ? recent.params.text
+      : "";
   const line = b
-    ? lines || "接敵中…"
+    ? lines || "已交手。雙方正試探彼此步法。"
     : a
       ? "靜心運功中，離開後仍會有限結算。"
       : m
         ? "沿路而行 · 點選地面可改道"
-        : lines || "點人物交談，或開啟地圖前往雲松武館。";
+        : lines || advice(s);
   if (log.textContent !== line) {
     log.textContent = line;
-    log.scrollTop = log.scrollHeight;
+    log.scrollTop = 0;
   }
 }
 function bulletin(id: string) {
@@ -424,6 +438,7 @@ function summary() {
     true,
   );
 }
+const adviceSafe = () => esc(advice(s));
 function character() {
   const p = s.player,
     d = stats(s),
@@ -455,6 +470,15 @@ function character() {
             " m/s",
         ),
     ) +
+      block(
+        "<b>" +
+          realms[p.realm] +
+          "</b>　" +
+          (s.book?.teacher
+            ? "師承 " + s.actors[s.book.teacher].name
+            : "尚未拜師") +
+          hint(adviceSafe()),
+      ) +
       "<h3>隨身物品　" +
       b.items.length +
       "/30</h3>" +
@@ -537,6 +561,11 @@ function arts() {
               v.level +
               " 級</b> " +
               (Object.values(p.loadout).includes(id) ? " · 已配置" : "") +
+              '<progress aria-label="熟練度" value="' +
+              (v.level === 100 ? 1 : v.xp) +
+              '" max="' +
+              (v.level === 100 ? 1 : need(v.level)) +
+              '"></progress>' +
               hint(
                 "熟練度 " +
                   v.xp +
@@ -647,7 +676,13 @@ function person(id: string) {
                       "」。" +
                       (b.teacher === id
                         ? b.heir
-                          ? "你已得真傳。"
+                          ? hint(
+                              "考校隨境界加深。每日首勝若為考校，外功與內功各得當級 86%、62% 熟練度。",
+                            ) +
+                            (b.sparDay ===
+                            Math.floor(s.activeTick / R.world.dayTicks)
+                              ? hint("今日已領切磋所得。")
+                              : btn("exam", "師門考校", "primary"))
                           : hint("完成兩封急信後回來。") +
                             btn("north:inherit", "求授真傳")
                         : !b.teacher
@@ -852,7 +887,13 @@ function showMap() {
           const x = ax(l.anchorX),
             y = ay(l.anchorZ);
           return (
-            '<circle cx="' +
+            '<g data-dest="' +
+            l.id +
+            '"><rect x="' +
+            (x - 36) +
+            '" y="' +
+            (y - 12) +
+            '" width="72" height="42" fill="transparent"/><circle cx="' +
             x +
             '" cy="' +
             y +
@@ -862,16 +903,16 @@ function showMap() {
             (y + 21) +
             '">' +
             l.name +
-            "</text>"
+            "</text></g>"
           );
         })
         .join("") +
-      '<circle r="7" cx="' +
+      '<circle pointer-events="none" r="7" cx="' +
       ax(p.xMm) +
       '" cy="' +
       ay(p.zMm) +
       '" fill="#b24632"/></svg>' +
-      hint("朱印標出你的位置。選一處沿路步行，途中隨時能停。") +
+      hint("朱印是你的位置。點地名沿路前往，途中隨時能停。") +
       allPlaces
         .map((l) =>
           block(
@@ -927,7 +968,7 @@ function explore() {
   show(
     "explore",
     loc[place].name + " · 探查",
-    block(esc(b.letters[0] ?? "")) +
+    block(esc(b.letters[0] ?? bulletin(place))) +
       btn("north:seek", "尋找線索", "primary") +
       (place === "loc.cavern" && !s.actors["npc.cavern"].alive
         ? block(
@@ -976,7 +1017,8 @@ function tasks() {
   show(
     "tasks",
     "委託",
-    dispatch() +
+    block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
+      dispatch() +
       C.quests
         .map((q) => {
           const v = s.quests[q.id];
@@ -1180,6 +1222,9 @@ async function act(action: string) {
         type: "Interact",
         targetId: pendingDrop()!.id,
       });
+    case "exam":
+      hide();
+      return send({ type: "Interact", targetId: "north.exam" });
     case "battle":
       hide();
       return send({
@@ -1216,7 +1261,15 @@ async function act(action: string) {
       show(
         "log",
         "行旅戰報",
-        hint("最近 200 筆 · 新至舊") +
+        block(
+          "<b>下一步</b><p>" +
+            adviceSafe() +
+            "</p>" +
+            hint(
+              "點地面或方向鍵行走。地圖可自動引路。交手後會自動出招，也可按撤退。",
+            ),
+        ) +
+          hint("最近 200 筆 · 新至舊") +
           s.journal
             .slice()
             .reverse()
@@ -1274,12 +1327,21 @@ async function act(action: string) {
   }
 }
 document.onclick = (e) => {
+  const dest = (e.target as Element)
+    .closest("[data-dest]")
+    ?.getAttribute("data-dest");
+  if (dest && page === "map" && !busy && !failed) {
+    view.chime("travel");
+    void act("travel:" + dest).catch((err) => notify(err.message));
+    return;
+  }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
   if (busy && id !== "retreat") {
     notify("存檔中，請稍候");
     return;
   }
+  view.chime(id);
   void act(id).catch((err) => notify(err.message));
 };
 $("#scene").onclick = (e) => {
@@ -1457,9 +1519,22 @@ async function frame(now: number) {
               ].includes(x.type),
           )
         )
-          notify("已完成 · 進度已保存");
+          notify(
+            inputs.some((x) => x.type === "LearnArt")
+              ? "習得新武學，已記入武學譜。"
+              : "已保存",
+          );
         if (inputs.length) current();
-        if (events.length) view.receive(events);
+        if (events.length) {
+          view.receive(events);
+          if (
+            events.some(
+              (v) => v.type === "CombatEnded" && v.outcome === "sparWin",
+            ) &&
+            s.book?.letters[0]?.startsWith("師門考校")
+          )
+            notify(s.book.letters[0]);
+        }
       }
     }
     if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();

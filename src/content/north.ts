@@ -2,6 +2,7 @@ import { C, loc, npc, item, art, move } from "./data.ts";
 import type { WorldLocation, Shop } from "./types.ts";
 export interface Chronicle {
   teacher: string;
+  exam?: string;
   heir: boolean;
   stage: number;
   job: "idle" | "accepted" | "ready";
@@ -201,3 +202,13 @@ item["item.sash"] = {
   statModifiers: { speedMmPerSec: 550, evasion: 6 },
 };
 bazaar.stock.push({ templateId: "item.sash", qty: 0, cap: 12 });
+
+// Master assessment v1. Changes only an explicitly started assessment.
+export const assessment = {
+  attack: [0, 4, 13, 25, 39, 56],
+  defense: [0, 9, 24, 49, 76, 109],
+  reedAttack: 9,
+  reedDefense: 16,
+  externalPercent: 86,
+  innerPercent: 62,
+} as const;

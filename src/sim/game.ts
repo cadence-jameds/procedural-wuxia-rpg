@@ -109,6 +109,22 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      if (id === "north.exam" && s.book) {
+        const teacher = s.book.teacher;
+        check(s.book.heir && teacher, "請先取得師門真傳");
+        near(teacher);
+        check(
+          s.book.sparDay !== Math.floor(s.activeTick / R.world.dayTicks),
+          "今日切磋已有所得，明日再來",
+        );
+        check(
+          s.actors[teacher].hp === stats(s, s.actors[teacher]).hp,
+          "師父尚在調息，請稍後再來",
+        );
+        startBattle(s, teacher, "spar", false);
+        s.book.exam = s.activeCombat!.battleId;
+        return;
+      }
       if (s.book && id.startsWith("north.")) return inspect(s, id.slice(6));
       if (id === "chest.qingxi") {
         check(

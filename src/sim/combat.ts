@@ -1,4 +1,4 @@
-import { foes, clans } from "../content/north.ts";
+import { foes, clans, assessment } from "../content/north.ts";
 import { letter } from "./chronicle.ts";
 import type {
   GameSave,
@@ -12,6 +12,7 @@ import {
   bag,
   stats,
   normal,
+  need,
   progress,
   level,
   next,
@@ -290,17 +291,37 @@ export function fight(s: GameSave): FightEvent[] {
       s.book.sparDay !== Math.floor(t / R.world.dayTicks)
     ) {
       s.book.sparDay = Math.floor(t / R.world.dayTicks);
-      const skill = p.arts[p.loadout.external!];
-      [skill.level, skill.xp] = progress(
-        skill.level,
-        skill.xp,
-        Math.min(12, b.practiceGainByActor[p.id]),
-      );
+      const exam = s.book.exam === b.battleId;
+      const gains: string[] = [];
+      for (const id of [p.loadout.external!, ...(exam ? ["art.breath"] : [])]) {
+        const skill = p.arts[id];
+        if (!skill || skill.level === 100) continue;
+        const pct =
+          id === p.loadout.external
+            ? assessment.externalPercent
+            : assessment.innerPercent;
+        const gain = exam
+          ? Math.floor((need(skill.level) * pct) / 100)
+          : Math.min(12, b.practiceGainByActor[p.id]);
+        const [level, xp, earned] = progress(
+          skill.level,
+          skill.xp,
+          gain,
+          art[id].levelGate,
+        );
+        skill.level = level;
+        skill.xp = xp;
+        gains.push(art[id].name + " +" + earned);
+      }
       letter(
         s,
-        "今日初勝切磋，" + art[p.loadout.external!].name + "熟練度有所長進。",
+        (exam ? "師門考校通過" : "今日初勝切磋") +
+          "，" +
+          (gains.join("，") || "武學已圓滿") +
+          "。",
       );
     }
+    if (s.book?.exam) delete s.book.exam;
     if (outcome === "victory") {
       e.alive = false;
       const rewardId = "reward." + b.battleId;
