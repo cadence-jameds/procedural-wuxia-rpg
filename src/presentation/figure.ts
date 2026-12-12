@@ -1,0 +1,206 @@
+// Low-poly articulated figures, projected with an orthographic camera.
+type V = [number, number, number];
+const tau = 2 * Math.PI;
+export function troupe(canvas: HTMLCanvasElement) {
+  const start = performance.now();
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
+  const fallback = gl ? null : canvas.getContext("2d");
+  const data: number[] = [];
+  if (gl) {
+    function shader(type: number, src: string) {
+      const sh = gl!.createShader(type)!;
+      gl!.shaderSource(sh, "#version 300 es\n" + src);
+      gl!.compileShader(sh);
+      return sh;
+    }
+    const program = gl.createProgram()!;
+    gl.attachShader(
+      program,
+      shader(
+        gl.VERTEX_SHADER,
+        "layout(location=0) in vec3 pos;layout(location=1) in vec3 color;out vec3 c;void main(){gl_Position=vec4(pos,1.); c=color;}",
+      ),
+    );
+    gl.attachShader(
+      program,
+      shader(
+        gl.FRAGMENT_SHADER,
+        "precision mediump float;in vec3 c;out vec4 o;void main(){o=vec4(c,1.);}",
+      ),
+    );
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw Error("無法建立人物畫面");
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    for (let i = 0; i < 2; i++) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12);
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+  }
+  canvas.dataset.shaderMs = (performance.now() - start).toFixed(2);
+  canvas.dataset.backend = gl ? "webgl2" : "canvas";
+  function draw(
+    x: number,
+    y: number,
+    scale: number,
+    dir: number,
+    robe: number,
+    hat: boolean,
+    sword: boolean,
+    phase: number,
+    action: string,
+    pulse: number,
+  ) {
+    const lean =
+      action === "hit"
+        ? -0.24
+        : action === "dodge"
+          ? -0.38
+          : action === "attack"
+            ? 0.29
+            : 0;
+    const sit = action === "sit" ? 0.3 : 0,
+      fall = action === "fall" ? pulse * 1.35 : 0;
+    function vertex([a, h, z]: V, c: number, b: number) {
+      const u = a * Math.cos(fall) + h * Math.sin(fall),
+        v = h * Math.cos(fall) - a * Math.sin(fall);
+      data.push(
+        ((x + u * scale * dir) * 2) / canvas.width - 1,
+        1 - ((y + (z * 0.55 - v * 0.84) * scale) * 2) / canvas.height,
+        -(y + (z + v * 0.55) * scale * 0.55) / canvas.height / 2,
+        ((c >> 16) * b) / 255,
+        (((c >> 8) & 255) * b) / 255,
+        ((c & 255) * b) / 255,
+      );
+    }
+    function tube(a: V, b: V, r: number, s: number, c: number, n = 8) {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        d = Math.hypot(dx, dy) || 1;
+      function ring(p: V, t: number, i: number): V {
+        const w = t * Math.cos((tau * i) / n);
+        return [
+          p[0] + (w * dy) / d,
+          p[1] - (w * dx) / d,
+          p[2] + t * Math.sin((tau * i) / n),
+        ];
+      }
+      for (let i = 0; i < n; i++) {
+        const l = ring(a, r, i),
+          m = ring(a, r, i + 1),
+          u = ring(b, s, i),
+          v = ring(b, s, i + 1),
+          light = 0.83 + 0.21 * Math.cos((tau * (i + 2)) / n);
+        for (const p of [l, m, u, u, m, v]) vertex(p, c, light);
+        for (const p of [u, v, b]) vertex(p, c, 1.1);
+      }
+    }
+    const ink = 0x1d2e32,
+      gold = 0xe8bf79,
+      skin = 0xffdbac;
+    const hip: V = [0, 0.77 - sit, 0],
+      neck: V = [lean, 1.4 - sit + Math.abs(phase) * 0.055, 0];
+    for (const k of [-1, 1]) {
+      const foot: V = [
+        k * (0.16 + phase * 0.29 + sit),
+        0.08 + Math.max(0, phase * k * 0.18),
+        k * 0.13,
+      ];
+      tube(foot, [k * 0.08, hip[1], k * 0.1], 0.075, 0.112, ink);
+      tube(foot, [foot[0] + 0.15, foot[1], foot[2]], 0.08, 0.055, ink);
+    }
+    tube([0, 0.34 - sit * 0.6, 0], hip, 0.34, 0.185, robe);
+    tube(hip, neck, 0.18, 0.26, robe);
+    tube(
+      [lean * 0.3, 0.85 - sit, 0],
+      [lean * 0.4, 0.94 - sit, 0],
+      0.23,
+      0.225,
+      gold,
+    );
+    for (const k of [-1, 1]) {
+      const guard = action === "parry" || action === "block",
+        cast = action === "cast",
+        strike = action === "attack";
+      const elbow: V = [
+        lean + (cast ? -0.26 : guard ? 0.28 : 0.08) + phase * k * 0.2,
+        neck[1] - 0.29,
+        0.22 * k,
+      ];
+      const hand: V = [
+        lean +
+          (strike ? 0.87 : cast ? -0.09 : guard ? 0.39 : 0.23) +
+          phase * k * 0.28,
+        neck[1] + (strike ? -0.03 : cast ? 0.15 : guard ? 0.04 : -0.49) + sit,
+        0.23 * k,
+      ];
+      tube([lean, neck[1] - 0.06, 0.18 * k], elbow, 0.125, 0.128, robe);
+      tube(elbow, hand, 0.16, 0.1, robe);
+      tube(hand, [hand[0] + 0.09, hand[1], hand[2]], 0.076, 0.06, skin);
+      if (sword && k === 1)
+        tube(
+          hand,
+          [
+            hand[0] + (strike ? 1.25 : guard ? 0.15 : -0.97),
+            hand[1] + (strike ? 0.12 : guard ? 1.1 : -0.55),
+            0.25,
+          ],
+          0.048,
+          0.006,
+          0xeaffff,
+          4,
+        );
+    }
+    const h = neck[1];
+    tube([lean, h, 0], [lean, h + 0.34, 0], 0.14, 0.206, skin);
+    tube(
+      [lean - 0.07, h + 0.11, -0.04],
+      [lean - 0.05, h + 0.43, 0],
+      0.18,
+      0.21,
+      ink,
+    );
+    tube(
+      [lean - 0.13, h + 0.39, 0],
+      [lean - 0.16, h + 0.55, 0],
+      0.095,
+      0.1,
+      ink,
+    );
+    if (hat) {
+      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.45, 0.04, 0xd8a558, 12);
+      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.45, 0.45, ink, 12);
+    }
+  }
+  function flush() {
+    if (gl) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+    } else if (fallback) {
+      fallback.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < data.length; i += 18) {
+        fallback.beginPath();
+        for (let k = i; k < i + 18; k += 6)
+          fallback.lineTo(
+            ((1 + data[k]) * canvas.width) / 2,
+            ((1 - data[k + 1]) * canvas.height) / 2,
+          );
+        fallback.fillStyle =
+          "rgb(" +
+          data
+            .slice(i + 3, i + 6)
+            .map((v) => v * 255)
+            .join(",") +
+          ")";
+        fallback.fill();
+      }
+    }
+    data.length = 0;
+  }
+  return { draw, flush };
+}
