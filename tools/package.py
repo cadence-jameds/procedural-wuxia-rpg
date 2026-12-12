@@ -1,0 +1,36 @@
+"""Bundle an already-verified dist with a local-only launcher."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from sys import argv
+from hashlib import sha256
+
+root = Path(__file__).resolve().parents[1]
+players = sorted(x for x in (root / "dist").rglob("*") if x.is_file())
+assert len(players) == 4
+target = Path(argv[1])
+info = """青溪行記
+
+解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器。
+其他系統請在解壓資料夾開啟終端機，執行 node play.mjs。
+需先安裝 Node.js 24。無須 npm install 或外部服務。
+保留終端機，在 Chromium 或 Chrome 開啟 http://127.0.0.1:4178/ 。
+請勿直接開啟 index.html。第一次需從本機伺服器載入。
+之後若瀏覽器保留完整快取，即可在原網址離線重開。
+
+選「初入江湖」建立角色。點地行走，或用方向鍵。找青溪村民接委託，
+在商店購買木劍，從地圖前往雲松武館，先拜師學流雲劍法再裝備。
+切磋與戰鬥都會自動出招。閉關或打坐時先停止修練才能移動。
+離線時不會自動作戰。存檔只存在目前瀏覽器與網址，請用設定匯出備份。
+"""
+with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=9) as z:
+    for src in players:
+        z.write(src,src.relative_to(root))
+    z.write(root / "tools/play.mjs", "play.mjs")
+    z.writestr("遊玩說明.txt", info.encode("utf-8-sig"))
+    z.writestr("青溪行記.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode play.mjs\r\npause\r\n')
+with ZipFile(target) as z:
+    assert z.testzip() is None
+    for src in players:
+        assert z.read(src.relative_to(root).as_posix()) == src.read_bytes()
+print(target.name, target.stat().st_size, sha256(target.read_bytes()).hexdigest())
+

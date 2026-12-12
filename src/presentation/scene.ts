@@ -1,5 +1,4 @@
 import { landscape } from "./village.ts";
-import { paper } from "./ink.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
 import { move, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
@@ -107,6 +106,14 @@ export function scene(root: HTMLElement) {
       ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#b3af93");
     for (const l of Object.values(loc))
       if (l.safe) {
+        const showPavers =
+          abs(X - l.anchorX) < (W / S) * 500 + 7000 &&
+          abs(Z - l.anchorZ) < (H / S) * 950 + 7000;
+        // Still consume the same draws for off-camera tiles.
+        if (!showPavers) {
+          for (let a = 0; a < 83 * 29; a++) rand();
+          continue;
+        }
         g.save();
         g.translate(l.anchorX / 1000, l.anchorZ / 1000);
         for (let i = -5; i <= 5; i++)
@@ -142,15 +149,14 @@ export function scene(root: HTMLElement) {
     for (let i = 0; i < 550; i++) {
       const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
         z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
-      ellipse(
-        g,
-        x,
-        z,
-        0.15 + rand() * 0.62,
-        0.03 + rand() * 0.08,
-        i % 2 ? "#57766235" : "#fff3cc70",
-        -0.1,
-      );
+      const rx = 0.15 + rand() * 0.62,
+        ry = 0.03 + rand() * 0.08;
+      if (
+        abs(x - X / 1000) > (W / S) * 0.5 + 1 ||
+        abs(z - Z / 1000) > H / S + 1
+      )
+        continue;
+      ellipse(g, x, z, rx, ry, i % 2 ? "#57766235" : "#fff3cc70", -0.1);
     }
     g.restore();
     const bamboo = s.player.locationId === "loc.bamboo";
@@ -233,20 +239,6 @@ export function scene(root: HTMLElement) {
     veil.addColorStop(1, "#e2e8da00");
     g.fillStyle = veil;
     g.fillRect(0, H * 0.22, W, H * 0.18);
-    const light = g.createRadialGradient(
-      W * 0.5,
-      H * 0.5,
-      0,
-      W * 0.5,
-      H * 0.53,
-      H * 0.8,
-    );
-    light.addColorStop(0, "#fbefd42b");
-    light.addColorStop(0.6, "#2a362700");
-    light.addColorStop(1, "#15262870");
-    g.fillStyle = light;
-    g.fillRect(0, 0, W, H);
-    paper(g, W, H, 0.3);
   }
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;

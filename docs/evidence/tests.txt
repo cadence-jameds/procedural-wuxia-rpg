@@ -20,32 +20,32 @@ test_training (__main__.Contract.test_training) ... ok
 test_training_cap (__main__.Contract.test_training_cap) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 0.830s
+Ran 16 tests in 0.656s
 
 OK
 PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
-✔ C1 structure and registries (37.335794ms)
-✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (42.948168ms)
-✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (31.431172ms)
-✔ T06 legal fallback and rejection (1.022814ms)
-✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (8.825734ms)
-✔ T02 opened chest stays empty on return (107.809784ms)
-✔ T18 full bag preserves pending quest and victory drop until enough space exists (6.109073ms)
-✔ C1 ordered inputs, passive growth and explicit realm confirmation (1.265021ms)
-✔ T04,T08,T25 v1 vectors and saturation (3.400125ms)
-✔ C1 offline projection + summary idle (2.026777ms)
-✔ C1 offline projection + summary meditation (5.331451ms)
-✔ C1 offline projection + summary training (4.812322ms)
-✔ C1 offline projection + summary rollback (0.904471ms)
-✔ C1 offline projection + summary events5h (1.393503ms)
-✔ T12–15 segmentation, bounded expiry and no inventory mutations (257.257989ms)
+✔ C1 structure and registries (9.324649ms)
+✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (32.892501ms)
+✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (15.425642ms)
+✔ T06 legal fallback and rejection (1.08937ms)
+✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (25.709752ms)
+✔ T02 opened chest stays empty on return (90.897381ms)
+✔ T18 full bag preserves pending quest and victory drop until enough space exists (5.761797ms)
+✔ C1 ordered inputs, passive growth and explicit realm confirmation (2.29075ms)
+✔ T04,T08,T25 v1 vectors and saturation (3.220918ms)
+✔ C1 offline projection + summary idle (1.873945ms)
+✔ C1 offline projection + summary meditation (1.423758ms)
+✔ C1 offline projection + summary training (4.111338ms)
+✔ C1 offline projection + summary rollback (3.118512ms)
+✔ C1 offline projection + summary events5h (1.414856ms)
+✔ T12–15 segmentation, bounded expiry and no inventory mutations (152.223618ms)
 state+events 7b8e34325ee2412369abbb3a1549cf19eef779ddca7ad5608bf6f8848c1a1bdd
-✔ T01 headless replay under synthetic frame schedules (187.622626ms)
-✔ T06 T07 T11 all five skills, guard break and cancelled retreat; force friendly cooldowns only in fixture (42.841657ms)
-✔ T06 illegal blade, protected zone, locked move, insufficient MP (0.906962ms)
-✔ T23 read-only news, expiry deferred for master, accepted quest survives (7.934565ms)
-✔ T17 round trip, corrupted bytes, unknown versions and malformed references (97.499581ms)
-✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (28306.738684ms)
+✔ T01 headless replay under synthetic frame schedules (147.380409ms)
+✔ T06 T07 T11 all five skills, guard break and cancelled retreat; force friendly cooldowns only in fixture (39.120701ms)
+✔ T06 illegal blade, protected zone, locked move, insufficient MP (0.774165ms)
+✔ T23 read-only news, expiry deferred for master, accepted quest survives (5.025421ms)
+✔ T17 round trip, corrupted bytes, unknown versions and malformed references (50.201723ms)
+✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (21053.231681ms)
 ℹ tests 21
 ℹ suites 0
 ℹ pass 21
@@ -53,7 +53,7 @@ state+events 7b8e34325ee2412369abbb3a1549cf19eef779ddca7ad5608bf6f8848c1a1bdd
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 29564.933449
+ℹ duration_ms 21919.775515
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3

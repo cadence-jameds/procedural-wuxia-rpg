@@ -254,6 +254,20 @@ export function landscape() {
         );
         t.fillRect(0, h * 0.27, w, h * 0.12);
         birds(w * 0.512, h * 0.121, h * 0.0007);
+        const light = t.createRadialGradient(
+          w * 0.5,
+          h * 0.5,
+          0,
+          w * 0.5,
+          h * 0.53,
+          h * 0.8,
+        );
+        light.addColorStop(0, "#fbefd42b");
+        light.addColorStop(0.6, "#2a362700");
+        light.addColorStop(1, "#15262870");
+        t.fillStyle = light;
+        t.fillRect(0, 0, w, h);
+        paper(t, w, h, 0.3);
       });
     }
     g.drawImage(sky, 0, 0);

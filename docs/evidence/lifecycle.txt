@@ -29,12 +29,12 @@
 村民照看商店。青葉草庫存 2。
 
 繼續行旅
-45 45 {
-  settlementId: 'settlement.1797036037469.1797036039553',
-  fromMs: 1797036037469,
-  toMs: 1797036039553,
-  actualElapsedMs: 2084,
-  appliedMsByActivity: { hp: 0, meditation: 0, training: 2084, jianghu: 2084 },
+44 44 {
+  settlementId: 'settlement.1797059822729.1797059824770',
+  fromMs: 1797059822729,
+  toMs: 1797059824770,
+  actualElapsedMs: 2041,
+  appliedMsByActivity: { hp: 0, meditation: 0, training: 2041, jianghu: 2041 },
   hpGain: 0,
   mpGain: 0,
   trainingGains: [],
