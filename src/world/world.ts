@@ -1,0 +1,303 @@
+import { C, R, loc, check } from "../content/data.ts";
+import type { ActorState, GameSave } from "../content/types.ts";
+import { clamp, seed, stats, next } from "../core/math.ts";
+export type Point = { xMm: number; zMm: number };
+export const point = (xMm: number, zMm: number) => ({ xMm, zMm });
+export const anchor = (id: string) => point(loc[id].anchorX, loc[id].anchorZ);
+export const distance2 = (a: Point, b: Point) =>
+  (a.xMm - b.xMm) ** 2 + (a.zMm - b.zMm) ** 2;
+export function nearest(p: Point, safe = false) {
+  return C.locations
+    .filter((l) => !safe || l.safe)
+    .sort(
+      (a, b) =>
+        distance2(p, anchor(a.id)) - distance2(p, anchor(b.id)) ||
+        (a.id < b.id ? -1 : 1),
+    )[0];
+}
+const { floor, abs, min, max, round } = Math,
+  w = R.world,
+  Q = 10000;
+const lerp = (a: number, b: number, t: number) => a + floor(((b - a) * t) / Q);
+function smooth(t: number) {
+  return floor((t * t * (3 * Q - 2 * t)) / (Q * Q));
+}
+export function terrain(world: string, x: number, z: number) {
+  let y = 0;
+  for (const [scale, amp] of [
+    [160000, 8000],
+    [50000, 3000],
+    [12000, 800],
+  ]) {
+    const i = floor(x / scale),
+      k = floor(z / scale);
+    function grid(a: number, b: number) {
+      return (
+        floor(
+          (seed(world, 1, "terrain", scale, String(a), String(b)) * 20000) /
+            0xffffffff,
+        ) - Q
+      );
+    }
+    const fx = smooth(floor(((x - i * scale) * Q) / scale)),
+      fz = smooth(floor(((z - k * scale) * Q) / scale));
+    const row = (b: number) => lerp(grid(i, b), grid(i + 1, b), fx);
+    y += floor((amp * lerp(row(k), row(k + 1), fz)) / Q);
+  }
+  return y;
+}
+// v1 connects two perpendicular roads. Keep continuous grading outside their reserved footprints.
+export function clearance(x: number, z: number) {
+  const d =
+    min(
+      Math.hypot(x - clamp(x, 0, 200000), z),
+      Math.hypot(z - clamp(z, 0, 200000), x),
+    ) - 2500;
+  return floor(
+    min(
+      d,
+      ...C.locations.map(
+        (l) => Math.hypot(x - l.anchorX, z - l.anchorZ) - 8000,
+      ),
+    ),
+  );
+}
+export function height(world: string, x: number, z: number) {
+  const d = clearance(x, z);
+  return d <= 0
+    ? 0
+    : floor(
+        (terrain(world, x, z) * smooth(min(Q, floor((d * Q) / 32000)))) / Q,
+      );
+}
+export type Prop = Point & { id: string; radius: number };
+const encode = (n: number) => (n < 0 ? "n" + abs(n) : String(n));
+export function generateChunk(
+  world: string,
+  version: number,
+  x: number,
+  z: number,
+) {
+  check(version === 1, "未知地形版本");
+  const props: Prop[] = [];
+  for (let i = 0; i < 32; i++) {
+    let n = seed(world, version, "prop", String(x), String(z), i);
+    const a = x * w.chunkMm + (n % w.chunkMm),
+      b = z * w.chunkMm + (next(n) % w.chunkMm),
+      radius = 400 + (next(next(n)) % 600);
+    if (clearance(a, b) < radius + 1000) continue;
+    const y = height(world, a, b);
+    if (
+      y < -2500 ||
+      abs(y - height(world, a + 1000, b)) > 500 ||
+      abs(y - height(world, a, b + 1000)) > 500
+    )
+      continue;
+    props.push({
+      id: ["prop", encode(x), encode(z), i].join("."),
+      xMm: a,
+      zMm: b,
+      radius,
+    });
+  }
+  return props;
+}
+export const buildings = C.locations
+  .filter((l) => l.safe)
+  .flatMap((l) => [
+    point(l.anchorX - 5500, l.anchorZ - 5500),
+    point(l.anchorX + 5500, l.anchorZ - 5500),
+  ]);
+export function worldMap(world: string) {
+  const chunks = new Map<string, Prop[]>(),
+    cells = new Map<number, boolean>();
+  function chunk(x: number, z: number) {
+    const key = x + "," + z,
+      v = chunks.get(key) ?? generateChunk(world, 1, x, z);
+    chunks.delete(key);
+    chunks.set(key, v);
+    if (chunks.size > 25) chunks.delete(chunks.keys().next().value!);
+    return v;
+  }
+  function nearby(x: number, z: number, range: number) {
+    const list: Prop[] = [];
+    for (
+      let i = floor((x - range) / w.chunkMm);
+      i <= floor((x + range) / w.chunkMm);
+      i++
+    )
+      for (
+        let k = floor((z - range) / w.chunkMm);
+        k <= floor((z + range) / w.chunkMm);
+        k++
+      )
+        list.push(...chunk(i, k));
+    return list;
+  }
+  function open(x: number, z: number) {
+    if (clearance(x, z) > 8500) return false;
+    if (
+      buildings.some(
+        (p) =>
+          abs(x - p.xMm) <= 2400 + w.collisionRadiusMm &&
+          abs(z - p.zMm) <= 1600 + w.collisionRadiusMm,
+      )
+    )
+      return false;
+    if (clearance(x, z) <= 0) return true;
+    const y = height(world, x, z);
+    return (
+      y >= -2500 &&
+      abs(y - height(world, x + 1000, z)) <= 500 &&
+      abs(y - height(world, x, z + 1000)) <= 500 &&
+      !nearby(x, z, 1800).some(
+        (p) =>
+          distance2(point(x, z), p) <=
+          (p.radius + w.collisionRadiusMm + 500) ** 2,
+      )
+    );
+  }
+  function walkable(x: number, z: number) {
+    x = round(x / 1000);
+    z = round(z / 1000);
+    if (x < -17 || z < -17 || x > 217 || z > 217) return false;
+    const k = x * 1000 + z;
+    if (!cells.has(k)) cells.set(k, open(x * 1000, z * 1000));
+    return cells.get(k)!;
+  }
+  return { chunk, nearby, walkable };
+}
+let cached: ReturnType<typeof worldMap>, key: string;
+export function map(s: GameSave) {
+  if (!cached || key !== s.worldSeed) {
+    key = s.worldSeed;
+    cached = worldMap(key);
+  }
+  return cached;
+}
+const directions = [
+  [1000, 0],
+  [-1000, 0],
+  [0, 1000],
+  [0, -1000],
+];
+const snap = (n: number) => round(n / 1000) * 1000;
+type Node = Point & { g: number; f: number; parent?: Node };
+export function route(s: GameSave, from: Point, to: Point) {
+  const { walkable } = map(s);
+  if (!walkable(to.xMm, to.zMm)) return null;
+  const tx = snap(to.xMm),
+    tz = snap(to.zMm);
+  const queue: Node[] = [],
+    best = new Map<string, number>();
+  function add(x: number, z: number, g: number, parent?: Node) {
+    const k = x + "," + z;
+    if ((best.get(k) ?? Infinity) <= g || !walkable(x, z)) return;
+    best.set(k, g);
+    queue.push({ ...point(x, z), g, f: g + abs(tx - x) + abs(tz - z), parent });
+  }
+  add(snap(from.xMm), snap(from.zMm), 0);
+  while (queue.length) {
+    queue.sort(
+      (a, b) => b.f - a.f || b.g - a.g || b.xMm - a.xMm || b.zMm - a.zMm,
+    );
+    const n = queue.pop()!;
+    if (n.xMm === tx && n.zMm === tz) {
+      const path = [point(to.xMm, to.zMm)];
+      for (let p: Node | undefined = n; p?.parent; p = p.parent)
+        path.push(point(p.xMm, p.zMm));
+      return path.reverse();
+    }
+    for (const [x, z] of directions) add(n.xMm + x, n.zMm + z, n.g + 1000, n);
+  }
+  return null;
+}
+export function go(s: GameSave, a: ActorState, to: Point) {
+  const path = route(s, a, to);
+  check(path, "此處無路可通");
+  s.movement[a.id] = {
+    targetX: to.xMm,
+    targetZ: to.zMm,
+    carryMm: s.movement[a.id]?.carryMm ?? 0,
+    path,
+    nextWaypoint: 0,
+  };
+}
+export function stride(s: GameSave, a: ActorState, target: Point, mm: number) {
+  const dx = target.xMm - a.xMm,
+    dz = target.zMm - a.zMm,
+    d = max(mm, Math.ceil(Math.hypot(dx, dz)));
+  const x = a.xMm + Math.trunc((dx * mm) / d),
+    z = a.zMm + Math.trunc((dz * mm) / d);
+  const { walkable } = map(s);
+  const okZ = walkable(a.xMm, z);
+  if (walkable(x, a.zMm)) a.xMm = x;
+  if (okZ && walkable(a.xMm, z)) a.zMm = z;
+  if (a === s.player && !s.activeCombat) a.locationId = nearest(a).id;
+}
+export function walk(s: GameSave, a: ActorState) {
+  const m = s.movement[a.id];
+  if (!m) return;
+  const speed = stats(s, a).speed + m.carryMm;
+  m.carryMm = speed % R.tickHz;
+  let left = floor(speed / R.tickHz);
+  while (left > 0 && m.nextWaypoint < m.path.length) {
+    const dest = m.path[m.nextWaypoint],
+      d = Math.ceil(Math.sqrt(distance2(a, dest)));
+    stride(s, a, dest, left);
+    if (distance2(a, dest) > 0) break;
+    left -= d;
+    m.nextWaypoint++;
+  }
+  if (m.nextWaypoint >= m.path.length) delete s.movement[a.id];
+}
+export function present(s: GameSave, id: string) {
+  return (
+    !!s.actors[id]?.alive &&
+    (id !== "npc.merchant" || s.regionEvents.visitor?.actorId === id)
+  );
+}
+export function schedule(s: GameSave, talking?: string) {
+  const tick = s.activeTick,
+    period = floor((tick % w.dayTicks) / (w.dayTicks / 4));
+  for (const n of C.npcs) {
+    const a = s.actors[n.id],
+      state = s.npcStates[n.id];
+    if (
+      !present(s, a.id) ||
+      s.activeCombat?.actorIds.includes(a.id) ||
+      talking === a.id
+    )
+      continue;
+    if (tick >= state.nextDecisionTick) {
+      const near = distance2(a, s.player) <= w.nearRadiusMm ** 2;
+      state.nextDecisionTick =
+        tick + (near ? w.nearDecisionTicks : w.farDecisionTicks);
+      state.activity = n.hostile
+        ? period === 3
+          ? "idle"
+          : "patrol"
+        : period === 3
+          ? "rest"
+          : period === 2
+            ? "idle"
+            : n.role === "master"
+              ? "teach"
+              : n.role === "merchant"
+                ? "shop"
+                : "work";
+      const home = anchor(a.locationId),
+        target = point(
+          home.xMm + (n.role === "merchant" ? -1800 : 1800),
+          home.zMm + (period % 2 ? 1000 : -1000),
+        );
+      if (
+        !s.movement[a.id] &&
+        distance2(a, target) > 0 &&
+        distance2(a, s.player) > 2500 ** 2
+      )
+        go(s, a, target);
+    }
+    walk(s, a);
+  }
+}
