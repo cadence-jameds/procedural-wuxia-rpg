@@ -1600,7 +1600,7 @@ async function boot() {
 }
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker
-    .register("/sw.js")
+    .register(import.meta.env.BASE_URL + "sw.js")
     .catch(() => notify("離線快取無法安裝"));
 if (navigator.locks)
   navigator.locks

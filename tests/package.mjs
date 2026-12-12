@@ -10,7 +10,9 @@ try {
       viewport: { width: 390, height: 844 },
       hasTouch: true,
     }),
-    url = "http://127.0.0.1:" + (process.env.QINGXI_PORT || 4178) + "/";
+    url =
+      process.env.QINGXI_URL ||
+      "http://127.0.0.1:" + (process.env.QINGXI_PORT || 4178) + "/";
   const p = await ctx.newPage(),
     errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -31,6 +33,11 @@ try {
     "ms",
   );
   await p.waitForFunction(() => !!navigator.serviceWorker.controller);
+  assert.equal(
+    await p.evaluate(() => navigator.serviceWorker.controller.scriptURL),
+    new URL("sw.js", url).href,
+  );
+  console.log("Service worker at", new URL("sw.js", url).href);
   await tap("new");
   await p.fill("#seed", "folded-book");
   await p.fill("#name", "關山");
