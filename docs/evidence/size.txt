@@ -1,9 +1,9 @@
-Source bytes 161829 v1 JSON bytes 161455
-dist/index.html 1485 697 523 c43c83df86e6742e91e188a70db8227c6048c305b7e3187c271b74ebe926f5b2
-dist/sw.js 702 420 353 9b2d5a58bb9348e0a4b8deba24023551a1fe53aca6be4e197f84aadb809ac2b7
+Source bytes 163229 v1 JSON bytes 161455
+dist/index.html 1485 698 519 e80a0885da2e312bdc705b5c8d25555d9a5cfebd8a2dfd65d396713b552fd460
+dist/sw.js 702 421 348 aaaca988cc17129849e5984edb5d7899d5d1e7f35e2a9822933ab845605c2eba
 dist/assets/index-CyMDCh-N.css 7297 2607 2292 2474f42d4022e02cafda470e0766c2cde71d19fb71937507ac8c3c747646b711
-dist/assets/index-DzkVLXc0.js 152190 41497 35063 b26be11004f8cbdb13f01236a91f29393d5e91876e837aa218874d1412385a85
-Build bytes raw / gzip / Brotli 161674 45221 38231
+dist/assets/index-DC3U5B4J.js 152836 41837 35304 e9228b8b3ff349a98ea9ee55eee2a11d4a7057a1aa743b0af4e158c7ef52ee66
+Build bytes raw / gzip / Brotli 162320 45563 38463
 T22 static asset/import checks 9755 paths [
   {
     id: 'source.p1_examples',
@@ -12,7 +12,7 @@ T22 static asset/import checks 9755 paths [
     notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
   }
 ]
-initial envelope bytes 5177 validate + SHA ms 9.546 journal 0
-10 active hours envelope bytes 7039 validate + SHA ms 6.411 journal 5
-1005 events envelope bytes 72143 validate + SHA ms 8.172 journal 200
-30-day catch-up n=100 ms median / max 1.181 49.446
+initial envelope bytes 5177 validate + SHA ms 9.154 journal 0
+10 active hours envelope bytes 7039 validate + SHA ms 3.531 journal 5
+1005 events envelope bytes 72143 validate + SHA ms 7.675 journal 200
+30-day catch-up n=100 ms median / max 1.108 2.901

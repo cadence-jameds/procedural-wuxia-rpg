@@ -14,7 +14,7 @@ import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
 export function scene(root: HTMLElement) {
   const [ground, body, overlay] = root.querySelectorAll("canvas");
-  const g = ground.getContext("2d")!,
+  const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
     mesh = troupe(body);
   let W = 0,
@@ -323,11 +323,10 @@ export function scene(root: HTMLElement) {
     W = round(root.clientWidth * dpi);
     H = round(root.clientHeight * dpi);
     if (!W || !H) return;
-    for (const c of [ground, body, overlay])
-      if (c.width !== W || c.height !== H) {
-        c.width = W;
-        c.height = H;
-      }
+    if (ground.width !== W || ground.height !== H) {
+      ground.width = W;
+      ground.height = H;
+    }
     const p = s.player;
     S = min(W / 11, H / 12.5) * zoom;
     X = p.xMm;
@@ -348,7 +347,7 @@ export function scene(root: HTMLElement) {
       cache = key;
     }
     cues = cues.filter((c) => now - c.time < 1000);
-    o.clearRect(0, 0, W, H);
+
     labels = [];
     function label(text: string, x: number, y: number, color: string) {
       o.font = "bold " + round(14 * dpi) + "px system-ui";
@@ -376,12 +375,45 @@ export function scene(root: HTMLElement) {
           ),
       ),
     ];
-    for (const a of list.sort((a, b) => a.zMm - b.zMm)) {
-      if (
-        abs(a.xMm - X) > (W / S) * 600 + 2000 ||
-        abs(a.zMm - Z) > (H / S) * 1100
-      )
-        continue;
+    // Restrict frequently composited transparent layers to nearby actors.
+    // Quantization avoids reallocating the backing buffers at every step.
+    const visible = list.filter(
+      (a) =>
+        abs(a.xMm - X) <= (W / S) * 500 + 2000 &&
+        abs(a.zMm - Z) <= (H / S) * 1000 + 2000,
+    );
+    const coords = visible.map((a) =>
+      project(a.xMm, a.zMm, height(s.worldSeed, a.xMm, a.zMm)),
+    );
+    const xs = coords.map((v) => v[0]),
+      ys = coords.map((v) => v[1]);
+    const margin = max(S * (cues.length ? 3.8 : 2.3), dpi * 180),
+      tile = 128;
+    const left = max(0, floor((min(...xs) - margin) / tile) * tile);
+    const top = max(0, floor((min(...ys) - S * 3 - 82 * dpi) / tile) * tile);
+    const width = min(W, Math.ceil((max(...xs) + margin) / tile) * tile) - left;
+    const heightPx =
+      min(H, Math.ceil((max(...ys) + max(S * 2.6, 108 * dpi)) / tile) * tile) -
+      top;
+    for (const canvas of [body, overlay]) {
+      if (canvas.width !== width || canvas.height !== heightPx) {
+        canvas.width = width;
+        canvas.height = heightPx;
+      }
+      const rect = [left, top, width, heightPx, W, H].join();
+      if (canvas.dataset.rect !== rect) {
+        canvas.dataset.rect = rect;
+        Object.assign(canvas.style, {
+          left: (left * 100) / W + "%",
+          top: (top * 100) / H + "%",
+          width: (width * 100) / W + "%",
+          height: (heightPx * 100) / H + "%",
+        });
+      }
+    }
+    o.setTransform(1, 0, 0, 1, -left, -top);
+    o.clearRect(left, top, width, heightPx);
+    for (const a of visible.sort((a, b) => a.zMm - b.zMm)) {
       let [x, y] = project(a.xMm, a.zMm, height(s.worldSeed, a.xMm, a.zMm));
       const self = a === p,
         enemy = a.id === "npc.bandit",
@@ -457,8 +489,8 @@ export function scene(root: HTMLElement) {
       }
       ellipse(o, x, y, S * 0.55, S * 0.13, "#1a343238");
       mesh.draw(
-        x,
-        y,
+        x - left,
+        y - top,
         S,
         dir,
         self

@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { readFileSync } from "node:fs";
 import { performance } from "node:perf_hooks";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -6,6 +7,40 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
   env: { ...process.env, XDG_CACHE_HOME: "/tmp/qx-cache" },
 });
+// Restrict memory sampling to the disposable browser and its CDP-reported children.
+const monitor = await browser.newBrowserCDPSession();
+async function memory() {
+  const { processInfo } = await monitor.send("SystemInfo.getProcessInfo");
+  let pss = 0,
+    renderers = 0,
+    measured = 0;
+  for (const { id, type } of processInfo) {
+    try {
+      const kb = Number(
+        readFileSync("/proc/" + id + "/smaps_rollup", "utf8").match(
+          /^Pss:\s+(\d+) kB/m,
+        )[1],
+      );
+      pss += kb;
+      if (type === "renderer") renderers += kb;
+      measured++;
+    } catch {
+      /* /proc is optional, process may have exited */
+    }
+  }
+  return {
+    browserPssKiB: measured ? pss : null,
+    rendererPssKiB: measured ? renderers : null,
+    processesMeasured: measured,
+    processesReported: processInfo.length,
+  };
+}
+console.log(
+  "Graphics",
+  (await monitor.send("SystemInfo.getInfo")).gpu.devices.map(
+    (x) => x.deviceString,
+  ),
+);
 const duration = Number(process.argv[2] || 12);
 const sizes =
   duration >= 1800
@@ -105,6 +140,7 @@ try {
           medianFps: +(1000 / p50).toFixed(1),
           low1Fps: +(1000 / p99).toFixed(1),
           heap: metrics.find((m) => m.name === "JSHeapUsedSize").value,
+          ...(await memory()),
           trip: trips,
           location: await p.locator("#where").textContent(),
         }),

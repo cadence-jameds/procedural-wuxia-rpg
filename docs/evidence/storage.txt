@@ -1,0 +1,4 @@
+156.0.8078.79 strict IDB incl. validation, checksum, previous snapshot and commit; 20 writes after priming
+new { bytes: 5178, medianMs: 4.4, maxMs: 18.1, revision: 21 }
+10h { bytes: 7040, medianMs: 3.3, maxMs: 16.7, revision: 42 }
+1005 events { bytes: 72144, medianMs: 13.7, maxMs: 22.5, revision: 63 }

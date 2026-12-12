@@ -28,7 +28,7 @@ try {
         original.call(this, text, ...args);
         if (
           window.armed &&
-          args[0] > this.canvas.width / 2 &&
+          args[0] > document.querySelector("canvas").width / 2 &&
           /^(命中|會心|格擋) −/.test(text)
         )
           window.captured = text;
@@ -52,13 +52,11 @@ try {
     for (const m of C.moves) {
       if (m.id !== move.id) s.activeCombat.cooldowns[a.id][m.id] = 30;
     }
-    await p
-      .locator("#file")
-      .setInputFiles({
-        name: "move.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(await pack(s))),
-      });
+    await p.locator("#file").setInputFiles({
+      name: "move.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(await pack(s))),
+    });
     await p.locator("#panel").getByText(/離開/).waitFor();
     await p.evaluate(() => (window.armed = true));
     await p.locator('#panel [data-act="close"]').click();
@@ -78,8 +76,18 @@ try {
           };
         }),
     );
-    assert.ok(state.journal.some((j) => j.params.text.includes(move.name)));
+    assert.ok(
+      state.journal.some(
+        (j) =>
+          j.params.text.startsWith(move.name) &&
+          j.params.text.includes("山路匪徒"),
+      ),
+    );
     assert.equal(state.player.mp, 152 - move.mpCost);
+    assert.equal(
+      Number(label.split("−")[1]),
+      220 - state.actors["npc.bandit"].hp,
+    );
     console.log(move.id, label, state.activeTick, log);
     await p.screenshot({
       path: "docs/evidence/" + move.id + ".jpg",

@@ -1,0 +1,21 @@
+Chromium 156.0.8078.79 3440 1440 {
+  loadMs: 158.79999999981374,
+  shaderMs: '31.10',
+  backend: 'webgl2',
+  rect: '768,128,384,512,1829,766'
+}
+{"seconds":12,"frames":483,"rafSamples":484,"webglDraws":484,"meanFps":40.25,"p50ms":16.7,"p99ms":83.3,"medianFps":59.9,"low1Fps":12,"heap":12683080,"trip":1,"location":"青溪村 · 晨"}
+Chromium 156.0.8078.79 360 800 {
+  loadMs: 115.39999999990687,
+  shaderMs: '22.00',
+  backend: 'webgl2',
+  rect: '0,256,360,384,360,800'
+}
+{"seconds":12,"frames":706,"rafSamples":707,"webglDraws":707,"meanFps":58.84,"p50ms":16.7,"p99ms":33.3,"medianFps":59.9,"low1Fps":30,"heap":16506732,"trip":1,"location":"青溪村 · 晨"}
+Chromium 156.0.8078.79 820 1180 {
+  loadMs: 134.89999999990687,
+  shaderMs: '35.50',
+  backend: 'webgl2',
+  rect: '128,256,640,640,820,1180'
+}
+{"seconds":12,"frames":675,"rafSamples":676,"webglDraws":676,"meanFps":56.25,"p50ms":16.7,"p99ms":50.1,"medianFps":59.9,"low1Fps":20,"heap":16229816,"trip":1,"location":"青溪村 · 晨"}
