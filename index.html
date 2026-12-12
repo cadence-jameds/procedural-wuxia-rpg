@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#163e39" />
+    <link rel="icon" href="data:,">
+    <title>青溪行記 · 程序武俠</title>
+    <script type="module" crossorigin src="/procedural-wuxia-rpg/assets/index-CGQoqa_Y.js"></script>
+    <link rel="stylesheet" crossorigin href="/procedural-wuxia-rpg/assets/index-DefBz_aq.css">
+  </head>
+  <body>
+    <main id="scene" aria-label="江湖場景">
+      <canvas></canvas><canvas></canvas><canvas></canvas>
+    </main>
+    <section id="game" hidden>
+      <header>
+        <div id="hero"></div>
+        <button id="where" data-act="map"></button
+        ><button data-act="pause" aria-label="暫停">Ⅱ</button>
+      </header>
+      <div id="enemy" hidden></div>
+      <div id="actions"></div>
+      <div id="pad" aria-label="虛擬搖桿"><i></i></div>
+      <div id="log">
+        <button data-act="log">戰 報</button>
+        <div></div>
+      </div>
+      <nav></nav>
+    </section>
+    <section id="cover" hidden></section>
+    <div id="shade" hidden>
+      <article>
+        <div id="bar">
+          <h2></h2>
+          <button data-act="close" aria-label="關閉">×</button>
+        </div>
+        <div id="panel"></div>
+      </article>
+    </div>
+    <input hidden id="file" type="file" accept=".json,application/json" />
+    <output id="toast" hidden></output>
+  </body>
+</html>
