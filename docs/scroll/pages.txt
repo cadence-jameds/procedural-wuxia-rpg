@@ -1,0 +1,11 @@
+Chromium 156.0.8078.79 first menu visible 414 ms
+Service worker at http://127.0.0.1:4916/procedural-wuxia-rpg/sw.js
+390 844 PASS five menu controls after resize
+820 1180 PASS five menu controls after resize
+800 360 PASS five menu controls after resize
+1280 800 PASS five menu controls after resize
+PASS cached play, allocation feedback, reopen, map, name
+PASS 1280 800 three cached paintings, offline title, creation, village, 臂力, map
+PASS 390 844 three cached paintings, offline title, creation, village, 臂力, map
+PASS 820 1180 three cached paintings, offline title, creation, village, 臂力, map
+PASS 800 360 three cached paintings, offline title, creation, village, 臂力, map

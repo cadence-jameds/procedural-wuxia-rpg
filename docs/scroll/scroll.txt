@@ -1,0 +1,4 @@
+PASS 1280 800 three cached paintings, offline title, creation, village, 臂力, map
+PASS 390 844 three cached paintings, offline title, creation, village, 臂力, map
+PASS 820 1180 three cached paintings, offline title, creation, village, 臂力, map
+PASS 800 360 three cached paintings, offline title, creation, village, 臂力, map

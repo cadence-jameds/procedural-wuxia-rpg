@@ -6,9 +6,9 @@ from hashlib import sha256
 
 root = Path(__file__).resolve().parents[1]
 players = sorted(x for x in (root / "dist").rglob("*") if x.is_file())
-assert len(players) == 4
+assert len(players) == 7
 target = Path(argv[1])
-info = """青溪行記　P4 RC1
+info = """青溪行記　P4 RC2
 
 解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器。
 其他系統請在解壓資料夾開啟終端機，執行 node play.mjs。

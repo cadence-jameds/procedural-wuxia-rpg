@@ -25,7 +25,15 @@ export function troupe(canvas: HTMLCanvasElement) {
       program,
       shader(
         gl.FRAGMENT_SHADER,
-        "precision mediump float;in vec3 c;out vec4 o;void main(){o=vec4(c,1.);}",
+        `precision highp float;
+        in vec3 c; out vec4 o;
+        void main(){
+          float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.55);
+          float l=dot(c,vec3(.29,.59,.12));
+          vec3 tone=mix(vec3(.088,.082,.082),vec3(1.,.938,.825),l);
+          float pigment=c.r>c.g*1.8?.73:.45;
+          o=vec4(mix(tone,c,pigment)+.062*(grain-.5),1.);
+        }`,
       ),
     );
     gl.linkProgram(program);

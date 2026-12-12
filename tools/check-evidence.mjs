@@ -15,7 +15,9 @@ for (const path of [
   }
 }
 const proof = process.env.PROOF ?? "docs/p4/";
-const report = text(proof + "size.txt");
+// Keep historical RC1 journey and balance evidence separate from RC2.
+const scroll = process.env.SCROLL_PROOF ?? "docs/scroll/";
+const report = text(scroll + "size.txt");
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
 )) {
@@ -25,7 +27,30 @@ for (const [, file, hash] of report.matchAll(
     file,
   );
 }
-assert.equal(report.match(/^dist\//gm)?.length, 4);
+assert.equal(report.match(/^dist\//gm)?.length, 7);
+for (const name of ["pages", "scroll"]) {
+  assert.equal(
+    text(scroll + name + ".txt").match(/three cached paintings/g)?.length,
+    4,
+  );
+}
+for (const name of ["pages", "package"])
+  assert.match(text(scroll + name + ".txt"), /PASS cached play/);
+assert.match(
+  text(scroll + "upgrade.txt"),
+  /PASS Pages RC1 .* to RC2, retained character/,
+);
+assert.match(text(scroll + "tests.txt"), /fail 0/);
+assert.match(text(scroll + "moves.txt"), /PASS 11 moves/);
+assert.equal(text(scroll + "platform.txt").match(/PASS create/g)?.length, 4);
+assert.equal(text(scroll + "visual-replay.txt").match(/ PASS/g)?.length, 4);
+assert.equal(text(scroll + "finish.txt").match(/^PASS/gm)?.length, 2);
+for (const form of ["phone", "landscape", "tablet", "desktop"]) {
+  for (const view of ["title", "create", "village", "bag", "map"]) {
+    const file = scroll + form + "-" + view + ".jpg";
+    assert.equal(readFileSync(file).readUInt16BE(), 0xffd8, file);
+  }
+}
 const rows = text("docs/P2_驗收追蹤表.csv").trim().split(/\r?\n/).slice(1);
 assert.equal(rows.length, 25);
 rows.forEach((v, i) =>
@@ -76,22 +101,24 @@ const sim = text(proof + "balance.txt");
 assert.match(sim, /battles 864/);
 assert.equal(sim.match(/^assessment realm /gm)?.length, 6);
 assert.match(sim, /730 days/);
-const perf = text(proof + "profile.txt")
-  .split("\n")
-  .filter((l) => l.startsWith("{"))
-  .map((l) => JSON.parse(l));
-assert.equal(perf.length, 3);
-assert(perf.every((x) => x.seconds >= 15 && x.webglDraws > 0));
+for (const folder of [proof, scroll]) {
+  const perf = text(folder + "profile.txt")
+    .split("\n")
+    .filter((l) => l.startsWith("{"))
+    .map((l) => JSON.parse(l));
+  assert.equal(perf.length, 3);
+  assert(perf.every((x) => x.seconds >= 15 && x.webglDraws > 0));
+}
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = text(proof + "archive.txt")
+  const [, size, hash] = text(scroll + "archive.txt")
     .trim()
     .split(" ");
   assert.equal(zip.length, Number(size));
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
 console.log(
-  "PASS report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+  "PASS paintings, offline RC1 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
     (archive ? ", ZIP hash" : ""),
 );

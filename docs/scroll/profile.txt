@@ -1,0 +1,24 @@
+Graphics [
+  'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0)'
+]
+Chromium 156.0.8078.79 3440 1440 {
+  loadMs: 115.70000000298023,
+  shaderMs: '33.70',
+  backend: 'webgl2',
+  rect: '640,128,512,512,1749,732'
+}
+{"seconds":15,"frames":817,"rafSamples":818,"webglDraws":818,"meanFps":54.53,"p50ms":16.7,"p99ms":33.4,"medianFps":59.9,"low1Fps":29.9,"heap":11783392,"browserPssKiB":445163,"rendererPssKiB":233494,"processesMeasured":7,"processesReported":7,"trip":1,"location":"青溪村 · 晨"}
+Chromium 156.0.8078.79 360 800 {
+  loadMs: 99.70000000298023,
+  shaderMs: '8.20',
+  backend: 'webgl2',
+  rect: '0,256,360,384,360,800'
+}
+{"seconds":15,"frames":893,"rafSamples":894,"webglDraws":894,"meanFps":59.54,"p50ms":16.7,"p99ms":16.8,"medianFps":59.9,"low1Fps":59.5,"heap":16012896,"browserPssKiB":383442,"rendererPssKiB":212244,"processesMeasured":7,"processesReported":7,"trip":1,"location":"青溪村 · 晨"}
+Chromium 156.0.8078.79 820 1180 {
+  loadMs: 97.39999999850988,
+  shaderMs: '15.40',
+  backend: 'webgl2',
+  rect: '128,256,640,768,820,1180'
+}
+{"seconds":15,"frames":883,"rafSamples":884,"webglDraws":884,"meanFps":58.87,"p50ms":16.7,"p99ms":33.3,"medianFps":59.9,"low1Fps":30,"heap":12066696,"browserPssKiB":446621,"rendererPssKiB":234678,"processesMeasured":7,"processesReported":7,"trip":1,"location":"青溪村 · 晨"}

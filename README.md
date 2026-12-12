@@ -3,11 +3,11 @@
 
 [直接在 GitHub Pages 遊玩](https://cadence-jameds.github.io/procedural-wuxia-rpg/)
 
-![青溪行記開卷](docs/p4/title.jpg)
+![青溪行記開卷](docs/scroll/desktop-title.jpg)
 
 ## 從這裡開始
 
-這是單機網頁遊戲的 P4 RC1，支援繁體中文與 WebGL 2。使用 Node.js 24 和近期的 Chromium 或 Chrome。首度載入須啟動本機站台，請勿直接雙擊 HTML。
+這是單機網頁遊戲的 P4 RC2，支援繁體中文與 WebGL 2。直接點上面的連結即可遊玩。自行架設時使用 Node.js 24 和近期的 Chromium 或 Chrome，請勿直接雙擊 HTML。
 
 - 拿到玩家壓縮包時，先解壓，於解壓目錄執行 `node play.mjs`，再開啟 `http://127.0.0.1:4178/`。Windows 另附啟動批次檔。
 - 從原始碼啟動時，依序執行 `npm ci`、`npm run build` 和 `npm run preview`，開啟 `http://localhost:4173/`。開發可用 `npm run dev`。
@@ -19,12 +19,13 @@
 
 |青溪村|日暮石渡|
 |---|---|
-|![行走](docs/p4/village.jpg)|![渡口](docs/p4/dusk.jpg)|
+|![行走](docs/scroll/desktop-village.jpg)|![渡口](docs/scroll/dusk.jpg)|
 
 ## 版本與工程驗收
 
 |可獨立檢出的標記|內容|證據|
 |---|---|---|
+|`p4-ink-rc2`|山水畫卷、九地取景、臂力、離線升級|[美術與驗收](docs/P4_畫卷.md)|
 |`p4-ink-rc1`|水墨場景、師門考校、聲音、長期平衡與玩家包|[候選版驗收與已知限制](docs/P4_候選驗收.md)|
 |`p3-northern-rivers`|北境六地、三派傳承、江湖急信與 v2 存檔|[契約](docs/P3_實作契約.md) · [測試](docs/P3_測試報告.md)|
 |`p2-ink-prototype`|青溪三地、戰鬥與有限補算|[重跑指引](docs/P2_驗收操作.md) · [T01–T25](docs/P2_驗收追蹤表.csv) · [測試](docs/P2_測試報告.md)|

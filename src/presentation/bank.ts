@@ -12,18 +12,15 @@ export function riverbank() {
   function repaint(place: string, world: string, color: string) {
     const g = sheet.getContext("2d")!;
     g.clearRect(0, 0, 1024, 564);
-    const { r, dot, path, line, at, wash } = brushes(
-      g,
-      seed(world, place, "bank"),
-    );
+    const { r, dot, path, line, at } = brushes(g, seed(world, place, "bank"));
     const dock = place === "loc.ferry",
       cave = place === "loc.cavern",
       stone = loc[place].safe && !dock && place !== "loc.valley";
     g.save();
     g.translate(512, 282);
     for (let i = 0; i < 9; i++) {
-      g.globalAlpha = 0.38;
-      g.fillStyle = i === 0 ? "#213733" : color;
+      g.globalAlpha = 0.12;
+      g.fillStyle = i === 0 ? "#85755c" : color;
       g.beginPath();
       for (let j = 0; j <= 96; j++) {
         const a = (j * Math.PI) / 48,
@@ -35,7 +32,7 @@ export function riverbank() {
       }
       g.fill();
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = 0.72;
     for (let i = 0; i < 1800; i++) {
       const x = r(-442, 442),
         y = r(-196, 196);
@@ -50,6 +47,7 @@ export function riverbank() {
       );
     }
     if (stone || cave) {
+      g.globalAlpha = 0.5;
       for (let row = -6; row <= 6; row++) {
         const y = row * 25,
           limit = (cave ? 315 : 359) - row * row * 3.5;
@@ -58,8 +56,8 @@ export function riverbank() {
             b = r(2, 8);
           if (r(0, 1) > (cave ? 0.25 : 0.04)) {
             g.fillStyle = stone
-              ? ["#c3bda5", "#d4ceb6", "#c8c4ad"][Math.floor(r(0, 3))]
-              : ["#798b84", "#919f94", "#a2ac9e"][Math.floor(r(0, 3))];
+              ? ["#d4c4ad", "#f9f0e2", "#e1d7c5"][Math.floor(r(0, 3))]
+              : ["#9ea59f", "#bdc2bb", "#cdc9c0"][Math.floor(r(0, 3))];
             g.beginPath();
             g.moveTo(x + b, y);
             g.lineTo(x + w - 3, y + r(0, 2));
@@ -83,6 +81,7 @@ export function riverbank() {
       }
     }
     if (dock) {
+      g.globalAlpha = 0.84;
       for (let i = -6; i <= 6; i++) {
         const y = i * 22,
           end = r(343, 363);
@@ -93,7 +92,7 @@ export function riverbank() {
           end,
           y,
           20,
-          ["#b0936b", "#997958", "#a98d6c"][Math.floor(r(0, 3))],
+          ["#b49d85", "#a28b76", "#ad9782"][Math.floor(r(0, 3))],
         );
         line(-end, y - 9, end, y - 9, 2, "#ecd4969c");
         for (let j = 0; j < 115; j++) {
@@ -128,32 +127,23 @@ export function riverbank() {
         });
       }
     }
-    for (let i = 0; i < 72; i++) {
-      const a = r(-Math.PI, Math.PI),
-        x = 415 * Math.cos(a) + r(-39, 39),
-        y = 186 * Math.sin(a) + r(-16, 14);
-      if (Math.abs(x) < 165 || Math.abs(y) < 70 || (dock && Math.abs(x) < 360))
-        continue;
-      at(x, y, r(0.24, cave ? 1.48 : 0.89), () => {
-        g.scale((i % 2 ? -1 : 1) * r(0.65, 1.19), r(0.52, 1.12));
-        dot(0, 3, 58, 7, "#1d383847");
-        path(
-          "M-58 0L-28 -28L-12 -32L4 -47L36 -38L53 -1Z",
-          cave ? "#223734" : "#495948",
-        );
-        path("M-58 0L-28 -28L-12 -32L4 -47L36 -38L8 -34L-12 -15Z", "#c6c6a69c");
-        for (let j = 0; j < 42; j++) {
-          const u = r(-21, 33);
-          line(u, -r(6, 32), u - r(-7, 11), -r(1, 7), r(0.4, 3), "#97a19151");
-        }
-        for (let j = 0; j < 16; j++) {
-          const u = r(-55, 54);
-          line(u, 0, u + r(-11, 9), -r(5, 23), 1.3, "#223936be");
-          dot(u, 1, 3, 1.2, "#e6d99877");
-        }
-      });
+    g.globalAlpha = 0.74;
+    for (let i = 0; i < 570; i++) {
+      const u = r(-420, 420),
+        v = r(-183, 218);
+      if (Math.abs(u) < 125 && Math.abs(v) < 54) continue;
+      const width = r(1, 13);
+      line(
+        u,
+        v,
+        u + width,
+        v + r(-2, 1),
+        r(0.38, 1.45),
+        i % 3 ? "#55443940" : "#fff8e7ba",
+      );
+      if (i % 5 === 0) dot(u, v, 2, 0.93, "#201d1b83");
     }
-    for (let j = 0; j < 155; j++) {
+    for (let j = 0; j < 63; j++) {
       const x = r(-397, 397),
         y = r(-156, 186);
       if (Math.abs(x) < 145 && Math.abs(y) < 54) continue;
@@ -161,8 +151,8 @@ export function riverbank() {
       dot(
         x,
         y - 2,
-        r(2, 8),
-        r(0.8, 2.6),
+        r(1, 6),
+        r(0.6, 2.2),
         cave ? "#58736a99" : j % 3 ? "#83632fad" : "#b23717ca",
         r(-1, 1),
       );

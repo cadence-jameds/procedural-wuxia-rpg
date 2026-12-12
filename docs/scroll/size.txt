@@ -1,0 +1,21 @@
+Source bytes 239988 WebP bytes 526246 v1 JSON bytes 161455
+dist/index.html 1485 697 524 99e8fadf1f174c8623b35da64bdaf08786611cb308fa338efa0e17698eccb798
+dist/sw.js 792 467 392 a06952e7c8e7e40f89dd4bd3933bae35ef90482119a26b117b919450f61a336f
+dist/assets/brush-C1m6c9qf.webp 154806 154035 154811 dec34c7134baddb0fc82c27cff687f87bf4edd16ddf080e6d7480aa45840cf24
+dist/assets/index-DtNyKdS7.css 16523 5290 4685 a3fdf85d65daeeae3908309d1ca3d83e579fba049c42c8408a987aaf30764099
+dist/assets/index-_g2qD8fV.js 186999 57536 48243 180e4d718b874dada4a71acae58639cd9562861e30e94fd9158d0473a10f4cf6
+dist/assets/pass-BsKsiJ0K.webp 122550 122608 122555 a31bbe12c2961b71599b19b963ec439e2939dbfdd33efb4c7480d24079e1a4fa
+dist/assets/valley--ILvyyac.webp 248890 248988 248895 a1eb24a70af6729c2f37c1279ab69c7618fa6055bc72566e0c6fe811367369b7
+Build bytes raw / gzip / Brotli 732045 589621 580105
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 13590 validate + SHA ms 8.19 journal 0
+10 active hours envelope bytes 18699 validate + SHA ms 4.212 journal 5
+1005 events envelope bytes 83803 validate + SHA ms 9.144 journal 200
+30-day catch-up n=100 ms median / max 0.955 2.667

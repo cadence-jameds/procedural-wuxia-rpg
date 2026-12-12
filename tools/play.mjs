@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "dist");
 const assets = readdirSync(join(root, "assets")).filter((name) =>
-  /^index-[\w-]+\.(css|js)$/.test(name),
+  /^(?:index-[\w-]+\.(?:css|js)|(?:pass|valley|brush)-[\w-]+\.webp)$/.test(
+    name,
+  ),
 );
 const files = new Map(
   ["index.html", "sw.js", ...assets.map((name) => "assets/" + name)].map(
@@ -25,9 +27,11 @@ createServer((req, res) => {
   }
   const type = key.endsWith(".css")
     ? "text/css"
-    : key.endsWith(".js")
-      ? "text/javascript"
-      : "text/html";
+    : key.endsWith(".webp")
+      ? "image/webp"
+      : key.endsWith(".js")
+        ? "text/javascript"
+        : "text/html";
   res
     .writeHead(200, {
       "Content-Type": type + "; charset=utf-8",

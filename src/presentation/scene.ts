@@ -137,13 +137,13 @@ export function scene(root: HTMLElement) {
     const groundColor =
       (
         {
-          "loc.bamboo": "#adb392",
-          "loc.cavern": "#8b958b",
-          "loc.ridge": "#c5a680",
-          "loc.valley": "#b3c198",
-          "loc.summit": "#aec2b9",
+          "loc.bamboo": "#ded9c7",
+          "loc.cavern": "#b4b7b2",
+          "loc.ridge": "#dfcdb8",
+          "loc.valley": "#d6d5bf",
+          "loc.summit": "#d9ddda",
         } as Record<string, string>
-      )[s.player.locationId] ?? "#b3af93";
+      )[s.player.locationId] ?? "#e6d8c2";
     const horizon = Z / 1000 - (H * 0.27) / (S * 0.55);
     const track = g.createLinearGradient(
       0,
@@ -152,7 +152,7 @@ export function scene(root: HTMLElement) {
       horizon + (H * 0.14) / (S * 0.55),
     );
     track.addColorStop(0, groundColor + "00");
-    track.addColorStop(1, groundColor);
+    track.addColorStop(1, groundColor + "9c");
     g.strokeStyle = track;
     g.lineWidth = 4.8;
     g.lineJoin = "round";
@@ -178,7 +178,7 @@ export function scene(root: HTMLElement) {
         abs(z - Z / 1000) > H / S + 1
       )
         continue;
-      ellipse(g, x, z, rx, ry, i % 2 ? "#57766235" : "#fff3cc70", -0.1);
+      ellipse(g, x, z, rx, ry, i % 2 ? "#635b4928" : "#fff3cc70", -0.1);
     }
     g.restore();
     const bamboo = ["loc.bamboo", "loc.valley", "loc.cavern"].includes(
@@ -204,48 +204,27 @@ export function scene(root: HTMLElement) {
           id: "edge." + i + "." + side,
         });
       }
-    const center = anchor(s.player.locationId);
-    for (let i = -7; i <= 7; i++) {
-      trees.push({
-        ...point(center.xMm + 1350 * i, center.zMm - 4300),
-        radius: 300,
-        id: "hedge." + i,
-      });
-    }
     for (const p of trees.sort((a, b) => a.zMm - b.zMm)) {
-      if (
-        p.id.startsWith("hedge") &&
-        ["loc.cavern", "loc.ferry", "loc.summit"].includes(s.player.locationId)
-      )
-        continue;
       if ((abs(p.zMm) < 2500 && p.xMm > 0) || (abs(p.xMm) < 2500 && p.zMm > 0))
         continue;
       const [x, y] = project(p.xMm, p.zMm, height(s.worldSeed, p.xMm, p.zMm));
       if (y < H * 0.24 || y > H * 1.3 || x < -S * 3 || x > W + S * 3) continue;
       n = seed(s.worldSeed, p.id);
-      const edge = p.id.startsWith("hedge");
-      g.globalAlpha = edge ? 0.53 : y > H * 0.86 ? 0.8 : 1;
-      land.tree(
-        g,
-        x,
-        y,
-        S * (edge ? 0.37 + (n % 11) / 100 : 0.51 + p.radius / 1460),
-        n,
-        bamboo,
-      );
+      // Keep the visual route open. Rocks carry the line of the shore,
+      // taller motifs are spaced apart to avoid overlapping crowns.
+      const edge = p.id.startsWith("edge");
+      const k = S * (edge ? 0.85 : p.radius / 1000 + 0.35);
+      if (Math.abs(x - W / 2) < 2.7 * S && y > H * 0.4) continue;
+      if (edge && (y < H * 0.41 || n % 3 === 0)) continue;
+      const rock = edge ? n % 4 !== 0 : n % 3 !== 1;
+      g.globalAlpha = rock ? 0.73 : 0.84;
+      land.tree(g, x, y, k, n, bamboo, rock);
       g.globalAlpha = 1;
     }
     for (const p of buildings) {
       const [x, y] = project(p.xMm, p.zMm);
-      if (y > 0 && y < H + 4 * S)
-        land.hall(
-          g,
-          x,
-          y,
-          S * (p.xMm > 0 ? 0.88 : 0.76),
-          s.player.locationId === "loc.school",
-          p.xMm > 0,
-        );
+      if (y > 0 && y < H + 4 * S && x > -3 * S && x < W + 3 * S)
+        land.hall(g, x, y, S, p.xMm > anchor(s.player.locationId).xMm);
     }
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       const [x, y] = project(-2500, 1500);
@@ -253,18 +232,18 @@ export function scene(root: HTMLElement) {
       g.translate(x, y);
       g.scale(S, S);
       ellipse(g, 0, 0, 0.61, 0.12, "#2e412944");
-      g.fillStyle = "#693b25";
+      g.fillStyle = "#44352d";
       g.fillRect(-0.44, -0.58, 0.88, 0.59);
-      g.fillStyle = "#ab6335";
+      g.fillStyle = "#815842";
       g.fillRect(-0.41, -0.55, 0.82, 0.18);
-      g.fillStyle = "#e4aa55";
+      g.fillStyle = "#cdb288";
       for (const x of [-0.33, 0.27]) g.fillRect(x, -0.58, 0.06, 0.58);
       g.fillRect(-0.06, -0.43, 0.12, 0.16);
       g.restore();
     }
     const veil = g.createLinearGradient(0, H * 0.22, 0, H * 0.39);
     veil.addColorStop(0, "#e2e8da00");
-    veil.addColorStop(0.56, "#e3e6d543");
+    veil.addColorStop(0.56, "#f1e9dc10");
     veil.addColorStop(1, "#e2e8da00");
     g.fillStyle = veil;
     g.fillRect(0, H * 0.22, W, H * 0.18);
@@ -298,6 +277,7 @@ export function scene(root: HTMLElement) {
       S,
       s.worldSeed,
       p.locationId,
+      land.ready(),
       s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
       s.worldDeltas.length,
     ].join(":");
@@ -489,7 +469,7 @@ export function scene(root: HTMLElement) {
             : a.name,
           x,
           ly,
-          enemy ? "#8a3529ed" : self ? "#135859ef" : "#203835e6",
+          enemy ? "#8a3529ed" : self ? "#283b43ef" : "#262420e6",
         );
       if (!self)
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });

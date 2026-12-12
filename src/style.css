@@ -691,13 +691,13 @@ article {
 
 /* Bound paper, black lacquer and cinnabar */
 :root {
-  --ink: #182826;
-  --jade: #213937;
-  --paper: #f3ead3;
+  --ink: #292522;
+  --jade: #322f2b;
+  --paper: #f4e8d8;
   --red: #962e1c;
   --line: #80623c52;
-  --gilt: #d2b279;
-  --lacquer: #112524f2;
+  --gilt: #e2cbb0;
+  --lacquer: #262523ee;
 }
 body {
   background: #ecdfc4;
@@ -724,19 +724,22 @@ button {
   background: #f9efda94;
 }
 #shade {
-  background: #07171765;
+  background: #251e1b65;
 }
 article {
   border: 1px solid #59412a;
   outline: 1px solid #efdeb1;
   outline-offset: -3px;
   background:
-    linear-gradient(95deg, #c4aa764a, transparent 7%, #fff5dc55 50%, #d7c89e52),
+    linear-gradient(105deg, #f2e5d4f7, #fcf4e9ee 54%, #ecdfcdea),
+    url("./art/pass.webp") 80% center / cover,
     var(--paper);
   box-shadow: 0 20px 60px #05121177;
 }
 #bar {
-  background: linear-gradient(105deg, #0d1d1b, #233b36);
+  background:
+    linear-gradient(100deg, #1d1a18f8 8%, #2423219c 74%, #1e1c1ad6),
+    url("./art/valley.webp") 50% 49% / 100% auto;
   color: #f4e7c9;
   border-bottom: 4px double #b79c66;
 }
@@ -753,10 +756,10 @@ article {
   content: "";
   width: 12px;
   height: 12px;
-  transform: rotate(45deg);
-  border: 1px solid #bc9863;
-  background: #b54223;
-  box-shadow: inset 0 0 0 3px #142c27;
+  transform: rotate(-5deg);
+  border: 1px solid #c85b42;
+  background: #a73523;
+  box-shadow: inset 0 0 0 1px #f0d4bc;
 }
 #bar button {
   background: none;
@@ -774,7 +777,7 @@ article {
   border: 0;
   border-bottom: 1px solid #877250;
   background: #fffbef56;
-  color: #192c2c;
+  color: #2a2622;
 }
 #panel label {
   letter-spacing: 0.11em;
@@ -798,7 +801,7 @@ article {
 #panel .primary,
 #panel .red {
   color: #fff0d2;
-  background: #183533;
+  background: #302c28;
   border: 1px solid var(--gilt);
   outline: 1px solid #c9b383;
   outline-offset: -4px;
@@ -855,7 +858,9 @@ article {
   letter-spacing: 0.14em;
 }
 #panel .atlas {
-  background: linear-gradient(#e2d7b6, #f4eccf);
+  background:
+    linear-gradient(#f3e6d57d, #f9ecdba8),
+    url("./art/valley.webp") 58% 100% / 204% auto;
   border: 1px solid #998762;
   outline: 1px solid #8e724866;
   outline-offset: -4px;
@@ -873,14 +878,14 @@ article {
 #shade:has(.creator) {
   justify-items: start;
   padding-left: max(5vw, calc(25.5vw - 224px));
-  background: linear-gradient(90deg, #11252676, #15271e11);
+  background: linear-gradient(90deg, #291d1676, #22191011);
 }
 #shade:has(.creator) article {
   width: min(470px, 100%);
 }
 #hero,
 #enemy {
-  background: linear-gradient(95deg, #10211fde, #192e2df5 62%, #18302dbd);
+  background: linear-gradient(95deg, #1a1815e8, #2b2824f0 62%, #282623ce);
   border: 0;
   clip-path: polygon(0 0, 94% 0, 100% 16%, 100% 88%, 96% 100%, 0 100%);
   border-left: 4px solid #ac3421;
@@ -914,7 +919,7 @@ meter::-webkit-meter-optimum-value {
   background: linear-gradient(to right, #a82a1c, #ed7054);
 }
 .mp::-webkit-meter-optimum-value {
-  background: linear-gradient(to right, #488984, #b5e4d4);
+  background: linear-gradient(to right, #56828c, #bad6dc);
 }
 #where,
 header button,
@@ -928,7 +933,7 @@ header button,
 }
 #actions button {
   letter-spacing: 0.13em;
-  background: #f6edd5f2;
+  background: #fbf1e2f2;
   color: #142522;
   border: 1px solid #89704c;
 }
@@ -944,7 +949,7 @@ header button:hover {
   background: #8f301e;
 }
 #log {
-  background: linear-gradient(96deg, #152625d6, #0f2322ee, #142725d4);
+  background: linear-gradient(96deg, #2e2924dd, #1c1b19f0, #28231ddd);
   border: 0;
   border-top: 1px solid #b59769;
   border-bottom: 1px solid #b59769;
@@ -960,13 +965,16 @@ header button:hover {
   font-size: 0.98em;
 }
 nav {
-  background: linear-gradient(#132a28f5, #102321);
-  border: 1px solid #d2ba85;
+  background:
+    linear-gradient(100deg, #f5e9d7f2, #fff6e8e8, #eee1d0cf),
+    url("./art/valley.webp") center 49% / 100% auto;
+  border: 1px solid #695741;
   outline: 1px solid #ac986f7d;
   outline-offset: -4px;
   padding: 6px 8px;
 }
 nav button {
+  color: var(--ink);
   min-width: 79px;
   font-weight: 500;
   letter-spacing: 0.12em;
@@ -974,7 +982,8 @@ nav button {
 }
 nav button:hover,
 nav button:focus-visible {
-  background: #91412b93;
+  background: #a633201e;
+  color: var(--red);
 }
 nav button + button:before {
   content: "";
@@ -986,7 +995,7 @@ nav button + button:before {
   left: 0;
 }
 nav svg {
-  stroke: #ebc785;
+  stroke: #893924;
   stroke-width: 1.38;
 }
 #pad {
@@ -1154,6 +1163,13 @@ nav svg {
 }
 #panel progress::-webkit-progress-value {
   background: #9f3822;
+}
+.atlas text {
+  paint-order: stroke;
+  stroke: #f6ebd9;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  fill: #251f19;
 }
 .atlas g[data-dest] {
   cursor: pointer;

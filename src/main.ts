@@ -80,7 +80,7 @@ let page = "",
   joy = [0, 0];
 const keys = new Set<string>();
 const attrs = {
-  strength: "膂力",
+  strength: "臂力",
   constitution: "根骨",
   agility: "身法",
   insight: "悟性",
@@ -881,7 +881,7 @@ function showMap() {
   show(
     "map",
     "青溪輿圖",
-    '<svg viewBox="0 0 320 212" class="atlas"><defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#315555"/><stop offset="1" stop-color="#d3d5b7" stop-opacity=".4"/></linearGradient><path id="cliff" d="M0 60l11-13 8-17 4 3 5-8 8 13 10-32 4-3 6 11 4-3 12 37 4-6 19 18" fill="url(#mist)"/></defs><g opacity=".73"><use href="#cliff" x="100" y="-8"/><use href="#cliff" x="201" y="35"/><use href="#cliff" x="149" y="78"/><use href="#cliff" x="-43" y="18"/></g><path d="M304 147C230 111 98 146 156 78S47 30 66 -1" stroke="#608f8940" fill="none" stroke-width="12"/><path d="M35 20H219V77H35V20M127 77V177M127 130H269" stroke="#8d7952" fill="none" stroke-dasharray="5 3"/>' +
+    '<svg viewBox="0 0 320 212" class="atlas"><path d="M35 20H219V77H35V20M127 77V177M127 130H269" stroke="#64452e" fill="none" stroke-dasharray="5 3"/>' +
       allPlaces
         .map((l) => {
           const x = ax(l.anchorX),

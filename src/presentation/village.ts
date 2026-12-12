@@ -1,188 +1,88 @@
 import { brushes, paper, type Paper } from "./ink.ts";
-function plate(w: number, h: number, draw: (g: Paper) => void) {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  draw(canvas.getContext("2d")!);
-  return canvas;
+import { seed } from "../core/math.ts";
+import valley from "../art/valley.webp";
+import brush from "../art/brush.webp";
+
+const panorama = new Image(),
+  motifs = new Image();
+panorama.src = valley;
+motifs.src = brush;
+// Rectangles on the original sheets. All positioning uses the same world
+// projection as the road. Never advance simulation streams for brush texture.
+const regions: Record<string, [number, number, boolean]> = {
+  "loc.qingxi": [0, 0.42, false],
+  "loc.market": [0, 0.77, true],
+  "loc.school": [1, 0.79, false],
+  "loc.bamboo": [1, 0.17, true],
+  "loc.ferry": [1, 0.5, false],
+  "loc.valley": [2, 0.45, false],
+  "loc.ridge": [2, 0.69, false],
+  "loc.cavern": [2, 0.33, true],
+  "loc.summit": [2, 0.84, true],
+};
+const plates = [
+  [0, 0, 625, 621],
+  [630, 0, 624, 621],
+  [0, 825, 626, 303],
+  [632, 697, 622, 468],
+];
+const rows = [
+  [1, 423],
+  [426, 404],
+  [834, 418],
+];
+// Prepare transparent ink once so overlapping plants are painted with a
+// single draw per sprite. Keep the paper highlights inside the brush strokes.
+let cutouts: HTMLCanvasElement | undefined;
+function stamps() {
+  if (cutouts || !motifs.naturalWidth) return cutouts;
+  const sheet = document.createElement("canvas");
+  sheet.width = motifs.naturalWidth;
+  sheet.height = motifs.naturalHeight;
+  const c = sheet.getContext("2d")!;
+  c.drawImage(motifs, 0, 0);
+  const pixels = c.getImageData(0, 0, sheet.width, sheet.height),
+    d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const density = 255 - Math.min(d[i], d[i + 1], d[i + 2]);
+    d[i + 3] = (density - 5) * 4;
+  }
+  c.putImageData(pixels, 0, 0);
+  return (cutouts = sheet);
 }
-function cottage(school: boolean, side: boolean) {
-  return plate(600, 410, (g) => {
-    const { dot, at, path, line, r, wash } = brushes(g, 94824);
-    const dark = "#162c2d",
-      gold = "#dcb36a";
-    g.translate(300, 350);
-    dot(-8, 8, 242, 45, "#1c363336");
-    for (let i = 0; i < 5; i++) {
-      g.fillStyle = i % 2 ? "#65716b" : "#a5aa92";
-      g.fillRect(-210 - i * 4, -19 + i * 7, 420 + i * 8, 9);
-      g.fillStyle = "#b7ad91";
-      g.fillRect(-80 - i * 6, -13 + i * 6, 160 + i * 12, 3);
-    }
-    g.fillStyle = wash(-171, -20, "#766e5c", "#ece1c0", "#c1b393");
-    g.fillRect(-204, -192, 408, 172);
-    for (let i = 0; i < 430; i++) {
-      const u = r(-204, 204),
-        v = r(-175, -22);
-      line(u, v, u + r(-4, 4), v + r(-1, 18), r(0.3, 2), "#76654b35");
-    }
-    for (const h of [-165, -146, -32]) line(-212, h, 212, h, 11, "#4b392a");
-    for (const side of [-1, 1]) {
-      g.save();
-      g.scale(side, 1);
-      for (const x of [70, 201]) {
-        line(x, -186, x, -21, 15, "#342822");
-        line(x - 4, -154, x - 4, -24, 4, "#92543b");
-        line(x, -33, x, -18, 19, dark);
-        path("M" + (x - 8) + " -112l-29 -37h39z", "#49362c");
-      }
-      g.fillStyle = "#3e3026";
-      g.fillRect(0, -146, 63, 127);
-      g.fillRect(94, -126, 81, 73);
-      for (let i = 0; i < 6; i++) {
-        g.fillStyle = "#966343";
-        g.fillRect(i * 10, -138, 1, 111);
-        g.fillStyle = gold;
-        g.fillRect(100 + i * 12, -119, 7, 57);
-      }
-      for (let j = 0; j < 5; j++)
-        line(99, -116 + j * 13, 168, -116 + j * 13, 3, dark);
-      line(84, -50, 184, -50, 6, dark);
-      dot(12, -71, 4, 5, gold);
-      // Paper lanterns
-      line(219, -204, 219, -116, 2, dark);
-      for (const t of [-2, 0, 2])
-        line(219 + t, -103, 220 + t * 2, -62, 2, "#be5726");
-      dot(219, -114, 16, 25, "#9d2616");
-      dot(215, -113, 9, 21, "#e84f28");
-      for (let j = 0; j < 7; j++)
-        line(205, -129 + j * 5, 233, -129 + j * 5, 1, "#ffad4770");
-      for (const h of [-138, -90]) line(210, h, 228, h, 6, "#3f281b");
-      g.restore();
-    }
-    function roof(y: number, k: number) {
-      at(0, y, k, () => {
-        path(
-          "M-287 -60Q-252 -17 -101 -119L-113 -140Q-65 -112 0 -116Q74 -112 113 -140L101 -119Q240 -26 287 -60L268 -28Q197 3 0 -3Q-195 4 -268 -28Z",
-          dark,
-        );
-        for (let i = -60; i <= 60; i++) {
-          const x = i * 4.52,
-            z = Math.pow(Math.abs(i) / 60, 2.8);
-          line(
-            x * 0.38,
-            -109 - 14 * z,
-            x,
-            -14 - 29 * z,
-            3,
-            i % 4 ? "#506464" : "#70827c",
-          );
-          line(x * 0.38, -109 - 14 * z, x * 0.68, -63 - 21 * z, 2, "#233739");
-          dot(x, -9 - z * 30, 2, 3, "#a19172");
-        }
-        path(
-          "M-285 -67Q-255 -25 -108 -122Q-240 -16 -285 -67M285 -67Q255 -25 108 -122Q240 -16 285 -67",
-          "#a19475",
-        );
-        path(
-          "M-130 -147Q-96 -121 0 -127Q98 -121 130 -147L108 -117Q0 -100 -108 -117Z",
-          dark,
-        );
-        for (let i = -9; i <= 9; i++) {
-          const v = Math.pow(Math.abs(i) / 9, 3) * 22;
-          line(i * 13, -3 - v, i * 13, 10 - v, 6, "#653a24");
-          dot(i * 13, 6 - v, 2, 3, gold);
-        }
-      });
-    }
-    if (school && side) roof(-232, 0.75);
-    roof(-155, 1);
-    g.fillStyle = "#171f20";
-    g.fillRect(-55, -162, 110, 43);
-    g.strokeStyle = "#a9874c";
-    g.lineWidth = 2;
-    g.strokeRect(-52, -159, 104, 36);
-    g.font = "bold 25px serif";
-    g.textAlign = "center";
-    g.fillStyle = gold;
-    g.fillText(
-      school ? (side ? "雲 松" : "聽 雲") : side ? "青 溪" : "客 棧",
-      0,
-      -133,
-    );
-    paper(g, 290, 50, 0.35);
-  });
-}
-function plant(id: number) {
-  return plate(340, 380, (g) => {
-    const { r, line, dot, pine, at, path } = brushes(g, 1333 + id * 7861);
-    dot(171, 341, 122, 22, "#16363423");
-    const ink = ["#1b3635", "#314a40", "#503323"][id];
-    if (id < 3) {
-      pine(184, 343, 1.06, ink, id === 2 ? "#bd4f24" : "#8c8968", 4);
-      if (id === 2) {
-        for (let j = 0; j < 16; j++) {
-          const u = r(42, 310),
-            v = r(75, 212);
-          line(161, 210, u, v, 3, ink);
-          for (let t = 0; t < 120; t++) {
-            const a = r(0, 6.28),
-              m = r(0, 55);
-            dot(
-              u + Math.sin(a) * m,
-              v + Math.cos(a) * m * 0.56,
-              r(1, 7),
-              r(1, 4),
-              ["#b3391edb", "#dc6c27d9", "#852c1bdb", "#e09638c9"][t % 4],
-              a,
-            );
-          }
-        }
-      }
-    } else {
-      for (let j = 0; j < 7; j++) {
-        const u = r(85, 213),
-          v = r(14, 143),
-          d = r(-66, 67);
-        const c = ["#1b3735", "#47665a", "#69795d"][j % 3];
-        line(u, 342, u + d, v, r(3, 6), c);
-        for (let i = 1; i < 12; i++) {
-          const x = u + (d * i) / 12,
-            y = 342 + ((v - 342) * i) / 12;
-          line(x - 3, y, x + 3, y, 1.6, "#c2bb89");
-          if (i < 5) continue;
-          const dx = r(-82, 81);
-          line(x, y, x + dx, y - 32, 1.5, c);
-          for (let t = 0; t < 7; t++)
-            at(
-              x + dx,
-              y - 32,
-              r(0.36, 1.14),
-              () => path("M0 0Q16 -7 50 9Q21 0 0 0", c),
-              r(-1.3, 1.4) + (dx < 0 ? Math.PI : 0),
-            );
-        }
-      }
-    }
-    for (let i = 0; i < 122; i++) {
-      const x = r(83, 245),
-        y = r(332, 350);
-      line(
-        x,
-        y,
-        x + r(-17, 14),
-        y - r(4, 33),
-        r(0.7, 3),
-        i % 2 ? "#3c523cbd" : "#858962cd",
-      );
-    }
-  });
+function stamp(
+  g: Paper,
+  index: number,
+  x: number,
+  y: number,
+  width: number,
+  flip: boolean,
+) {
+  const sheet = stamps();
+  if (!sheet) return;
+  const [u, v, a, b] = plates[index],
+    h = (width * b) / a;
+  g.save();
+  g.translate(x, y);
+  if (flip) g.scale(-1, 1);
+  g.drawImage(
+    sheet,
+    u,
+    v,
+    a,
+    b,
+    -width * (index < 2 ? 0.3 : 0.5),
+    -h * 0.92,
+    width,
+    h,
+  );
+  g.restore();
 }
 export function landscape() {
-  const plants = new Map<number, HTMLCanvasElement>(),
-    houses = new Map<number, HTMLCanvasElement>();
-  let sky: HTMLCanvasElement,
-    key = "";
+  const sky = document.createElement("canvas");
+  let key = "";
+  const ready = () =>
+    Number(!!panorama.naturalWidth) + 2 * Number(!!motifs.naturalWidth);
   function backdrop(
     g: Paper,
     w: number,
@@ -191,162 +91,162 @@ export function landscape() {
     place: string,
     night: boolean,
   ) {
-    const version = [w, h, n, place, night].join();
-    if (version !== key) {
+    const version = [w, h, n, place, night, ready()].join();
+    if (key !== version) {
       key = version;
-      sky = plate(w, h, (t) => {
-        const { dot, ridge, birds, wash, pagoda } = brushes(t, n);
-        t.fillStyle = night
-          ? wash(0, h, "#344b59", "#b5ccc5", "#a4b7aa", "#79948b")
-          : wash(0, h, "#ebdcc0", "#f6eed7", "#c9ccab", "#a3ae8d");
-        t.fillRect(0, 0, w, h);
-        if (night) {
-          const x = w * 0.574,
-            y = h * 0.157;
-          const glow = t.createRadialGradient(x, y, 0, x, y, h * 0.145);
-          glow.addColorStop(0, "#fffde0dc");
-          glow.addColorStop(1, "#e9fdff00");
-          t.fillStyle = glow;
-          t.fillRect(0, 0, w, h * 0.32);
-          dot(x, y, h * 0.043, h * 0.043, "#fffde2");
-        } else dot(w * 0.574, h * 0.148, h * 0.052, h * 0.052, "#c5492d");
+      sky.width = w;
+      sky.height = h;
+      const t = sky.getContext("2d", { alpha: false })!;
+      const { r, wash, dot, at, path, line } = brushes(
+        t,
+        seed(String(n), place, "mist"),
+      );
+      const [region, focus, mirror] = regions[place] ?? regions["loc.qingxi"];
+      const [v, rowHeight] = rows[region];
+      // Keep the sail at the ferry. The school faces the distant eastern
+      // shore, the forest frames a narrow view of the western foothills.
+      const grove = place === "loc.bamboo";
+      const [u, span] = grove
+        ? [0, 520]
+        : place === "loc.school"
+          ? [717, 535]
+          : [0, 1254];
+      const cool = place === "loc.cavern" || place === "loc.summit";
+      const base = cool ? "#d3d6d1" : region === 1 ? "#e8e0d0" : "#f0e3d0";
+      const pale = cool ? "#9daaa7" : "#c4b69f";
+      t.fillStyle = wash(0, h, "#f5ebdf", base, base, pale);
+      t.fillRect(0, 0, w, h);
+      const portrait = w < h;
+      const bottom = h * (portrait ? 0.49 : 0.46);
+      if (panorama.naturalWidth) {
+        const b =
+          region === 1 && span < 1254
+            ? Math.min(rowHeight, Math.ceil((bottom * span) / w) + 65)
+            : rowHeight;
+        const width = Math.max(w, (bottom * span) / b) * r(1.025, 1.085);
+        const height = (width * b) / span;
+        const off = Math.max(
+          w - width,
+          Math.min(0, w * 0.5 - width * (focus + r(-0.026, 0.026))),
+        );
         t.save();
-        t.scale(w / 1390, h / 900);
-        ridge(
-          0,
-          334,
-          1392,
-          293,
-          "#8c9e91",
-          [
-            0.34, 0.7, 0.55, 0.71, 0.51, 0.32, 0.48, 0.68, 0.52, 0.3, 0.44,
-            0.34, 0.59, 0.92, 0.79, 0.92, 0.56, 0.33,
-          ],
-          0.34,
-        );
-        ridge(
-          0,
-          343,
-          1392,
-          247,
-          "#456562",
-          [
-            0.4, 0.61, 0.58, 0.34, 0.47, 0.71, 0.45, 0.34, 0.29, 0.27, 0.28,
-            0.56, 0.38, 0.48, 0.83, 0.74, 0.48, 0.73, 0.57, 0.24,
-          ],
-          0.6,
-        );
-        ridge(
-          0,
-          363,
-          1392,
-          139,
-          "#315653",
-          [
-            0.38, 0.95, 0.67, 0.34, 0.36, 0.24, 0.12, 0.21, 0.38, 0.3, 0.17,
-            0.47, 0.65, 0.78, 0.65, 0.49, 0.76,
-          ],
-          0.9,
-        );
-        t.restore();
-        t.save();
-        t.translate(w * 0.47, h * 0.315);
-        t.scale(h / 980, h / 980);
-        pagoda(0, -49, 0.61, "#425951");
-        ridge(
-          -120,
-          34,
-          241,
-          94,
-          "#40605b",
-          [0.12, 0.21, 0.47, 0.72, 0.83, 1, 0.85, 0.5, 0.26, 0.2, 0],
-          0.54,
+        if (mirror) {
+          t.translate(w, 0);
+          t.scale(-1, 1);
+        }
+        t.drawImage(
+          panorama,
+          u,
+          v,
+          span,
+          b,
+          off,
+          bottom - height,
+          width,
+          height,
         );
         t.restore();
         t.fillStyle = wash(
-          h * 0.27,
-          h * 0.385,
-          "#f5efda00",
-          "#eee8d6de",
-          "#c9ccab00",
+          bottom * 0.73,
+          bottom,
+          base + "00",
+          base + "33",
+          base + "ff",
         );
-        t.fillRect(0, h * 0.27, w, h * 0.12);
-        if (!night) birds(w * 0.512, h * 0.121, h * 0.0007);
-        if (["loc.ferry", "loc.summit", "loc.valley"].includes(place)) {
-          t.fillStyle = wash(
-            h * 0.273,
-            h * 0.48,
-            "#91ada300",
-            "#789891ed",
-            "#63837544",
+        t.fillRect(0, bottom * 0.73, w, bottom * 0.28);
+      }
+      if (grove) {
+        // Dense, pale groves in the distance, then a few darker culms
+        // framing the centre. Only repainted when the backdrop changes.
+        for (let i = 0; i < 18; i++) {
+          const near = i >= 12;
+          const width = Math.min(w * 0.67, h * (near ? 0.62 : 0.43));
+          const right = i % 2 === 0;
+          const edge = w * (near ? r(-0.09, 0.16) : r(-0.12, 0.46));
+          t.globalAlpha = near ? r(0.54, 0.85) : r(0.12, 0.35);
+          stamp(
+            t,
+            1,
+            right ? w - edge : edge,
+            h * r(0.34, 0.47),
+            width * r(0.66, 1.3),
+            right,
           );
-          t.fillRect(0, h * 0.273, w, h * 0.207);
-          const { line, at, path, r } = brushes(t, n);
-          for (let j = 0; j < 190; j++) {
-            const x = r(0, w),
-              y = r(0.31, 0.439) * h;
-            line(x, y, x + r(3, 64), y, r(0.2, 1.5), "#fff7d892");
-          }
-          if (place === "loc.ferry")
-            at(w * 0.37, h * 0.332, h / 840, () => {
-              path("M-73 -16Q-29 1 70 -13L54 -3L-47 1Z", "#352d22");
-              line(3, -95, 3, -8, 3, "#382d24");
-              path(
-                "M5 -90Q67 -36 42 -21L6 -24ZM-1 -68L-34 -26L-2 -19Z",
-                "#f5ddac",
-              );
-              for (let j = 0; j < 5; j++)
-                line(7, -28 - j * 10, 43 - j * 5, -24 - j * 11, 1, "#b89666");
-              path("M2 -98L-47 -80L2 -84Z", "#9d2a1e");
-            });
         }
-        if (place === "loc.cavern") {
-          const { at, path, r, line } = brushes(t, n + 39);
-          at(0, 0, 1, () => {
-            t.scale(w / 1000, h / 1000);
-            path(
-              "M0 476V0H1000V420L937 365L896 207L801 196L762 109L618 82L517 121L465 91L413 144L322 130L262 180L219 159L136 275Z",
-              "#172c2c",
+        t.globalAlpha = 1;
+      }
+      // Thinned washes and broken horizontal brush lines across the path.
+      for (let i = 0; i < 2300; i++) {
+        const x = r(0, w),
+          y = r(bottom * 0.9, h);
+        dot(
+          x,
+          y,
+          r(0.5, w * 0.096),
+          r(0.18, h * 0.008),
+          i % 2 ? "#776b590a" : "#fffbe810",
+          r(-0.08, 0.08),
+        );
+      }
+      for (const side of [-1, 1]) {
+        const x = side === 1 ? w : 0;
+        const bamboo = ["loc.bamboo", "loc.valley"].includes(place);
+        const size = Math.min(0.41 * w, 0.51 * h);
+        t.globalAlpha = 0.65;
+        stamp(
+          t,
+          bamboo ? 1 : 0,
+          x + side * size * 0.18,
+          h * r(0.59, 0.77),
+          size * r(0.7, 1.14),
+          side === 1,
+        );
+        t.globalAlpha = 0.86;
+        stamp(
+          t,
+          2,
+          x - side * size * 0.14,
+          h * r(0.76, 0.89),
+          size,
+          side === 1,
+        );
+        t.globalAlpha = 1;
+      }
+      if (place === "loc.cavern") {
+        at(0, 0, 1, () => {
+          t.scale(w / 1000, h / 900);
+          path(
+            "M0 470V0H1000V450L916 361L874 246L802 171L731 181L691 112L572 81L398 109L293 90L221 175L149 158L96 331Z",
+            "#292a2a",
+          );
+          for (let i = 0; i < 450; i++) {
+            const x = r(0, 1020);
+            line(
+              x,
+              -20,
+              x - r(9, 50),
+              r(16, 87) + Math.abs(x - 500) * 0.114,
+              r(1, 22),
+              "#88857e20",
             );
-            for (let i = 0; i < 230; i++) {
-              const x = r(0, 1000),
-                y = r(15, 83) + Math.abs(x - 500) * 0.07;
-              line(x, 0, x - 24, y, r(2, 20), "#84957b22");
-            }
-          });
-        }
-        if (place === "loc.ridge" || place === "loc.summit") {
-          t.save();
-          t.scale(w / 1000, h / 1000);
-          ridge(
-            0,
-            420,
-            1000,
-            370,
-            place === "loc.ridge" ? "#924a32" : "#4c616b",
-            [
-              0.56, 0.42, 0.2, 0.18, 0.3, 0.36, 0.16, 0.32, 0.6, 0.85, 0.72,
-              0.83,
-            ],
-            0.83,
-          );
-          t.restore();
-        }
-        const light = t.createRadialGradient(
-          w * 0.5,
-          h * 0.5,
-          0,
-          w * 0.5,
-          h * 0.53,
-          h * 0.8,
-        );
-        light.addColorStop(0, "#fbefd42b");
-        light.addColorStop(0.6, "#2a362700");
-        light.addColorStop(1, "#15262870");
-        t.fillStyle = light;
+          }
+        });
+      }
+      if (night || cool) {
+        t.fillStyle = night ? "#1d33466b" : "#37495630";
         t.fillRect(0, 0, w, h);
-        paper(t, w, h, 0.3);
-      });
+        if (night) {
+          const x = w * 0.53,
+            y = h * 0.154;
+          const glow = t.createRadialGradient(x, y, 0, x, y, h * 0.13);
+          glow.addColorStop(0, "#fffde0df");
+          glow.addColorStop(1, "#e9fdff00");
+          t.fillStyle = glow;
+          t.fillRect(0, 0, w, h * 0.32);
+          dot(x, y, h * 0.03, h * 0.03, "#fffbe6");
+        }
+      }
+      paper(t, w, h, 0.55);
     }
     g.drawImage(sky, 0, 0);
   }
@@ -357,28 +257,35 @@ export function landscape() {
     k: number,
     n: number,
     bamboo: boolean,
+    rock: boolean,
   ) {
-    const id = bamboo ? 3 + (n % 3) : n % 7 === 0 ? 2 : n % 2;
-    if (!plants.has(id)) plants.set(id, plant(id));
-    g.drawImage(plants.get(id)!, x - k * 2.35, y - k * 4.98, k * 4.73, k * 5.5);
-  }
-  function hall(
-    g: Paper,
-    x: number,
-    y: number,
-    k: number,
-    school: boolean,
-    side: boolean,
-  ) {
-    const id = Number(school) * 2 + Number(side);
-    if (!houses.has(id)) houses.set(id, cottage(school, side));
-    g.drawImage(
-      houses.get(id)!,
-      x - k * 3.32,
-      y - k * 3.88,
-      k * 6.65,
-      k * 4.54,
+    stamp(
+      g,
+      rock ? 2 : bamboo ? 1 : 0,
+      x,
+      y,
+      k * (rock ? 2.5 : 4.9),
+      !!(n % 2),
     );
   }
-  return { tree, backdrop, hall };
+  function hall(g: Paper, x: number, y: number, k: number, side: boolean) {
+    // Paint a wet edge underneath the ink so the veranda meets the road.
+    g.save();
+    g.translate(x, y);
+    g.scale(k, k * 0.22);
+    const base = g.createRadialGradient(0, 0, 0, 0, 0, 3.05);
+    base.addColorStop(0, "#48392bd6");
+    base.addColorStop(0.62, "#89775cc4");
+    base.addColorStop(1, "#d9cbb300");
+    g.fillStyle = base;
+    g.fillRect(-3.1, -3.1, 6.2, 6.2);
+    g.restore();
+    if (side) {
+      stamp(g, 3, x, y, k * 4.95, false);
+    } else {
+      stamp(g, 1, x - k * 0.6, y, k * 4.3, false);
+      stamp(g, 2, x, y + k * 0.25, k * 3.9, true);
+    }
+  }
+  return { tree, backdrop, hall, ready };
 }
