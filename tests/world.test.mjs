@@ -37,7 +37,7 @@ test("T02 BFS across 100 worlds, reload chunks out of order, walk back", () => {
       ]) {
         if (
           seen.has(p.join()) ||
-          Math.min(...p) !== 0 && !goals.has(p.join()) ||
+          (Math.min(...p) !== 0 && !goals.has(p.join())) ||
           Math.max(...p) > 201000 ||
           !m.walkable(...p)
         )
