@@ -14,12 +14,12 @@ T12,時鐘倒退、跳30天、反覆重開,無負收益，事件≤12槽／一�
 T13,事件時槽 0→5h、立即重開、再次達新槽,≤2個新結果；已有事件無重抽；每次面板有現況，區分新舊,reference test_event,通過,docs/evidence/ tests.txt、phone-return.jpg、journey.txt
 T14,商旅抵達、武館公告、竹林傳聞,逐一對應可核實狀態、事件ID、摘要；補貨不超cap、不改玩家背包,reference test_event / test_events_long（狀態；呈現未測）,通過,docs/evidence/ tests.txt、journey.json、summary.jpg；狀態與消息對照
 T15,同無指令無cap衝突的離線總時長分段／整段,合法角色收益、event slot 結果相同，訊息已讀及摘要批次允許不同,reference test_partition,通過,docs/evidence/ tests.txt；T12–15 含重複、零頭與完整 24 小時
-T16,transaction commit 前／後模擬 crash、雙分頁,最後有效存檔可讀、無雙領取、單 writer,無 P1 正式引擎測試,通過（瀏覽器中斷模擬）,docs/evidence/ platform.txt；IDB abort、成功後 reload、雙分頁排斥
+T16,transaction commit 前／後模擬 crash、雙分頁,最後有效存檔可讀、無雙領取、單 writer,無 P1 正式引擎測試,通過（瀏覽器中斷模擬）,docs/evidence/ platform.txt、restart.txt。IDB abort、提交後 Page.crash、雙分頁排斥
 T17,匯出還原、未知版本、損壞檔,正常還原；不支援拒絕並保留原檔；不覆蓋既有資料,無 P1 正式引擎測試,通過,docs/evidence/ platform.txt、tests.txt；下載、匯入、未知版本、校驗與引用拒絕
 T18,任務完成、買賣、背包滿、重複領獎,原子扣款、容量合法、唯一獎勵、沒有假完成,無 P1 正式引擎測試,通過,docs/evidence/ tests.txt；買賣、滿格、拾取及領獎冪等
-T19,與真實離線網路環境測試,冷啟動／續玩、學武戰鬥修練皆可用；無遠端必要依賴,無 P1 正式引擎測試,通過（Chromium 斷網）,docs/evidence/ journey.txt；快取後新分頁，前景實時走路，跨頁調牆鐘
-T20,桌面及手機直橫向測試,文字戰報、招式名、血條、撤退、新聞、移動均可操作；錄影或截圖證據,無 P1 正式引擎測試,通過（尺寸與觸控模擬）,docs/evidence/ platform.txt、phone-*.jpg、landscape-*.jpg、tablet-*.jpg、desktop-*.jpg
-T21,性能和大小,實測並與第11章目標比；不達標列調整與重新測量,無 P1 正式引擎測試,進行中,docs/evidence/ size.txt；長測及效能審查待結，指定硬體未測
+T19,與真實離線網路環境測試,冷啟動／續玩、學武戰鬥修練皆可用；無遠端必要依賴,無 P1 正式引擎測試,通過（Chromium 斷網）,docs/evidence/ journey.txt、restart.txt、package.txt。離線 Chromium 全新程序及實玩
+T20,桌面及手機直橫向測試,文字戰報、招式名、血條、撤退、新聞、移動均可操作；錄影或截圖證據,無 P1 正式引擎測試,通過（尺寸與觸控模擬）,docs/evidence/ platform.txt、package.txt、phone-*.jpg、landscape-*.jpg、tablet-*.jpg、desktop-*.jpg
+T21,性能和大小,實測並與第11章目標比；不達標列調整與重新測量,無 P1 正式引擎測試,通過（量測及調整重測，硬體未測）,docs/evidence/ size.txt、storage.txt、soak.txt、profile-*.txt、P2_測試報告.md。指定硬體與溫度未測
 T22,資料掃描與授權,無未審核上游文字、素材、代碼；來源／授權台帳及測試對應,無 P1 正式引擎測試,通過（本包範圍）,docs/evidence/ sources.txt、size.txt、開發進度.md 來源台帳
 T23,事件候選衝突、上限、歷史消息,不覆蓋重要 NPC、不中斷主線、不改當前 battle snapshot；已過期標歷史；read 不改世界結果,reference test_combat_frozen / test_events_long（部分）,通過,docs/evidence/ tests.txt、journey.json；衝突、延後到期、歷史、已讀及已接任務
 T24,背景／失焦／前景暫停,activeTick 暫停；只合法 catch-up、無雙算前景時間；恢復後戰報不追趕幾小時,無 P1 正式引擎測試,通過,docs/evidence/ lifecycle.txt；切頁、CDP freeze/resume、手動暫停
