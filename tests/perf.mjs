@@ -23,11 +23,21 @@ try {
     p.on("pageerror", (err) => errors.push(err.message));
     await p.addInitScript(() => {
       const native = requestAnimationFrame.bind(window);
+      // Count player draw submissions separately from scheduler callbacks.
+      let frameTime = 0;
+      const draw = WebGL2RenderingContext.prototype.drawArrays;
+      window.rendered = [];
+      WebGL2RenderingContext.prototype.drawArrays = function (...args) {
+        if (window.rendered.at(-1) !== frameTime)
+          window.rendered.push(frameTime);
+        return draw.apply(this, args);
+      };
       window.framesSeen = [];
       window.requestAnimationFrame = (cb) =>
         native((t) => {
           if (cb.name !== undefined && t !== window.framesSeen.at(-1))
             window.framesSeen.push(t);
+          frameTime = t;
           cb(t);
         });
     });
@@ -62,10 +72,17 @@ try {
           "travel:loc." + ["school", "qingxi", "bamboo", "qingxi"][trips++ % 4],
         );
       }
-      await p.evaluate(() => (window.framesSeen = []));
+      await p.evaluate(() => {
+        window.framesSeen = [];
+        window.rendered = [];
+      });
       await p.waitForTimeout(Math.min(30000, duration * 1000));
       const { metrics } = await cdp.send("Performance.getMetrics");
-      const frames = await p.evaluate(() => window.framesSeen.splice(0));
+      const [raf, gl] = await p.evaluate(() => [
+        window.framesSeen.splice(0),
+        window.rendered.splice(0),
+      ]);
+      const frames = gl.length ? gl : raf;
       const times = frames
         .slice(1)
         .map((v, i) => v - frames[i])
@@ -77,6 +94,12 @@ try {
         JSON.stringify({
           seconds: Math.round((performance.now() - start) / 1000),
           frames: times.length,
+          rafSamples: raf.length,
+          webglDraws: gl.length,
+          meanFps: +(
+            (times.length * 1000) /
+            times.reduce((a, b) => a + b, 0)
+          ).toFixed(2),
           p50ms: +p50.toFixed(1),
           p99ms: +p99.toFixed(1),
           medianFps: +(1000 / p50).toFixed(1),

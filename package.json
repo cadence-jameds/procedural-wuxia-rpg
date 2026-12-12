@@ -10,7 +10,8 @@
     "build": "tsc && vite build && node tools/cache.mjs",
     "test": "python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs",
     "types": "node tools/types.mjs",
-    "browser": "node tests/browser.mjs"
+    "browser": "node tests/browser.mjs",
+    "preview": "vite preview --port 4173 --strictPort"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0",
