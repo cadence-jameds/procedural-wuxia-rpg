@@ -7,7 +7,7 @@ const browser = await chromium.launch({
 });
 try {
   const ctx = await browser.newContext();
-  const p = await ctx.newPage({ viewport: { width: 800, height: 600 } });
+  const p = await ctx.newPage();
   p.setDefaultTimeout(7000);
   const cdp = await p.context().newCDPSession(p);
 

@@ -65,3 +65,55 @@ test("T02 opened chest stays empty on return", () => {
   assert.ok(send(structuredClone(s), c).length);
   assert.equal(bag(s).items[0].quantity, 1);
 });
+
+test("T18 full bag preserves pending quest and victory drop until enough space exists", () => {
+  const s = fresh();
+  Object.assign(s.player, anchor("loc.school"), { locationId: "loc.school" });
+  const questId = "quest.bandit";
+  ok(s, { type: "AcceptQuest", questId });
+  assert.ok(give(s, "item.sword", 30));
+  Object.assign(s.player, anchor("loc.bamboo"), { locationId: "loc.bamboo" });
+  s.actors["npc.bandit"].hp = 1;
+  ok(s, {
+    type: "StartCombat",
+    mode: "fight",
+    targetId: "npc.bandit",
+    confirmHostile: false,
+  });
+  for (let i = 0; i < 150 && s.activeCombat; i++) step(s);
+  assert.equal(s.quests[questId].state, "ready");
+  assert.equal(s.worldDeltas[0].value, 1);
+  Object.assign(s.player, anchor("loc.school"), { locationId: "loc.school" });
+  const claim = {
+    type: "TurnInQuest",
+    instanceId: s.quests[questId].instanceId,
+  };
+  assert.deepEqual(send(s, claim), ["行囊已滿"]);
+  assert.equal(bag(s).silver, 30);
+  assert.equal(s.quests[questId].state, "ready");
+  bag(s).items.pop();
+  ok(s, claim);
+  assert.equal(bag(s).silver, 45);
+  Object.assign(s.player, anchor("loc.bamboo"), { locationId: "loc.bamboo" });
+  const pickup = { type: "Interact", targetId: s.worldDeltas[0].id };
+  ok(s, pickup);
+  assert.ok(send(s, pickup).length);
+  assert.equal(bag(s).items.at(-1).quantity, 3);
+});
+test("C1 ordered inputs, passive growth and explicit realm confirmation", () => {
+  const s = fresh();
+  const buyTwo = command(s, buy, 2),
+    train = command(s, { type: "StartTraining", artId: "art.palm" }, 1);
+  assert.throws(() => step(s, [train, train]));
+  assert.deepEqual(step(s, [buyTwo, train]).errors, ["請先停止修練"]);
+  assert.equal(bag(s).silver, 30);
+  ok(s, { type: "StopActivity" });
+  const before = s.player.hp;
+  s.player.arts["art.palm"].level = 10;
+  s.player.arts["art.breath"] = { level: 5, xp: 0 };
+  ok(s, { type: "AdvanceRealm" });
+  assert.equal(s.player.realm, 1);
+  assert.equal(s.player.hp, before);
+  assert.equal(stats(s).hp, before + 5);
+  assert.ok(send(s, { type: "AdvanceRealm" }).length);
+});

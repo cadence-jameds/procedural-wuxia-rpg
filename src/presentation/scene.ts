@@ -1,5 +1,5 @@
-import type { GameSave, FightEvent, ActorState } from "../content/types.ts";
-import { art, move, loc } from "../content/data.ts";
+import type { GameSave, FightEvent } from "../content/types.ts";
+import { move, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed, next } from "../core/math.ts";
 import {
@@ -40,8 +40,7 @@ export function scene(root: HTMLElement) {
     audio ??= new AudioContext();
     if (audio.state === "suspended") void audio.resume();
   }
-  function receive(events: FightEvent[]) {
-    const time = performance.now();
+  function receive(events: FightEvent[], time = performance.now()) {
     for (const event of events) {
       cues.push({ time, event });
       if (
@@ -402,23 +401,60 @@ export function scene(root: HTMLElement) {
       const hurt = cues.findLast(
         (c) =>
           c.event.type === "HitResolved" &&
+          !["cancel", "miss"].includes(c.event.result) &&
           c.event.targetId === a.id &&
-          now - c.time < 260,
+          now - c.time < 300,
       );
-      const action = !a.alive
-        ? "fall"
-        : hurt?.event.type === "HitResolved"
-          ? hurt.event.appliedDamage
-            ? "hit"
-            : hurt.event.result
-          : blow
-            ? "attack"
-            : cast && now - cast.time < 360
-              ? "cast"
-              : self && s.offlineActivity
-                ? "sit"
-                : "idle";
-      const phase = walking && !settings.reduced ? sin(now * 0.017) : 0;
+      const hurtAge = hurt ? max(0, now - hurt.time) : Infinity;
+      const castAge = cast ? max(0, now - cast.time) : Infinity;
+      const windup =
+        cast?.event.type === "CastStarted"
+          ? move[cast.event.moveId].windupTicks * 50
+          : 1;
+      const running =
+        s.activeCombat?.stateByActor[a.id] === "retreat" ||
+        (walking && s.activeCombat);
+      let action = "idle",
+        pulse = 0.5 + 0.5 * sin(now * 0.003);
+      if (!a.alive) {
+        action = "fall";
+        pulse = min(1, hurtAge / 250);
+      } else if (blow && now - blow.time < 110) {
+        action = "attack";
+        pulse = 1 - max(0, now - blow.time) / 200;
+      } else if (hurt?.event.type === "HitResolved") {
+        action = ["block", "dodge", "parry"].includes(hurt.event.result)
+          ? hurt.event.result
+          : "hit";
+        pulse = sin((Math.PI * hurtAge) / 300);
+      } else if (castAge < windup) {
+        action = castAge < 85 && a.equipped.weapon ? "draw" : "cast";
+        pulse = min(1, castAge / (action === "draw" ? 85 : windup));
+      } else if (self && s.offlineActivity) action = "sit";
+      else if (running) {
+        action = "run";
+        pulse = 1;
+      } else if (walking) action = "walk";
+      const phase =
+        (walking || running) && !settings.reduced
+          ? sin(now * (running ? 0.024 : 0.017))
+          : 0;
+      if (action === "dodge" && !settings.reduced) x -= dir * S * 0.38 * pulse;
+      if (action === "sit" && !settings.reduced) {
+        o.strokeStyle = "#fffae2";
+        o.lineWidth = S * 0.021;
+        o.beginPath();
+        o.ellipse(
+          x,
+          y - S * 0.25,
+          S * (0.63 + 0.16 * pulse),
+          S * 0.18,
+          0,
+          0,
+          7,
+        );
+        o.stroke();
+      }
       ellipse(o, x, y, S * 0.55, S * 0.13, "#1a343238");
       mesh.draw(
         x,
@@ -436,7 +472,7 @@ export function scene(root: HTMLElement) {
         !!a.equipped.weapon,
         phase,
         settings.reduced ? "idle" : action,
-        1,
+        settings.reduced ? 0 : pulse,
       );
       const ly = s.activeCombat
         ? max(32 * dpi, H * 0.58 - 2 * S - 42 * dpi) + (self ? 27 * dpi : 0)
@@ -461,7 +497,7 @@ export function scene(root: HTMLElement) {
         target = e.targetId === p.id ? p : s.actors[e.targetId];
       const [x, y] = project(a.xMm, a.zMm),
         [tx, ty] = project(target.xMm, target.zMm),
-        u = (now - time) / 1000;
+        u = max(0, now - time) / 1000;
       if (!settings.reduced && u < 0.34) {
         o.save();
         o.translate(x, y - S);
@@ -487,6 +523,17 @@ export function scene(root: HTMLElement) {
           o.arc(d, h, (0.4 + u * 3) * S, 0, 7);
         } else o.arc(0, 0, max(S, d) * (0.6 + u * 2), -0.7, 0.7);
         o.stroke();
+        if (e.result === "parry" || e.result === "block") {
+          o.lineWidth = 0.04 * S;
+          for (let k = 0; k < 9; k++) {
+            const a = (k * Math.PI * 2) / 9,
+              l = S * (0.12 + u * 1.7);
+            o.beginPath();
+            o.moveTo(d * 0.6 + cos(a) * l, h * 0.6 + sin(a) * l);
+            o.lineTo(d * 0.6 + cos(a) * l * 1.6, h * 0.6 + sin(a) * l * 1.6);
+            o.stroke();
+          }
+        }
         o.restore();
       }
       if (u > 0.68) continue;
@@ -526,6 +573,7 @@ export function scene(root: HTMLElement) {
     zoom: (v: number) => (zoom = v),
     reset: () => {
       cues = [];
+      last = 0;
       cache = "";
     },
   };

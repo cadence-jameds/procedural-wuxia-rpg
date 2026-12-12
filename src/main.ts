@@ -339,7 +339,17 @@ function summary() {
               x.levelBefore +
               " → " +
               x.levelAfter +
-              " 級</p>",
+              " 級" +
+              (x.stopReason
+                ? "　" +
+                  {
+                    cap: "已圓滿",
+                    duration: "本次閉關已滿八小時",
+                    gate: "已達門檻",
+                    full: "已滿",
+                  }[x.stopReason]
+                : "") +
+              "</p>",
           )
           .join("") +
         (q.clockWarning ? "<b>時鐘倒退，未重複結算。</b>" : "") +
@@ -352,6 +362,7 @@ function summary() {
         ),
     ) +
       newsList(true) +
+      (q.eventIds.length > 3 ? btn("news", "查閱全部紀事") : "") +
       btn("close", s.activeCombat ? "繼續交手" : "繼續行旅", "primary"),
     true,
   );
@@ -426,9 +437,9 @@ function arts() {
             a.rateMilliPerSec / 1000 +
             " / 秒" +
             hint(
-              "已用 " +
+              '已用 <span id="elapsed">' +
                 Math.floor(a.elapsedEligibleMs / 1000) +
-                " 秒，上限 " +
+                "</span> 秒，上限 " +
                 a.maxDurationMs / 3600000 +
                 " 小時。",
             ) +
@@ -940,7 +951,7 @@ async function act(action: string) {
       return;
     case "read": {
       const e = s.eventJournal.find((x) => x.eventId === id)!;
-      if (!paused) send({ type: "ReadNews", eventId: id });
+      send({ type: "ReadNews", eventId: id });
       show(
         "detail",
         loc[e.locationId].name,
@@ -1046,10 +1057,7 @@ window.onkeydown = (e) => {
   if (!page && playing) keys.add(e.key.toLowerCase());
 };
 window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
-window.onblur = () => {
-  keys.clear();
-  joy = [0, 0];
-};
+
 function key(a: string, b: string) {
   return Number(keys.has(a) || keys.has(b));
 }
@@ -1159,6 +1167,17 @@ async function frame(now: number) {
         if (errors.length) notify(errors[0]);
         else if (
           inputs.some(
+            (c) =>
+              c.type === "Interact" &&
+              (c.targetId === "chest.qingxi" || c.targetId.startsWith("drop.")),
+          )
+        )
+          notify("拾得青葉草一束");
+        else if (activity && !s.offlineActivity && !inputs.length) {
+          notify("修練結束，進度已保存");
+          current();
+        } else if (
+          inputs.some(
             (x) =>
               ![
                 "MoveTo",
@@ -1175,6 +1194,13 @@ async function frame(now: number) {
       }
     }
     if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();
+    if (page === "arts" && s.offlineActivity && s.activeTick % 20 === 0) {
+      const elapsed = $("#elapsed");
+      if (elapsed)
+        elapsed.textContent = String(
+          Math.floor(s.offlineActivity.elapsedEligibleMs / 1000),
+        );
+    }
     hud();
   }
   if (!hidden) view.render(s, now);
@@ -1212,11 +1238,18 @@ async function boot() {
     s = await unpack(entry);
     revision = s.revision;
   }
-  const pref = JSON.parse(localStorage.getItem("qingxi-prefs") ?? "{}");
+  let pref: Record<string, unknown> = {};
+  try {
+    pref = JSON.parse(localStorage.getItem("qingxi-prefs") ?? "{}") ?? {};
+  } catch {
+    notify("偏好設定無法讀取，已採用預設顯示");
+  }
   for (const k of Object.keys(view.settings) as (keyof typeof view.settings)[])
     if (typeof pref[k] === "boolean") view.settings[k] = pref[k];
-  if (pref.zoom) zoom = pref.zoom;
-  if (pref.font) font = pref.font;
+  if (typeof pref.zoom === "number" && pref.zoom >= 0.7 && pref.zoom <= 1.5)
+    zoom = pref.zoom;
+  if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 20)
+    font = pref.font;
   prefs();
   home();
   requestAnimationFrame(loop);

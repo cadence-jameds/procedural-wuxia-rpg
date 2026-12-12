@@ -55,13 +55,18 @@ export function troupe(canvas: HTMLCanvasElement) {
     pulse: number,
   ) {
     const lean =
-      action === "hit"
+      pulse *
+      (action === "hit"
         ? -0.24
         : action === "dodge"
           ? -0.38
           : action === "attack"
             ? 0.29
-            : 0;
+            : action === "run"
+              ? 0.17
+              : action === "cast"
+                ? -0.12
+                : 0);
     const sit = action === "sit" ? 0.3 : 0,
       fall = action === "fall" ? pulse * 1.35 : 0;
     function vertex([a, h, z]: V, c: number, b: number) {
@@ -101,12 +106,20 @@ export function troupe(canvas: HTMLCanvasElement) {
     const ink = 0x1d2e32,
       gold = 0xe8bf79,
       skin = 0xffdbac;
+    const drawProgress = action === "draw" ? pulse : 0;
     const hip: V = [0, 0.77 - sit, 0],
-      neck: V = [lean, 1.4 - sit + Math.abs(phase) * 0.055, 0];
+      neck: V = [
+        lean,
+        1.4 -
+          sit +
+          Math.abs(phase) * 0.055 +
+          (action === "idle" ? 0.02 * pulse : 0),
+        0,
+      ];
     for (const k of [-1, 1]) {
       const foot: V = [
-        k * (0.16 + phase * 0.29 + sit),
-        0.08 + Math.max(0, phase * k * 0.18),
+        k * (0.16 + phase * (action === "run" ? 0.44 : 0.29) + sit),
+        0.08 + Math.max(0, phase * k * (action === "run" ? 0.32 : 0.18)),
         k * 0.13,
       ];
       tube(foot, [k * 0.08, hip[1], k * 0.1], 0.075, 0.112, ink);
@@ -132,9 +145,23 @@ export function troupe(canvas: HTMLCanvasElement) {
       ];
       const hand: V = [
         lean +
-          (strike ? 0.87 : cast ? -0.09 : guard ? 0.39 : 0.23) +
+          (strike && k === 1
+            ? 0.23 + 0.67 * pulse
+            : cast
+              ? 0.23 - 0.36 * pulse
+              : guard
+                ? 0.39
+                : 0.23) +
           phase * k * 0.28,
-        neck[1] + (strike ? -0.03 : cast ? 0.15 : guard ? 0.04 : -0.49) + sit,
+        neck[1] +
+          (strike && k === 1
+            ? -0.49 + 0.48 * pulse
+            : cast
+              ? -0.49 + 0.65 * pulse
+              : guard
+                ? 0.04
+                : -0.49 + 0.72 * drawProgress) +
+          sit,
         0.23 * k,
       ];
       tube([lean, neck[1] - 0.06, 0.18 * k], elbow, 0.125, 0.128, robe);
@@ -144,8 +171,9 @@ export function troupe(canvas: HTMLCanvasElement) {
         tube(
           hand,
           [
-            hand[0] + (strike ? 1.25 : guard ? 0.15 : -0.97),
-            hand[1] + (strike ? 0.12 : guard ? 1.1 : -0.55),
+            hand[0] + (strike ? 1.25 : guard ? 0.15 : -0.97 + drawProgress),
+            hand[1] +
+              (strike ? 0.12 : guard ? 1.1 : -0.55 + 1.62 * drawProgress),
             0.25,
           ],
           0.048,
@@ -169,6 +197,22 @@ export function troupe(canvas: HTMLCanvasElement) {
       0.095,
       0.1,
       ink,
+    );
+    tube(
+      [lean + 0.11, h + 0.21, 0.13],
+      [lean + 0.16, h + 0.21, 0.13],
+      0.018,
+      0.014,
+      ink,
+      5,
+    );
+    tube(
+      [lean + 0.07, h + 0.25, 0.145],
+      [lean + 0.17, h + 0.24, 0.145],
+      0.015,
+      0.01,
+      ink,
+      5,
     );
     if (hat) {
       tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.45, 0.04, 0xd8a558, 12);

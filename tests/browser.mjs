@@ -175,14 +175,26 @@ try {
   assert.equal(final.rewardLedger.length, 2);
   await click("log");
   await shot("battle-log");
+  await click("close");
+  await travel("school", "master");
+  await click("npc:npc.master");
+  await p.getByRole("button", { name: /交付/ }).tap();
+  await p.waitForTimeout(550);
+  const completed = await read();
+  assert.equal(completed.quests["quest.bandit"].state, "completed");
+  assert.equal(completed.rewardLedger.length, 3);
+  assert.equal(completed.inventories["inventory.player"].silver, 35);
+  await click("close");
+  await click("tasks");
+  await shot("completed");
   writeFileSync(
     dir + "journey.json",
     JSON.stringify(
       {
         seed: final.worldSeed,
-        tick: final.activeTick,
-        quests: final.quests,
-        rewards: final.rewardLedger,
+        tick: completed.activeTick,
+        quests: completed.quests,
+        rewards: completed.rewardLedger,
         summary: trained.lastSummary,
         region: trained.regionEvents,
         events: trained.eventJournal,

@@ -18,6 +18,18 @@ test("T17 round trip, corrupted bytes, unknown versions and malformed references
     (x) => (x.player.loadout.internal = "art.missing"),
     (x) => delete x.actors["npc.master"],
     (x) => (x.extra = 1),
+    (x) => x.rewardLedger.push("reward.battle.1"),
+    (x) => (x.player.locationId = "loc.bamboo"),
+    (x) => (x.npcStates["npc.bandit"].logicLocationId = "loc.school"),
+    (x) =>
+      x.worldDeltas.push({
+        id: "drop.bad",
+        kind: "opened",
+        targetId: "item.herb",
+        value: 1,
+        revision: 1,
+        eventId: null,
+      }),
   ]) {
     const bad = fresh();
     change(bad);

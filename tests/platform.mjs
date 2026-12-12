@@ -58,13 +58,11 @@ async function run([device, width, height]) {
     );
   }
   async function upload(x) {
-    await p
-      .locator("#file")
-      .setInputFiles({
-        name: "test.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(JSON.stringify(x)),
-      });
+    await p.locator("#file").setInputFiles({
+      name: "test.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(x)),
+    });
     await p.waitForTimeout(550);
   }
   try {

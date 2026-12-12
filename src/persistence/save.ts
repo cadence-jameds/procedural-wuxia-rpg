@@ -14,7 +14,7 @@ import type { GameSave } from "../content/types.ts";
 import { bag, stats, need } from "../core/math.ts";
 import { rate } from "../sim/time.ts";
 import { loadout } from "../sim/game.ts";
-import { map } from "../world/world.ts";
+import { map, nearest, distance2 } from "../world/world.ts";
 export function canonical(v: unknown): string {
   if (
     v === null ||
@@ -38,6 +38,9 @@ export function canonical(v: unknown): string {
       .join(",") +
     "}"
   );
+}
+function tSafe(now: number, start: number, limit: number) {
+  return now >= start && now - start < limit;
 }
 export function migrateSave(raw: unknown, target = 1) {
   check(valid(raw, "GameSave"), "存檔結構不符");
@@ -67,6 +70,10 @@ export function migrateSave(raw: unknown, target = 1) {
     p.id === "actor.player" &&
       p.templateId === "template.player" &&
       p.alive &&
+      p.inventoryId === "inventory.player" &&
+      p.locationId === nearest(p).id &&
+      p.name.trim() &&
+      s.worldSeed.trim() &&
       p.name.length <= 16 &&
       Object.values(p.attributes).reduce((a, b) => a + b) === 72 &&
       Object.values(p.attributes).every((v) => v <= 16),
@@ -74,9 +81,17 @@ export function migrateSave(raw: unknown, target = 1) {
   );
   check(
     Object.keys(s.actors).length === C.npcs.length &&
+      Object.keys(s.npcStates).length === C.npcs.length &&
+      Object.keys(s.shops).length === C.shops.length &&
+      Object.keys(s.factions).length === C.factions.length &&
+      C.factions.every((f) => Object.hasOwn(s.factions, f.id)) &&
       C.npcs.every(
         (n) =>
           s.actors[n.id]?.id === n.id &&
+          s.actors[n.id].templateId === n.id &&
+          s.actors[n.id].name === n.name &&
+          (n.hostile || s.actors[n.id].alive) &&
+          loc[s.actors[n.id].locationId]?.npcIds.includes(n.id) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
       ),
@@ -140,7 +155,8 @@ export function migrateSave(raw: unknown, target = 1) {
   for (const def of C.shops) {
     const store = s.shops[def.id];
     check(
-      store?.locationId === def.locationId &&
+      store?.id === def.id &&
+        store.locationId === def.locationId &&
         store.stock.length === def.stock.length &&
         store.stock.every(
           (x, i) =>
@@ -151,10 +167,46 @@ export function migrateSave(raw: unknown, target = 1) {
       "庫存有誤",
     );
   }
+  const battleRewards = s.rewardLedger.filter((id) =>
+    /^reward\.battle\.\d+$/.test(id),
+  );
+  check(
+    battleRewards.length === Number(!s.actors["npc.bandit"].alive) &&
+      s.rewardLedger.every(
+        (id) =>
+          battleRewards.includes(id) ||
+          Object.values(s.quests).some(
+            (q) => q.rewardEventId === id && q.state === "completed",
+          ),
+      ),
+    "獎勵與世界狀態不符",
+  );
+  check(
+    s.worldDeltas.length <= 2 &&
+      new Set(s.worldDeltas.map((x) => x.id)).size === s.worldDeltas.length &&
+      s.worldDeltas.every(
+        (x) =>
+          x.kind === "opened" &&
+          (x.id === "chest.qingxi"
+            ? x.targetId === x.id && x.value === 1
+            : x.targetId === "item.herb" &&
+              x.value <= 1 &&
+              x.id.startsWith("drop.") &&
+              x.eventId === "reward." + x.id.slice(5) &&
+              battleRewards.includes(x.eventId)),
+      ),
+    "世界變更錯誤",
+  );
   for (const [id, q] of Object.entries(s.quests))
     check(
       quest[id] &&
         id === q.questId &&
+        q.objectiveProgress.length === 1 &&
+        q.objectiveProgress[0] <= 1 &&
+        (!["ready", "completed"].includes(q.state) ||
+          (q.objectiveProgress[0] === 1 &&
+            (id !== "quest.bandit" || !s.actors["npc.bandit"].alive))) &&
+        q.rewardEventId === (q.state === "completed" ? "reward." + id : null) &&
         (q.state === "completed") === s.rewardLedger.includes("reward." + id),
       "委託有誤",
     );
@@ -162,7 +214,15 @@ export function migrateSave(raw: unknown, target = 1) {
     check(
       (id === p.id || npc[id]) &&
         m.nextWaypoint < m.path.length &&
-        m.path.every((pt) => map(s).walkable(pt.xMm, pt.zMm)),
+        m.path.at(-1)?.xMm === m.targetX &&
+        m.path.at(-1)?.zMm === m.targetZ &&
+        m.path.every(
+          (pt, i) =>
+            map(s).walkable(pt.xMm, pt.zMm) &&
+            (i === 0 || distance2(pt, m.path[i - 1]) <= 2000 ** 2),
+        ) &&
+        distance2(id === p.id ? p : s.actors[id], m.path[m.nextWaypoint]) <=
+          2000 ** 2,
       "路線有誤",
     );
   if (a) {
@@ -186,10 +246,21 @@ export function migrateSave(raw: unknown, target = 1) {
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
+        (b.mode === "spar"
+          ? e.hp > 1 &&
+            p.hp > 1 &&
+            ["both", "spar"].includes(loc[p.locationId].allowedCombatMode)
+          : npc[e.id].hostile &&
+            loc[p.locationId].allowedCombatMode === "both") &&
+        b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
+        tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
+        (b.stateByActor[p.id] !== "retreat" ||
+          b.retreatDeadlineByActor[p.id] > s.activeTick) &&
         b.startedTick <= s.activeTick &&
         b.actorIds.every(
           (id) =>
             b.cooldowns[id] &&
+            Object.keys(b.cooldowns[id]).every((k) => move[k]) &&
             b.stateByActor[id] &&
             b.approachDeadlineByActor[id] !== undefined &&
             b.practiceGainByActor[id] !== undefined,
@@ -207,6 +278,14 @@ export function migrateSave(raw: unknown, target = 1) {
       check(
         m &&
           q.battleId === b.battleId &&
+          q.actionSeq > 0 &&
+          q.actionSeq <= b.actionSeq &&
+          q.startTick >= b.startedTick &&
+          q.actionId === b.battleId + "." + q.actionSeq &&
+          (q.actorId === p.id ? p : e).loadout.external === m.artId &&
+          (q.actorId === p.id ? p : e).arts[m.artId]?.level >=
+            m.requiredLevel &&
+          q.hitBitmap < 2 ** m.impactOffsetsTicks.length &&
           q.actorId !== q.targetId &&
           [q.actorId, q.targetId].every((id) => b.actorIds.includes(id)) &&
           q.startTick <= s.activeTick &&
@@ -226,12 +305,30 @@ export function migrateSave(raw: unknown, target = 1) {
   const r = s.regionEvents;
   check(
     r.threatByLocation["loc.bamboo"] !== undefined &&
+      Object.keys(r.threatByLocation).length === 1 &&
+      (!r.visitor ||
+        (r.visitor.actorId === "npc.merchant" &&
+          r.visitor.locationId === "loc.qingxi")) &&
+      (!r.notice ||
+        (r.notice.questId === "quest.bandit" &&
+          r.notice.locationId === "loc.school")) &&
+      Object.keys(s.eventCooldowns).every((id) =>
+        C.jianghuEvents.some((e) => e.id === id),
+      ) &&
+      (!s.lastSummary ||
+        (s.lastSummary.trainingGains.every((x) => p.arts[x.artId]) &&
+          s.lastSummary.eventIds.every((id) =>
+            s.eventJournal.some((e) => e.eventId === id),
+          ))) &&
       new Set(s.eventJournal.map((e) => e.eventId)).size ===
         s.eventJournal.length &&
       s.eventJournal.every(
         (e) =>
           loc[e.locationId] &&
-          C.logTemplates[e.newsTemplateId] &&
+          Object.hasOwn(C.logTemplates, e.newsTemplateId) &&
+          e.ruleVersion === 1 &&
+          e.occurredEventClockMs === e.slot * R.jianghu.slotMs &&
+          e.actorIds.every((id) => npc[id]) &&
           e.slot < s.nextEventSlot,
       ),
     "消息游標有誤",
@@ -240,7 +337,11 @@ export function migrateSave(raw: unknown, target = 1) {
     if (ref)
       check(
         s.eventJournal.some(
-          (e) => e.eventId === ref.eventId && e.status === "active",
+          (e) =>
+            e.eventId === ref.eventId &&
+            e.status === "active" &&
+            e.locationId === ref.locationId &&
+            e.kind === (ref === r.notice ? "notice" : "arrival"),
         ),
         "消息引用失效",
       );
