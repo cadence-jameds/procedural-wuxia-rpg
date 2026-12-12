@@ -213,7 +213,15 @@ export function route(s: GameSave, from: Point, to: Point) {
   return null;
 }
 export function go(s: GameSave, a: ActorState, to: Point) {
-  const path = route(s, a, to);
+  const { walkable } = map(s);
+  const path =
+    distance2(a, to) < 500 ** 2
+      ? walkable(a.xMm, to.zMm) &&
+        walkable(to.xMm, a.zMm) &&
+        walkable(to.xMm, to.zMm)
+        ? [point(to.xMm, to.zMm)]
+        : null
+      : route(s, a, to);
   check(path, "此處無路可通");
   s.movement[a.id] = {
     targetX: to.xMm,

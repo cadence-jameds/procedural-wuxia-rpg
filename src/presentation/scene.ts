@@ -145,15 +145,28 @@ export function scene(root: HTMLElement) {
     g.stroke();
     for (const l of Object.values(loc))
       ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#dacaaa");
-    for(const l of Object.values(loc))if(l.safe){
-      g.save();g.translate(l.anchorX/1000,l.anchorZ/1000)
-      for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){
-       if(i*i+j*j>27)continue
-       g.fillStyle=['#d4c6ab','#e1d4bb','#e7d9bf','#dbcfb5'][floor(rand()*4)]
-       g.beginPath();g.roundRect(j*1.28+(i%2)*.54-.6,i*.79-.38,1.24,.74,.08);g.fill()
+    for (const l of Object.values(loc))
+      if (l.safe) {
+        g.save();
+        g.translate(l.anchorX / 1000, l.anchorZ / 1000);
+        for (let i = -5; i <= 5; i++)
+          for (let j = -4; j <= 4; j++) {
+            if (i * i + j * j > 27) continue;
+            g.fillStyle = ["#d4c6ab", "#e1d4bb", "#e7d9bf", "#dbcfb5"][
+              floor(rand() * 4)
+            ];
+            g.beginPath();
+            g.roundRect(
+              j * 1.28 + (i % 2) * 0.54 - 0.6,
+              i * 0.79 - 0.38,
+              1.24,
+              0.74,
+              0.08,
+            );
+            g.fill();
+          }
+        g.restore();
       }
-      g.restore()
-    }
     for (let i = 0; i < 550; i++) {
       const x = floor(X / 10000) * 10 + (rand() - 0.38) * (W / S + 35),
         z = floor(Z / 10000) * 10 + (rand() - 0.35) * ((H / S) * 2 + 34);
@@ -257,9 +270,13 @@ export function scene(root: HTMLElement) {
           id: "edge." + i + "." + side,
         });
       }
-    const center=anchor(s.player.locationId)
-    for(let i=-7;i<=7;i++){
-      trees.push({...point(center.xMm+1350*i,center.zMm-4300),radius:300,id:'hedge.'+i})
+    const center = anchor(s.player.locationId);
+    for (let i = -7; i <= 7; i++) {
+      trees.push({
+        ...point(center.xMm + 1350 * i, center.zMm - 4300),
+        radius: 300,
+        id: "hedge." + i,
+      });
     }
     for (const p of trees.sort((a, b) => a.zMm - b.zMm)) {
       if ((abs(p.zMm) < 2500 && p.xMm > 0) || (abs(p.xMm) < 2500 && p.zMm > 0))
@@ -271,16 +288,22 @@ export function scene(root: HTMLElement) {
     }
     for (const p of buildings) {
       const [x, y] = project(p.xMm, p.zMm);
-      if (y > 0 && y < H + 4 * S) hall(x, y, S*.83);
+      if (y > 0 && y < H + 4 * S) hall(x, y, S * 0.83);
     }
-    if(!s.worldDeltas.some(d=>d.id==='chest.qingxi')){
-      const [x,y]=project(-2500,1500)
-      g.save();g.translate(x,y);g.scale(S,S)
-      ellipse(g,0,0,.61,.12,'#2e412944')
-      g.fillStyle='#693b25';g.fillRect(-.44,-.58,.88,.59)
-      g.fillStyle='#ab6335';g.fillRect(-.41,-.55,.82,.18)
-      g.fillStyle='#e4aa55';for(const x of [-.33,.27])g.fillRect(x,-.58,.06,.58)
-      g.fillRect(-.06,-.43,.12,.16);g.restore()
+    if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
+      const [x, y] = project(-2500, 1500);
+      g.save();
+      g.translate(x, y);
+      g.scale(S, S);
+      ellipse(g, 0, 0, 0.61, 0.12, "#2e412944");
+      g.fillStyle = "#693b25";
+      g.fillRect(-0.44, -0.58, 0.88, 0.59);
+      g.fillStyle = "#ab6335";
+      g.fillRect(-0.41, -0.55, 0.82, 0.18);
+      g.fillStyle = "#e4aa55";
+      for (const x of [-0.33, 0.27]) g.fillRect(x, -0.58, 0.06, 0.58);
+      g.fillRect(-0.06, -0.43, 0.12, 0.16);
+      g.restore();
     }
     const veil = g.createLinearGradient(0, H * 0.22, 0, H * 0.39);
     veil.addColorStop(0, "#e2e8da00");
@@ -292,7 +315,12 @@ export function scene(root: HTMLElement) {
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;
     last = now;
-    const dpi = settings.low ? 1 : min(1.5, devicePixelRatio);
+    const pixelBudget = settings.low ? 600000 : 1400000;
+    const dpi = min(
+      settings.low ? 1 : 1.5,
+      devicePixelRatio,
+      Math.sqrt(pixelBudget / (root.clientWidth * root.clientHeight)),
+    );
     W = round(root.clientWidth * dpi);
     H = round(root.clientHeight * dpi);
     if (!W || !H) return;
@@ -306,7 +334,16 @@ export function scene(root: HTMLElement) {
     X = p.xMm;
     Z = p.zMm;
     base = height(s.worldSeed, X, Z);
-    const key = [W, H, X, Z, S, s.worldSeed, p.locationId,s.worldDeltas.length].join(":");
+    const key = [
+      W,
+      H,
+      X,
+      Z,
+      S,
+      s.worldSeed,
+      p.locationId,
+      s.worldDeltas.length,
+    ].join(":");
     if (key !== cache) {
       paint(s);
       cache = key;
@@ -401,7 +438,9 @@ export function scene(root: HTMLElement) {
         settings.reduced ? "idle" : action,
         1,
       );
-      const ly = s.activeCombat ? max(32*dpi,H*.58-2*S-42*dpi)+(self?27*dpi:0) : max(16*dpi,y-2*S-15*dpi);
+      const ly = s.activeCombat
+        ? max(32 * dpi, H * 0.58 - 2 * S - 42 * dpi) + (self ? 27 * dpi : 0)
+        : max(16 * dpi, y - 2 * S - 15 * dpi);
       if (!self || cast || s.activeCombat)
         label(
           cast && cast.event.type === "CastStarted"
@@ -415,7 +454,8 @@ export function scene(root: HTMLElement) {
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });
     }
     mesh.flush();
-    for (const { time, event: e } of cues) {
+    const counts: Record<string, number> = {};
+    for (const { time, event: e } of cues.slice().reverse()) {
       if (e.type !== "HitResolved" || e.result === "cancel") continue;
       const a = e.actorId === p.id ? p : s.actors[e.actorId],
         target = e.targetId === p.id ? p : s.actors[e.targetId];
@@ -449,10 +489,17 @@ export function scene(root: HTMLElement) {
         o.stroke();
         o.restore();
       }
+      if (u > 0.68) continue;
+      const idx = counts[e.targetId] ?? 0;
+      counts[e.targetId] = idx + 1;
+      const side = target === p ? -1 : 1;
+      const compact = H / dpi < 540;
       label(
         results[e.result] + (e.appliedDamage ? " −" + e.appliedDamage : ""),
-        tx,
-        ty + 18 * dpi + (settings.reduced ? 0 : u * 28 * dpi),
+        compact ? W / 2 + side * 118 * dpi : W / 2 + side * 61 * dpi,
+        (compact ? H * 0.54 : H * 0.58 + 22 * dpi) +
+          idx * 26 * dpi +
+          (settings.reduced ? 0 : u * 10 * dpi),
         e.appliedDamage ? "#a33a27" : "#245951",
       );
     }

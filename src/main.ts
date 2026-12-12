@@ -702,6 +702,7 @@ function showMap() {
 }
 let pending: Input[] = [];
 function send(input: Input) {
+  if (input.type === "StartCombat") $("#toast").hidden = true;
   pending.push(input);
 }
 function current() {
@@ -1003,7 +1004,7 @@ async function act(action: string) {
 document.onclick = (e) => {
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
-  if (busy) {
+  if (busy && id !== "retreat") {
     notify("存檔中，請稍候");
     return;
   }
@@ -1095,6 +1096,7 @@ async function enter(next: GameSave, returning: boolean) {
     lag = 0;
     last = performance.now();
     hud();
+    $("#toast").hidden = true;
     if (returning) summary();
   } finally {
     busy = false;
@@ -1145,10 +1147,10 @@ async function frame(now: number) {
           inputs.map((x, j) => command(s, x, j)),
         );
         if (
-          (inputs.some((c) => c.type !== "MoveTo") ||
-            events.length ||
-            s.player.locationId !== old ||
-            activity !== !!s.offlineActivity)
+          inputs.some((c) => c.type !== "MoveTo") ||
+          events.length ||
+          s.player.locationId !== old ||
+          activity !== !!s.offlineActivity
         ) {
           busy = true;
           await checkpoint();
@@ -1170,7 +1172,6 @@ async function frame(now: number) {
           notify("已完成 · 進度已保存");
         if (inputs.length) current();
         if (events.length) view.receive(events);
-
       }
     }
     if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();
@@ -1182,8 +1183,9 @@ async function frame(now: number) {
 function loop(t: number) {
   void frame(t).catch(fatal);
 }
-document.addEventListener("visibilitychange", () => {
-  hidden = document.hidden;
+function visibility(next: boolean) {
+  if (hidden === next) return;
+  hidden = next;
   keys.clear();
   joy = [0, 0];
   last = performance.now();
@@ -1193,7 +1195,16 @@ document.addEventListener("visibilitychange", () => {
     pending = [];
     void checkpoint().catch(() => {});
   } else void enter(s, true).catch(fatal);
-});
+}
+document.addEventListener("visibilitychange", () =>
+  visibility(document.hidden || !document.hasFocus()),
+);
+window.addEventListener("blur", () => visibility(true));
+window.addEventListener("focus", () => visibility(document.hidden));
+document.addEventListener("freeze", () => visibility(true));
+document.addEventListener("resume", () =>
+  visibility(document.hidden || !document.hasFocus()),
+);
 async function boot() {
   store = await openStore();
   const entry = await store.read();
