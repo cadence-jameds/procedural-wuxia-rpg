@@ -1,8 +1,8 @@
 # 青溪行記 · GitHub Pages 發布紀錄
 
-[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
+[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md) 和 [RC3 程序水墨](P4_程序水墨.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
 
-Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同一子目錄註冊，只快取該遊戲的首頁、CSS、JavaScript 和三張 WebP。瀏覽器存檔屬於目前網址，原本在本機網址的角色須先匯出，再從 Pages 匯入。
+Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同一子目錄註冊，只快取該遊戲的首頁、CSS 和 JavaScript。RC3 重新開頁啟用後會清除先前含三張 WebP 的遊戲快取。瀏覽器存檔屬於目前網址，原本在本機網址的角色須先匯出，再從 Pages 匯入。
 
 ## RC1 發布驗證
 
@@ -15,4 +15,4 @@ Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同�
 
 ## 更新
 
-在開發分支先執行 `npm test` 與 `npm run build:pages`。將 `dist-pages/procedural-wuxia-rpg/` 的八個檔案複製到 `gh-pages` 分支根目錄，提交並推送後，查看 GitHub Pages 的部署工作。保留原始 `.nojekyll`。切換舊存檔或發布新版本前先匯出備份。
+在開發分支先執行 `npm test` 與 `npm run build:pages`。將 `dist-pages/procedural-wuxia-rpg/` 的五個檔案複製到 `gh-pages` 分支根目錄，移除上一版專用的雜湊檔，核對建置目錄和發布內容一致。提交並推送後，查看 GitHub Pages 的部署工作。保留原始 `.nojekyll`。切換舊存檔或發布新版本前先匯出備份。

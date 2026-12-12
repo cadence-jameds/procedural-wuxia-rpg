@@ -691,6 +691,7 @@ article {
 
 /* Bound paper, black lacquer and cinnabar */
 :root {
+  --range: none;
   --ink: #292522;
   --jade: #322f2b;
   --paper: #f4e8d8;
@@ -732,14 +733,15 @@ article {
   outline-offset: -3px;
   background:
     linear-gradient(105deg, #f2e5d4f7, #fcf4e9ee 54%, #ecdfcdea),
-    url("./art/pass.webp") 80% center / cover,
+    var(--range) center bottom / auto 56% no-repeat,
     var(--paper);
   box-shadow: 0 20px 60px #05121177;
 }
 #bar {
   background:
     linear-gradient(100deg, #1d1a18f8 8%, #2423219c 74%, #1e1c1ad6),
-    url("./art/valley.webp") 50% 49% / 100% auto;
+    var(--range) 50% 62% / 100% auto,
+    #8c877b;
   color: #f4e7c9;
   border-bottom: 4px double #b79c66;
 }
@@ -860,7 +862,8 @@ article {
 #panel .atlas {
   background:
     linear-gradient(#f3e6d57d, #f9ecdba8),
-    url("./art/valley.webp") 58% 100% / 204% auto;
+    var(--range) center / cover,
+    #eee3cc;
   border: 1px solid #998762;
   outline: 1px solid #8e724866;
   outline-offset: -4px;
@@ -967,7 +970,8 @@ header button:hover {
 nav {
   background:
     linear-gradient(100deg, #f5e9d7f2, #fff6e8e8, #eee1d0cf),
-    url("./art/valley.webp") center 49% / 100% auto;
+    var(--range) center 64% / 100% auto,
+    #e4d6c4;
   border: 1px solid #695741;
   outline: 1px solid #ac986f7d;
   outline-offset: -4px;

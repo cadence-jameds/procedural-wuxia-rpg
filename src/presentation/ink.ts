@@ -43,7 +43,49 @@ export function brushes(g: Paper, grain = 1759) {
     colors.forEach((c, i) => m.addColorStop(i / (colors.length - 1), c));
     return m;
   }
-  return { r, path, at, dot, line, wash };
+  function birds(x: number, y: number, k: number) {
+    for (const [a, b, m, t] of [
+      [0, 0, 1, -0.23],
+      [36, -21, 0.77, 0.12],
+      [54, 3, 0.5, -0.4],
+      [-28, 19, 0.62, 0.24],
+      [8, 26, 0.38, 0.04],
+      [-64, 22, 0.46, -0.1],
+      [86, -33, 0.35, 0.5],
+    ]) {
+      at(
+        x + a * k,
+        y + b * k,
+        k * m,
+        () =>
+          path(
+            "M-17 -7Q-5 -6 0 -1Q4 -10 15 -11Q4 -7 2 1L0 4Q-4 -3 -17 -7M-2 1L-4 5L2 1",
+            "#203333",
+          ),
+        t,
+      );
+    }
+  }
+  function pagoda(x: number, y: number, k: number, c: string) {
+    at(x, y, k, () => {
+      line(0, -65, 0, -116, 1.2, c);
+      dot(0, -103, 2, 4, c);
+      for (let j = 0; j < 5; j++) {
+        const w = 17 + j * 2.5,
+          z = -80 + j * 16;
+        g.fillStyle = c;
+        g.fillRect(-w * 0.58, z, w * 1.16, 18);
+        at(0, z, w / 20, () =>
+          path("M-24 -5 Q-16 0 0 -14Q14 -1 24 -5L19 0Q0 6 -19 0Z", c),
+        );
+        for (let i = -1; i <= 1; i++) {
+          g.fillStyle = "#ede2c7b9";
+          g.fillRect(i * 6 - 1, z + 5, 2, 4);
+        }
+      }
+    });
+  }
+  return { r, path, at, dot, line, wash, birds, pagoda };
 }
 // Grain is a tile of luminance flecks, so it has constant cost at any viewport size.
 let grainTile: HTMLCanvasElement;

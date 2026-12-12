@@ -67,9 +67,10 @@ async function run([device, width, height]) {
   }
   try {
     await p.goto(url);
-    await shot("title");
+    await act("new").waitFor();
+    await shot("platform-title");
     await click("new");
-    await shot("create");
+    await shot("platform-create");
     await p.fill("#seed", "fixed");
     await click("create");
     await act("npc:npc.villager").waitFor();
@@ -150,6 +151,10 @@ async function run([device, width, height]) {
     startActivity(training, "art.palm");
     await click("settings");
     await upload(await pack(training));
+    await p
+      .locator("#panel")
+      .getByRole("button", { name: "繼續行旅" })
+      .waitFor();
     const settled = await read();
     assert.equal(settled.lastSummary.slotsProcessed, 2);
     assert.ok(settled.player.arts["art.palm"].level > 1);
@@ -161,7 +166,12 @@ async function run([device, width, height]) {
     startBattle(fight, "npc.bandit", "fight", false);
     await click("settings");
     await upload(await pack(fight));
-    await click("close");
+    // The settings close button may still exist while the imported world paints.
+    const resume = p
+      .locator("#panel")
+      .getByRole("button", { name: "繼續交手" });
+    if (device === "desktop") await resume.click();
+    else await resume.tap();
     await act("retreat").waitFor();
     await p.waitForTimeout(900);
     await shot("battle");

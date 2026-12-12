@@ -21,23 +21,22 @@ const data = [
 ];
 console.log(
   "Source bytes",
-  sum(source.filter((f) => !f.endsWith(".webp")).map((f) => statSync(f).size)),
-  "WebP bytes",
-  sum(source.filter((f) => f.endsWith(".webp")).map((f) => statSync(f).size)),
+  sum(source.map((f) => statSync(f).size)),
   "v1 JSON bytes",
   sum(data.map((f) => statSync(f).size)),
 );
+for (const filename of source) assert.match(filename, /\.(html|ts|css)$/);
+assert.equal(files("dist").length, 4);
 const rows = files("dist").map((f) => {
   const buf = readFileSync(f);
   assert.match(
     f,
-    /^dist\/(index\.html|sw\.js|assets\/(index-[\w-]+\.(css|js)|(brush|valley|pass)-[\w-]+\.webp))$/,
+    /^dist\/(index\.html|sw\.js|assets\/index-[\w-]+\.(css|js))$/,
   );
-  if (!f.endsWith(".webp"))
-    assert.doesNotMatch(
-      buf.toString(),
-      /github\.com|wxlm|brushwild|\.ttf|\.woff|\.mp3|\.jpe?g|\.png|\.lpc|\.py\b/i,
-    );
+  assert.doesNotMatch(
+    buf.toString(),
+    /data:image|\.webp|\.glb|\.gltf|github\.com|wxlm|brushwild|\.ttf|\.woff|\.mp3|\.jpe?g|\.png|\.lpc|\.py\b/i,
+  );
   const row = [
     buf.length,
     gzipSync(buf).length,
@@ -70,7 +69,7 @@ for (const f of source.filter((f) => f.endsWith(".ts"))) {
   for (const [, id] of code.matchAll(/from\s+["']([^"']+)["']/g))
     assert.ok(
       id.startsWith(".") &&
-        (/\.(ts|webp)$/.test(id) || data.some((x) => id.endsWith("/" + x))),
+        (/\.ts$/.test(id) || data.some((x) => id.endsWith("/" + x))),
       id,
     );
 }

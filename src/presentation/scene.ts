@@ -277,7 +277,6 @@ export function scene(root: HTMLElement) {
       S,
       s.worldSeed,
       p.locationId,
-      land.ready(),
       s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
       s.worldDeltas.length,
     ].join(":");

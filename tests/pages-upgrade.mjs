@@ -7,7 +7,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
-  previous = "0c6de7ff30853202c17bac45bbd6e4a33838c56e";
+  previous = "e6746c7bc5b62baaea5188171598b93b03346e20";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -65,7 +65,16 @@ try {
   await p.goto(url);
   await p.waitForFunction(() => !!navigator.serviceWorker.controller);
   await act("new");
-  assert.doesNotMatch(await p.locator("#panel").innerText(), /臂力/);
+  assert.match(await p.locator("#panel").innerText(), /臂力/);
+  assert.equal(
+    await p.evaluate(
+      async () =>
+        (await (await caches.open((await caches.keys())[0])).keys()).filter(
+          (r) => r.url.endsWith(".webp"),
+        ).length,
+    ),
+    3,
+  );
   await p.fill("#name", "沈苔");
   await act("create");
   await p.locator("#hero").waitFor();
@@ -97,11 +106,11 @@ try {
       ).length,
     ];
   });
-  assert.deepEqual(art, [1, 3]);
+  assert.deepEqual(art, [1, 0]);
   console.log(
-    "PASS Pages RC1",
+    "PASS Pages RC2",
     previous,
-    "to RC2, retained character, offline 臂力, 1 cache, 3 paintings",
+    "to RC3, retained character, offline 臂力, 1 cache, 0 images",
   );
 } finally {
   await browser.close();

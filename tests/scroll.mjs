@@ -1,7 +1,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
-const dir = process.env.PROOF ?? "docs/scroll/";
+const dir = process.env.PROOF ?? "docs/procedural/";
 mkdirSync(dir, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -29,16 +29,19 @@ try {
     };
     const snap = async (id) =>
       p.screenshot({ path: dir + device + "-" + id + ".jpg", quality: 89 });
+    const images = [];
+    p.on("request", (req) => {
+      if (req.resourceType() === "image" && /^https?:/.test(req.url()))
+        images.push(req.url());
+    });
     await p.goto(url);
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
-    const art = await p.evaluate(
-      async () =>
-        (await caches.keys()).length &&
-        (await (await caches.open((await caches.keys())[0])).keys())
-          .map((e) => e.url)
-          .filter((e) => e.endsWith(".webp")),
+    const assets = await p.evaluate(async () =>
+      (await (await caches.open((await caches.keys())[0])).keys()).map((e) =>
+        new URL(e.url).pathname.split(".").at(-1),
+      ),
     );
-    assert.equal(art.length, 3);
+    assert.deepEqual(assets.sort(), ["css", "html", "js"]);
     await p.context().setOffline(true);
     assert((await p.reload()).fromServiceWorker());
     await act("new").waitFor();
@@ -58,12 +61,13 @@ try {
     await tap("close");
     await tap("map");
     await snap("map");
+    assert.deepEqual(images, []);
     assert.deepEqual(errors, []);
     console.log(
       "PASS",
       width,
       height,
-      "three cached paintings, offline title, creation, village, 臂力, map",
+      "zero downloaded images, offline title, creation, village, 臂力, map",
     );
     await p.close();
   }

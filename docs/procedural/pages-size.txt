@@ -1,0 +1,5 @@
+index.html 1527
+sw.js 861
+assets/index-BOH9_Szl.css 16489
+assets/index-OY1jZ2Cu.js 202198
+{ total: 221075, gzip: 72605, br: 60200 }
