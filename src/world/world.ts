@@ -1,3 +1,4 @@
+import { allPlaces, paths } from "../content/north.ts";
 import { C, R, loc, check } from "../content/data.ts";
 import type { ActorState, GameSave } from "../content/types.ts";
 import { clamp, seed, stats, next } from "../core/math.ts";
@@ -7,7 +8,7 @@ export const anchor = (id: string) => point(loc[id].anchorX, loc[id].anchorZ);
 export const distance2 = (a: Point, b: Point) =>
   (a.xMm - b.xMm) ** 2 + (a.zMm - b.zMm) ** 2;
 export function nearest(p: Point, safe = false) {
-  return C.locations
+  return allPlaces
     .filter((l) => !safe || l.safe)
     .sort(
       (a, b) =>
@@ -56,9 +57,16 @@ export function clearance(x: number, z: number) {
   return floor(
     min(
       d,
-      ...C.locations.map(
-        (l) => Math.hypot(x - l.anchorX, z - l.anchorZ) - 8000,
-      ),
+      ...(z < 0
+        ? paths.map(
+            ([x1, z1, x2, z2]) =>
+              Math.hypot(
+                x - clamp(x, x1 * 1000, x2 * 1000),
+                z - clamp(z, Math.min(z1, z2) * 1000, Math.max(z1, z2) * 1000),
+              ) - 2500,
+          )
+        : []),
+      ...allPlaces.map((l) => Math.hypot(x - l.anchorX, z - l.anchorZ) - 8000),
     ),
   );
 }
@@ -102,8 +110,8 @@ export function generateChunk(
   }
   return props;
 }
-export const buildings = C.locations
-  .filter((l) => l.safe)
+export const buildings = allPlaces
+  .filter((l) => l.safe && l.kind !== "valley" && l.kind !== "ferry")
   .flatMap((l) => [
     point(l.anchorX - 5500, l.anchorZ - 5500),
     point(l.anchorX + 5500, l.anchorZ - 5500),
@@ -160,7 +168,7 @@ export function worldMap(world: string) {
   function walkable(x: number, z: number) {
     x = round(x / 1000);
     z = round(z / 1000);
-    if (x < -17 || z < -17 || x > 217 || z > 217) return false;
+    if (x < -71 || z < -117 || x > 217 || z > 217) return false;
     const k = x * 1000 + z;
     if (!cells.has(k)) cells.set(k, open(x * 1000, z * 1000));
     return cells.get(k)!;
@@ -199,7 +207,7 @@ export function route(s: GameSave, from: Point, to: Point) {
   add(snap(from.xMm), snap(from.zMm), 0);
   while (queue.length) {
     queue.sort(
-      (a, b) => b.f - a.f || b.g - a.g || b.xMm - a.xMm || b.zMm - a.zMm,
+      (a, b) => b.f - a.f || a.g - b.g || b.xMm - a.xMm || b.zMm - a.zMm,
     );
     const n = queue.pop()!;
     if (n.xMm === tx && n.zMm === tz) {

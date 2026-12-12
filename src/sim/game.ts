@@ -1,3 +1,4 @@
+import { inspect, living, nextRealm } from "./chronicle.ts";
 import { C, R, art, item, check, quest, valid } from "../content/data.ts";
 import type { Command, GameSave, ActorState, Shop } from "../content/types.ts";
 import { bag, stats } from "../core/math.ts";
@@ -95,6 +96,7 @@ function execute(s: GameSave, c: Command) {
       p.combatPolicy = c.policy;
       return;
     case "AdvanceRealm":
+      if (s.book) return nextRealm(s);
       check(
         !p.realm &&
           Object.entries(p.arts).some(
@@ -107,6 +109,7 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      if (s.book && id.startsWith("north.")) return inspect(s, id.slice(6));
       if (id === "chest.qingxi") {
         check(
           distance2(p, chest) <= 2500 ** 2 &&
@@ -127,7 +130,20 @@ function execute(s: GameSave, c: Command) {
       if (id.startsWith("drop.")) {
         const d = s.worldDeltas.find((x) => x.id === id);
         check(
-          d?.value && distance2(p, s.actors["npc.bandit"]) <= 2500 ** 2,
+          d?.value &&
+            distance2(
+              p,
+              s.actors[
+                d.targetId === "item.herb"
+                  ? "npc.bandit"
+                  : d.targetId === "item.coat"
+                    ? "npc.ridge"
+                    : d.targetId === "item.jade"
+                      ? "npc.cavern"
+                      : "npc.summit"
+              ],
+            ) <=
+              2500 ** 2,
           "請走近遺落物",
         );
         check(give(s, d.targetId, d.value), "行囊已滿");
@@ -160,6 +176,14 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Equip": {
       const inst = b.items.find((x) => x.instanceId === c.instanceId);
+      if (c.slot !== "weapon" && s.book) {
+        check(
+          !c.instanceId || (inst && item[inst.templateId].equipSlot === c.slot),
+          "裝備部位不合",
+        );
+        p.equipped[c.slot] = c.instanceId;
+        break;
+      }
       check(
         c.slot === "weapon" &&
           (!c.instanceId ||
@@ -179,7 +203,8 @@ function execute(s: GameSave, c: Command) {
       check(
         shop &&
           shop.locationId === p.locationId &&
-          (close(s, "npc.villager") ||
+          ((shop.id === "shop.market" && close(s, "npc.reed")) ||
+            close(s, "npc.villager") ||
             (close(s, "npc.merchant") &&
               s.npcStates["npc.merchant"].activity === "shop")),
         "請走近青溪村民或營業中的商人",
@@ -289,6 +314,7 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
   const battle = s.activeCombat;
   if (!battle && !s.offlineActivity) walk(s, s.player);
   schedule(s, talking);
+  if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.
   settle(s, 1000 / R.tickHz);
   const events = battle ? fight(s) : [];

@@ -1,4 +1,4 @@
-import { C, art, move, R } from "../content/data.ts";
+import { C, art, move, item, R } from "../content/data.ts";
 import type { GameSave, FightEvent, JianghuEvent } from "../content/types.ts";
 import { actor } from "../sim/combat.ts";
 export const results = {
@@ -36,7 +36,9 @@ export function title(id: string) {
 export function describe(s: GameSave, e: FightEvent) {
   if (e.type === "CombatEnded") return "【" + outcomes[e.outcome] + "】";
   if (e.type === "RewardGranted")
-    return e.itemIds.length ? "拾得青葉草一束。" : "行囊已滿，青葉草留在竹林。";
+    return e.itemIds.length
+      ? "拾得" + item[e.itemIds[0]].name + "。"
+      : "行囊已滿，戰利品留在原處。";
   const who = actor(s, e.actorId).name;
   if (e.type === "StatusChanged")
     return who + (e.change === "removed" ? "守勢恢復。" : "空門乍露！");
@@ -51,7 +53,16 @@ export function describe(s: GameSave, e: FightEvent) {
       "move.stone": "沉肩蓄勁",
     };
     return (
-      who + style[m.id] + "，向" + target + "使出「" + title(m.id) + "」！"
+      who +
+      (style[m.id] ??
+        (m.id.endsWith(".return")
+          ? "借上招餘勢，驟然回身"
+          : "輕踏碎石，搶入中門")) +
+      "，向" +
+      target +
+      "使出「" +
+      title(m.id) +
+      "」！"
     );
   }
   const params: Record<string, string> = {

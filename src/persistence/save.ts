@@ -1,4 +1,13 @@
 import {
+  residents,
+  clans,
+  bazaar,
+  foes,
+  wanderers,
+  north,
+} from "../content/north.ts";
+import { portrait, orderCount } from "../sim/chronicle.ts";
+import {
   C,
   R,
   art,
@@ -43,7 +52,14 @@ function tSafe(now: number, start: number, limit: number) {
   return now >= start && now - start < limit;
 }
 export function migrateSave(raw: unknown, target = 1) {
-  check(valid(raw, "GameSave"), "存檔結構不符");
+  check(raw && typeof raw === "object", "無法讀取存檔");
+  const { book, ...core } = raw as GameSave;
+  const expanded = core.saveVersion === 2;
+  check(
+    (expanded ? !!book : !Object.hasOwn(raw, "book")) &&
+      valid(core, "GameSave"),
+    "存檔結構不符",
+  );
   const s = structuredClone(raw) as GameSave,
     p = s.player,
     a = s.offlineActivity,
@@ -51,7 +67,7 @@ export function migrateSave(raw: unknown, target = 1) {
   check(
     [
       target,
-      s.saveVersion,
+      expanded ? 1 : s.saveVersion,
       s.contentVersion,
       s.rulesVersion,
       s.generationVersion,
@@ -79,19 +95,71 @@ export function migrateSave(raw: unknown, target = 1) {
       Object.values(p.attributes).every((v) => v <= 16),
     "角色資料不符",
   );
+  if (book) {
+    const unique = (v: unknown[], allowed: unknown[]) =>
+      Array.isArray(v) &&
+      new Set(v).size === v.length &&
+      v.every((x) => allowed.includes(x));
+    const whole = (n: number, a: number, b: number) =>
+      Number.isSafeInteger(n) && n >= a && n <= b;
+    const school = clans.find((c) => c.teacher === book.teacher);
+    check(
+      Object.keys(book).sort().join() ===
+        "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
+        (book.teacher === "" ||
+          (school && whole(p.relationships[school.teacher], 0, 100))) &&
+        typeof book.heir === "boolean" &&
+        (!book.heir || (school && book.stage >= 2)) &&
+        clans.every(
+          (c) => Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
+        ) &&
+        whole(book.stage, 0, orderCount) &&
+        ["ready", "idle", "accepted"].includes(book.job) &&
+        (book.stage < orderCount || book.job === "idle") &&
+        unique(
+          book.visited,
+          north.map((x) => x.id),
+        ) &&
+        whole(book.cave, 0, 6) &&
+        unique(book.visitedRooms, [0, 1, 2, 3, 4, 5, 6]) &&
+        unique(book.keys, [1, 4]) &&
+        [1, 4].every(
+          (x) => book.keys.includes(x) === book.visitedRooms.includes(x),
+        ) &&
+        (!book.visitedRooms.includes(6) || book.keys.length === 2) &&
+        unique(book.victories, foes) &&
+        foes.every((x) => book.victories.includes(x) === !s.actors[x]?.alive) &&
+        whole(book.sparDay, -1, Math.floor(s.activeTick / R.world.dayTicks)) &&
+        Array.isArray(book.letters) &&
+        book.letters.length <= 18 &&
+        book.letters.every((x) => typeof x === "string" && x.length <= 220) &&
+        clans.every((c) => Object.hasOwn(s.factions, c.id)) &&
+        s.shops[bazaar.id]?.priceBp === 10000,
+      "江湖手札有誤",
+    );
+  }
+  const profiles = book
+    ? [...C.npcs, ...residents.map((id) => npc[id])]
+    : C.npcs;
+  const shops = book ? [...C.shops, bazaar] : C.shops;
   check(
-    Object.keys(s.actors).length === C.npcs.length &&
-      Object.keys(s.npcStates).length === C.npcs.length &&
-      Object.keys(s.shops).length === C.shops.length &&
-      Object.keys(s.factions).length === C.factions.length &&
+    Object.keys(s.actors).length === profiles.length &&
+      Object.keys(s.npcStates).length === profiles.length &&
+      Object.keys(s.shops).length === shops.length &&
+      Object.keys(s.factions).length ===
+        C.factions.length + (book ? clans.length : 0) &&
       C.factions.every((f) => Object.hasOwn(s.factions, f.id)) &&
-      C.npcs.every(
+      profiles.every(
         (n) =>
           s.actors[n.id]?.id === n.id &&
           s.actors[n.id].templateId === n.id &&
-          s.actors[n.id].name === n.name &&
+          s.actors[n.id].name ===
+            (residents.includes(n.id)
+              ? portrait(s.worldSeed, n.id).name
+              : n.name) &&
           (n.hostile || s.actors[n.id].alive) &&
-          loc[s.actors[n.id].locationId]?.npcIds.includes(n.id) &&
+          (wanderers.includes(n.id) ||
+            loc[s.actors[n.id].locationId]?.npcIds.includes(n.id)) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
       ),
@@ -104,7 +172,7 @@ export function migrateSave(raw: unknown, target = 1) {
     check(
       loc[v.locationId] &&
         map(s).walkable(v.xMm, v.zMm) &&
-        v.realm <= R.character.realmCap &&
+        v.realm <= (book ? 5 : R.character.realmCap) &&
         inv?.id === v.inventoryId &&
         !inventories.has(inv.id) &&
         inv.items.length <= R.character.inventorySlots,
@@ -152,7 +220,7 @@ export function migrateSave(raw: unknown, target = 1) {
       new Set(s.rewardLedger).size === s.rewardLedger.length,
     "重複紀錄",
   );
-  for (const def of C.shops) {
+  for (const def of shops) {
     const store = s.shops[def.id];
     check(
       store?.id === def.id &&
@@ -171,7 +239,8 @@ export function migrateSave(raw: unknown, target = 1) {
     /^reward\.battle\.\d+$/.test(id),
   );
   check(
-    battleRewards.length === Number(!s.actors["npc.bandit"].alive) &&
+    battleRewards.length ===
+      Number(!s.actors["npc.bandit"].alive) + (book?.victories.length ?? 0) &&
       s.rewardLedger.every(
         (id) =>
           battleRewards.includes(id) ||
@@ -182,14 +251,18 @@ export function migrateSave(raw: unknown, target = 1) {
     "獎勵與世界狀態不符",
   );
   check(
-    s.worldDeltas.length <= 2 &&
+    s.worldDeltas.length <= (book ? 5 : 2) &&
       new Set(s.worldDeltas.map((x) => x.id)).size === s.worldDeltas.length &&
       s.worldDeltas.every(
         (x) =>
           x.kind === "opened" &&
           (x.id === "chest.qingxi"
             ? x.targetId === x.id && x.value === 1
-            : x.targetId === "item.herb" &&
+            : (x.targetId === "item.herb" ||
+                (book &&
+                  ["item.coat", "item.jade", "item.sash"].includes(
+                    x.targetId,
+                  ))) &&
               x.value <= 1 &&
               x.id.startsWith("drop.") &&
               x.eventId === "reward." + x.id.slice(5) &&

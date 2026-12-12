@@ -609,7 +609,7 @@ export type GameSave = {
       nextWaypoint: number;
     }
   >;
-};
+} & { book?: import("./north.ts").Chronicle };
 export type Command =
   | {
       type: "MoveTo";

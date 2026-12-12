@@ -1,3 +1,5 @@
+import { foes, clans } from "../content/north.ts";
+import { letter } from "./chronicle.ts";
 import type {
   GameSave,
   ActorState,
@@ -109,6 +111,7 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     def = stats(s, e).defense,
     policy = a.combatPolicy;
   const score = (m: Move) => {
+    if (s.book && m.id.endsWith(".return") && b.actionSeq % 3 !== 0) return 1e8;
     const damage = m.powerBpByHit.reduce(
       (sum, power) => sum + normal(d.atk, power, def),
       0,
@@ -182,10 +185,24 @@ export function fight(s: GameSave): FightEvent[] {
         clamp(r.blockBaseBp + f.block, 0, r.blockCapBp),
         clamp(r.critBaseBp + m.critBonusBp, 0, r.critCapBp),
       ];
+      const style = (v: ActorState) =>
+        clans.findIndex(
+          (c) =>
+            "art." + c.id === v.loadout.external ||
+            c.id === npc[v.id]?.factionId,
+        );
+      const ours = style(a),
+        theirs = style(target);
+      const factor =
+        s.book && ours >= 0 && theirs >= 0 && ours !== theirs
+          ? ours === (theirs + 1) % 3
+            ? 112
+            : 92
+          : 100;
       const h = hit({
         atk: d.atk,
         defense: f.defense,
-        power: m.powerBpByHit[i],
+        power: Math.floor((m.powerBpByHit[i] * factor) / 100),
         threshold,
         draws: roll.draws,
         hp: hpBefore,
@@ -267,6 +284,23 @@ export function fight(s: GameSave): FightEvent[] {
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
+    if (
+      s.book &&
+      outcome === "sparWin" &&
+      s.book.sparDay !== Math.floor(t / R.world.dayTicks)
+    ) {
+      s.book.sparDay = Math.floor(t / R.world.dayTicks);
+      const skill = p.arts[p.loadout.external!];
+      [skill.level, skill.xp] = progress(
+        skill.level,
+        skill.xp,
+        Math.min(12, b.practiceGainByActor[p.id]),
+      );
+      letter(
+        s,
+        "今日初勝切磋，" + art[p.loadout.external!].name + "熟練度有所長進。",
+      );
+    }
     if (outcome === "victory") {
       e.alive = false;
       const rewardId = "reward." + b.battleId;
@@ -278,7 +312,19 @@ export function fight(s: GameSave): FightEvent[] {
           b.practiceGainByActor[p.id],
           art[p.loadout.external!].levelGate,
         );
-        const drop = C.lootTables[0].entries[0],
+        const ix = foes.indexOf(e.id);
+        if (s.book && ix >= 0) {
+          s.book.victories.push(e.id);
+          letter(
+            s,
+            "你勝過" + e.name + "，試煉 " + s.book.victories.length + " / 3。",
+          );
+          p.relationships[e.id] = -40;
+        }
+        const drop =
+            ix < 0
+              ? C.lootTables[0].entries[0]
+              : { itemId: ["item.coat", "item.jade", "item.sash"][ix] },
           received = give(s, drop.itemId, 1);
         if (!received)
           s.worldDeltas.push({

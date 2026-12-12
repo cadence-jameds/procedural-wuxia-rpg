@@ -32,7 +32,14 @@ function ts(v) {
   }
 }
 const source = Object.entries(schema.$defs)
-  .map(([k, v]) => "export type " + k + " = " + ts(v))
+  .map(
+    ([k, v]) =>
+      "export type " +
+      k +
+      " = " +
+      ts(v) +
+      (k === "GameSave" ? ' & {book?: import("./north.ts").Chronicle}' : ""),
+  )
   .join("\n");
 writeFileSync(
   "src/content/types.ts",

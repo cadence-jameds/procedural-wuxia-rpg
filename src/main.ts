@@ -1,4 +1,20 @@
 /// <reference types="vite/client" />
+import {
+  expand,
+  portrait,
+  order,
+  orderCount,
+  chambers,
+} from "./sim/chronicle.ts";
+import {
+  north,
+  allPlaces,
+  residents,
+  clans,
+  realms,
+  gates,
+  foes,
+} from "./content/north.ts";
 import { frontispiece } from "./presentation/cover.ts";
 import {
   C,
@@ -184,9 +200,7 @@ function vital(a: ActorState) {
       : a.hp * 2 < d.hp
         ? "負傷"
         : a === s.player
-          ? a.realm
-            ? "初窺門徑"
-            : "初入江湖"
+          ? realms[a.realm]
           : npc[a.id].hostile
             ? "敵手"
             : "切磋") +
@@ -203,10 +217,27 @@ function set(el: HTMLElement, html: string) {
 }
 const herbage = () => s.worldDeltas.some((d) => d.id === "chest.qingxi");
 const nearList = () =>
-  C.npcs.filter(
+  Object.values(npc).filter(
     (n) =>
       present(s, n.id) && distance2(s.player, s.actors[n.id]) <= 15000 ** 2,
   );
+function pendingDrop() {
+  return s.worldDeltas.find(
+    (d) =>
+      d.id.startsWith("drop.") &&
+      d.value &&
+      s.actors[
+        (
+          {
+            "item.herb": "npc.bandit",
+            "item.coat": "npc.ridge",
+            "item.jade": "npc.cavern",
+            "item.sash": "npc.summit",
+          } as Record<string, string>
+        )[d.targetId]
+      ]?.locationId === s.player.locationId,
+  );
+}
 function hud() {
   const p = s.player,
     b = s.activeCombat,
@@ -246,14 +277,17 @@ function hud() {
                 ) +
                 " m",
             )
-          : nearby.map((n) => btn("npc:" + n.id, n.name)).join("") +
+          : (north.some((l) => l.id === p.locationId) &&
+            distance2(p, anchor(p.locationId)) < 8500 ** 2
+              ? btn("explore", "探查此地")
+              : "") +
+            nearby
+              .map((n) => btn("npc:" + n.id, s.actors[n.id].name))
+              .join("") +
             (!herbage() && distance2(p, chest) < 10000 ** 2
               ? btn("chest", "溪邊木箱")
               : "") +
-            (s.worldDeltas.some((x) => x.id.startsWith("drop.") && x.value) &&
-            p.locationId === "loc.bamboo"
-              ? btn("collect", "拾取遺落物")
-              : "") +
+            (pendingDrop() ? btn("collect", "拾取遺落物") : "") +
             btn("arts", "修練"),
   );
   const log = $("#log div");
@@ -274,6 +308,15 @@ function hud() {
   }
 }
 function bulletin(id: string) {
+  const place = north.find((l) => l.id === id);
+  if (place) {
+    const a = s.actors[place.npcIds[0]];
+    return a.alive
+      ? place.safe
+        ? portrait(s.worldSeed, a.id).clan.name + " · " + a.name + "在此授藝。"
+        : a.name + "盤踞此地。"
+      : "已通過試煉。";
+  }
   const r = s.regionEvents;
   return id === "loc.school"
     ? r.notice
@@ -418,7 +461,8 @@ function character() {
       "/30</h3>" +
       (b.items
         .map((i) => {
-          const worn = p.equipped.weapon === i.instanceId;
+          const worn = Object.values(p.equipped).includes(i.instanceId),
+            slot = item[i.templateId].equipSlot;
           return block(
             "<p>" +
               item[i.templateId].name +
@@ -432,7 +476,21 @@ function character() {
                     "equip:" + (worn ? "" : i.instanceId),
                     worn ? "卸下" : "裝備",
                   )
-                : "藥材 · 可售予村民"),
+                : slot
+                  ? hint(
+                      (
+                        {
+                          "item.coat": "防禦 +7",
+                          "item.jade": "命中 +8　攻擊 +3",
+                          "item.sash": "身法移速 +0.55 m/s　閃避 +6",
+                        } as Record<string, string>
+                      )[i.templateId],
+                    ) +
+                    btn(
+                      slot + ":" + (worn ? "" : i.instanceId),
+                      worn ? "卸下" : "裝備",
+                    )
+                  : "藥材 · 可售予村民或贈予北境友人"),
           );
         })
         .join("") || hint("行囊尚空。可找青溪村民購買木劍。")),
@@ -500,20 +558,37 @@ function arts() {
                 ? ""
                 : row(
                     btn("train:" + id, "閉關 +" + rate(s, id) / 1000 + " / 秒"),
-                    id === "art.breath"
-                      ? btn(
-                          "inner",
-                          p.loadout.internal ? "卸下內功" : "配置內功",
-                        )
-                      : "",
+                    art[id].category === "external" && p.loadout.external !== id
+                      ? btn("style:" + id, "主修")
+                      : id === "art.breath"
+                        ? btn(
+                            "inner",
+                            p.loadout.internal ? "卸下內功" : "配置內功",
+                          )
+                        : "",
                   )),
           ),
         )
         .join("") +
-      hint("外功隨木劍裝卸切換。外功十級、內功五級，可主動突破。") +
-      (!p.realm ? btn("realm", "突破境界") : ""),
+      hint(
+        "主修劍法先裝木劍，拳掌須卸劍。澄江勝照雪，照雪勝葦渡，葦渡勝澄江。",
+      ) +
+      (gates[p.realm]
+        ? hint(
+            "下境 · " +
+              realms[p.realm + 1] +
+              "　外功 " +
+              gates[p.realm][0] +
+              "　內功 " +
+              gates[p.realm][1] +
+              "　勝過 " +
+              Math.max(0, p.realm - 1) +
+              " 位北境敵手",
+          ) + btn("realm", "突破境界")
+        : "<b>一代宗師</b>"),
   );
 }
+const pFavor = (id: string) => s.player.relationships[id] ?? 0;
 function person(id: string) {
   selected = id;
   const a = s.actors[id],
@@ -526,6 +601,73 @@ function person(id: string) {
     "npc.bandit": "竹影深處傳來一聲冷笑。「過路，先過我這一關。」",
     "npc.merchant": "山路難走，這趟只帶了些藥材。",
   };
+  if (residents.includes(id)) {
+    const person = portrait(s.worldSeed, id),
+      b = s.book!,
+      master = person.clan.teacher === id;
+    const favour = pFavor(id);
+    const bonds = Object.entries(s.npcStates[id].relations)
+      .map(([key, val]) => esc(s.actors[key]?.name ?? "舊識") + " " + val)
+      .join("　");
+    return show(
+      "npc",
+      a.name,
+      block(
+        "<b>" +
+          person.clan.name +
+          " · " +
+          person.temper +
+          "</b><p>" +
+          person.past +
+          "。</p>" +
+          hint(
+            "氣血 " +
+              a.hp +
+              "/" +
+              d.hp +
+              "　攻 " +
+              d.atk +
+              "　防 " +
+              d.defense +
+              "　交情 " +
+              favour +
+              "　" +
+              bonds,
+          ),
+      ) +
+        (!closeBy
+          ? btn("approach:" + id, "走近交談")
+          : n.hostile
+            ? btn("battle:fight", "交手", "red")
+            : (master
+                ? block(
+                    "本門傳承 · " +
+                      person.clan.style +
+                      "，二級後可接「" +
+                      person.clan.finish +
+                      "」。" +
+                      (b.teacher === id
+                        ? b.heir
+                          ? "你已得真傳。"
+                          : hint("完成兩封急信後回來。") +
+                            btn("north:inherit", "求授真傳")
+                        : !b.teacher
+                          ? hint("只能選一位師父。拜門同授靜泉心法。") +
+                            btn(
+                              "north:join." + id,
+                              "拜入" + person.clan.name,
+                              "primary",
+                            )
+                          : "你已有師承。"),
+                  )
+                : "") +
+              (id === "npc.reed" ? btn("shop", "白沙集市") : "") +
+              row(
+                btn("north:gift." + id, "贈青葉草"),
+                btn("battle:spar", "切磋"),
+              )),
+    );
+  }
   show(
     "npc",
     a.name,
@@ -575,11 +717,13 @@ function person(id: string) {
           : ""),
   );
 }
+const shopHere = () =>
+  selected === "npc.reed" ? "shop.market" : "shop.qingxi";
 function shop() {
-  const st = s.shops["shop.qingxi"];
+  const st = s.shops[shopHere()];
   show(
     "shop",
-    "青溪商店",
+    st.id === "shop.market" ? "白沙集市" : "青溪商店",
     "<b>持有 " +
       bag(s).silver +
       " 銀</b>" +
@@ -646,7 +790,9 @@ function settings() {
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
       hint(
-        "v1　修訂 " +
+        "v" +
+          s.saveVersion +
+          "　修訂 " +
           revision +
           " · " +
           (navigator.serviceWorker?.controller
@@ -695,21 +841,23 @@ panel.oninput = (e) => {
 };
 function showMap() {
   const p = s.player;
+  const ax = (v: number) => (v < 0 ? 127 + v * 0.0017 : 127 + v * 0.00071);
+  const ay = (v: number) => (v < 0 ? 130 + v * 0.0011 : 130 + v * 0.000235);
   show(
     "map",
     "青溪輿圖",
-    '<svg viewBox="0 0 320 150" class="atlas"><defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#315555"/><stop offset="1" stop-color="#d3d5b7" stop-opacity=".4"/></linearGradient><path id="cliff" d="M0 60l11-13 8-17 4 3 5-8 8 13 10-32 4-3 6 11 4-3 12 37 4-6 19 18" fill="url(#mist)"/></defs><g opacity=".73"><use href="#cliff" x="100" y="-8"/><use href="#cliff" x="201" y="35"/><use href="#cliff" x="149" y="78"/><use href="#cliff" x="-43" y="18"/></g><path d="M304 147C230 111 98 146 156 78S47 30 66 -1" stroke="#608f8940" fill="none" stroke-width="12"/><path d="M58 120V32H248" stroke="#8d7952" fill="none" stroke-dasharray="5 3"/>' +
-      C.locations
+    '<svg viewBox="0 0 320 212" class="atlas"><defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#315555"/><stop offset="1" stop-color="#d3d5b7" stop-opacity=".4"/></linearGradient><path id="cliff" d="M0 60l11-13 8-17 4 3 5-8 8 13 10-32 4-3 6 11 4-3 12 37 4-6 19 18" fill="url(#mist)"/></defs><g opacity=".73"><use href="#cliff" x="100" y="-8"/><use href="#cliff" x="201" y="35"/><use href="#cliff" x="149" y="78"/><use href="#cliff" x="-43" y="18"/></g><path d="M304 147C230 111 98 146 156 78S47 30 66 -1" stroke="#608f8940" fill="none" stroke-width="12"/><path d="M35 20H219V77H35V20M127 77V177M127 130H269" stroke="#8d7952" fill="none" stroke-dasharray="5 3"/>' +
+      allPlaces
         .map((l) => {
-          const x = 58 + l.anchorX * 0.00095,
-            y = 32 + l.anchorZ * 0.00044;
+          const x = ax(l.anchorX),
+            y = ay(l.anchorZ);
           return (
             '<circle cx="' +
             x +
             '" cy="' +
             y +
             '" r="5" fill="#254f47"/><text x="' +
-            (x - 24) +
+            (x - l.name.length * 8) +
             '" y="' +
             (y + 21) +
             '">' +
@@ -719,12 +867,12 @@ function showMap() {
         })
         .join("") +
       '<circle r="7" cx="' +
-      (58 + p.xMm * 0.00095) +
+      ax(p.xMm) +
       '" cy="' +
-      (32 + p.zMm * 0.00044) +
+      ay(p.zMm) +
       '" fill="#b24632"/></svg>' +
       hint("朱印標出你的位置。選一處沿路步行，途中隨時能停。") +
-      C.locations
+      allPlaces
         .map((l) =>
           block(
             "<p>" +
@@ -751,46 +899,119 @@ function current() {
   if (page === "arts") arts();
   if (page === "bag") character();
   if (page === "tasks") tasks();
+  if (page === "explore") explore();
+}
+function dispatch() {
+  const b = s.book!,
+    q = order(s);
+  if (b.stage >= orderCount) return block("<b>十二封急信皆已送達。</b>");
+  return block(
+    "<b>江湖急信 · " +
+      (b.stage + 1) +
+      " / 12</b><p>" +
+      q.title +
+      "</p>" +
+      hint("前往" + q.dest.name + "探查，回信可得 " + q.fee + " 銀。") +
+      (b.job === "idle"
+        ? btn("north:accept", "接下急信")
+        : b.job === "accepted"
+          ? btn("travel:" + q.dest.id, "前往" + q.dest.name)
+          : btn("north:report", "回信領賞", "primary")),
+  );
+}
+function explore() {
+  const b = s.book!,
+    place = s.player.locationId,
+    rooms = chambers(s.worldSeed),
+    room = rooms[b.cave];
+  show(
+    "explore",
+    loc[place].name + " · 探查",
+    block(esc(b.letters[0] ?? "")) +
+      btn("north:seek", "尋找線索", "primary") +
+      (place === "loc.cavern" && !s.actors["npc.cavern"].alive
+        ? block(
+            "<h3>" +
+              room.name +
+              "</h3>拓印 " +
+              b.keys.length +
+              " / 2" +
+              hint("白骨灘與滴水廊藏有拓印。齊集兩枚，在斷橋開匣。") +
+              row(
+                ...room.exits.map((n) =>
+                  btn("north:room." + n, "往" + rooms[n].name),
+                ),
+              ) +
+              (b.cave === 6 && !b.visitedRooms.includes(6)
+                ? btn("north:relic", "打開石匣")
+                : "") +
+              btn("close", "離洞"),
+          )
+        : "") +
+      dispatch(),
+  );
+}
+function gazette() {
+  const b = s.book!;
+  show(
+    "news",
+    "江湖紀事",
+    block(
+      "<b>北境足跡 " +
+        b.visited.length +
+        " / 6　試煉 " +
+        b.victories.length +
+        " / 3</b>" +
+        hint(clans.map((c) => c.name + " " + s.factions[c.id]).join("　")) +
+        (b.teacher
+          ? "師承 · " + s.actors[b.teacher].name + "　交情 " + pFavor(b.teacher)
+          : "白沙鎮、石渡與藥泉谷均有師父授藝。"),
+    ) +
+      newsList() +
+      "<h3>江湖快報</h3>" +
+      b.letters.map((l) => block(esc(l))).join(""),
+  );
 }
 function tasks() {
   show(
     "tasks",
     "委託",
-    C.quests
-      .map((q) => {
-        const v = s.quests[q.id];
-        return block(
-          "<b>" +
-            q.name +
-            " · " +
-            (!v
-              ? "可接取"
-              : v.state === "completed"
-                ? "已完成"
-                : v.state === "ready"
-                  ? "待交付"
-                  : v.state === "abandoned"
-                    ? "已放棄"
-                    : "進行中") +
-            "</b><p>" +
-            (q.id === "quest.bandit"
-              ? "擊敗聽竹林的山路匪徒"
-              : "向雲松武館的程師父問好") +
-            "</p>" +
-            hint(
-              "委託人 · " +
-                npc[q.giverId].name +
-                "　報酬 " +
-                q.rewards[0].silver +
-                " 銀" +
-                (q.rewards[0].itemId ? "、青葉草 ×2" : ""),
-            ) +
-            (v && ["accepted", "ready", "inProgress"].includes(v.state)
-              ? btn("abandon:" + q.id, "放棄委託")
-              : ""),
-        );
-      })
-      .join(""),
+    dispatch() +
+      C.quests
+        .map((q) => {
+          const v = s.quests[q.id];
+          return block(
+            "<b>" +
+              q.name +
+              " · " +
+              (!v
+                ? "可接取"
+                : v.state === "completed"
+                  ? "已完成"
+                  : v.state === "ready"
+                    ? "待交付"
+                    : v.state === "abandoned"
+                      ? "已放棄"
+                      : "進行中") +
+              "</b><p>" +
+              (q.id === "quest.bandit"
+                ? "擊敗聽竹林的山路匪徒"
+                : "向雲松武館的程師父問好") +
+              "</p>" +
+              hint(
+                "委託人 · " +
+                  npc[q.giverId].name +
+                  "　報酬 " +
+                  q.rewards[0].silver +
+                  " 銀" +
+                  (q.rewards[0].itemId ? "、青葉草 ×2" : ""),
+              ) +
+              (v && ["accepted", "ready", "inProgress"].includes(v.state)
+                ? btn("abandon:" + q.id, "放棄委託")
+                : ""),
+          );
+        })
+        .join(""),
   );
 }
 function transfer(x: unknown) {
@@ -829,7 +1050,7 @@ file.onchange = async () => {
 async function act(action: string) {
   const [k, id] = action.split(":"),
     p = s.player,
-    shopId = "shop.qingxi";
+    shopId = shopHere();
   switch (k) {
     case "continue":
       return enter(s, true);
@@ -927,6 +1148,10 @@ async function act(action: string) {
     case "import":
       file.click();
       return;
+    case "explore":
+      return explore();
+    case "north":
+      return send({ type: "Interact", targetId: "north." + id });
     case "map":
       return showMap();
     case "travel":
@@ -953,9 +1178,7 @@ async function act(action: string) {
     case "collect":
       return send({
         type: "Interact",
-        targetId: s.worldDeltas.find(
-          (d) => d.id.startsWith("drop.") && d.value,
-        )!.id,
+        targetId: pendingDrop()!.id,
       });
     case "battle":
       hide();
@@ -976,7 +1199,7 @@ async function act(action: string) {
     case "shop":
       return shop();
     case "news":
-      show("news", "江湖紀事", newsList());
+      gazette();
       return;
     case "read": {
       const e = s.eventJournal.find((x) => x.eventId === id)!;
@@ -1001,6 +1224,15 @@ async function act(action: string) {
             .join(""),
       );
       return;
+    case "style":
+      return send({
+        type: "SetLoadout",
+        loadout: { ...p.loadout, external: id },
+      });
+    case "armor":
+    case "accessory":
+    case "shoes":
+      return send({ type: "Equip", slot: k, instanceId: id || null });
     case "equip":
       return send({ type: "Equip", slot: "weapon", instanceId: id || null });
     case "inner":
@@ -1123,7 +1355,7 @@ async function enter(next: GameSave, returning: boolean) {
   pending = [];
   try {
     await writes;
-    s = returning ? catchUp(next, wall()) : next;
+    s = expand(returning ? catchUp(next, wall()) : next);
     await checkpoint();
     view.reset();
     playing = true;
@@ -1209,7 +1441,7 @@ async function frame(now: number) {
               (c.targetId === "chest.qingxi" || c.targetId.startsWith("drop.")),
           )
         )
-          notify("拾得青葉草一束");
+          notify("已收入行囊");
         else if (activity && !s.offlineActivity && !inputs.length) {
           notify("修練結束，進度已保存");
           current();

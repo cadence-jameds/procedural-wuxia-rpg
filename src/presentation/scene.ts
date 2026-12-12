@@ -1,6 +1,7 @@
+import { paths, allPlaces } from "../content/north.ts";
 import { landscape } from "./village.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, loc } from "../content/data.ts";
+import { move, npc, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed, next } from "../core/math.ts";
 import {
@@ -101,10 +102,14 @@ export function scene(root: HTMLElement) {
     g.moveTo(200, 0);
     g.lineTo(0, 0);
     g.lineTo(0, 200);
+    for (const [x, z, tx, tz] of paths) {
+      g.moveTo(x, z);
+      g.lineTo(tx, tz);
+    }
     g.stroke();
-    for (const l of Object.values(loc))
+    for (const l of allPlaces)
       ellipse(g, l.anchorX / 1000, l.anchorZ / 1000, 6.6, 6.6, "#b3af93");
-    for (const l of Object.values(loc))
+    for (const l of allPlaces)
       if (l.safe) {
         const showPavers =
           abs(X - l.anchorX) < (W / S) * 500 + 7000 &&
@@ -159,7 +164,9 @@ export function scene(root: HTMLElement) {
       ellipse(g, x, z, rx, ry, i % 2 ? "#57766235" : "#fff3cc70", -0.1);
     }
     g.restore();
-    const bamboo = s.player.locationId === "loc.bamboo";
+    const bamboo = ["loc.bamboo", "loc.valley", "loc.cavern"].includes(
+      s.player.locationId,
+    );
     for (let i = -2; i <= 2; i++)
       for (let j = -2; j <= 2; j++)
         map(s).chunk(floor(X / 64000) + i, floor(Z / 64000) + j);
@@ -354,7 +361,7 @@ export function scene(root: HTMLElement) {
     for (const a of visible.sort((a, b) => a.zMm - b.zMm)) {
       let [x, y] = project(a.xMm, a.zMm, height(s.worldSeed, a.xMm, a.zMm));
       const self = a === p,
-        enemy = a.id === "npc.bandit",
+        enemy = !!npc[a.id]?.hostile,
         walking = s.movement[a.id];
       const other = self ? s.actors[s.activeCombat?.actorIds[1] ?? ""] : p;
       const dir = other && other.xMm < a.xMm ? -1 : 1;
