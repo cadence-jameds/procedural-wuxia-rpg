@@ -1,6 +1,8 @@
 # 青溪行記
 山雨初晴。青溪村的木箱還沒人動過，村民正等人往雲松武館捎個口信。你也可以沿溪北行，去白沙鎮學劍，或到石渡聽潮。
 
+[直接在 GitHub Pages 遊玩](https://cadence-jameds.github.io/procedural-wuxia-rpg/)
+
 ![青溪行記開卷](docs/p4/title.jpg)
 
 ## 從這裡開始
@@ -28,6 +30,8 @@
 |`p2-ink-prototype`|青溪三地、戰鬥與有限補算|[重跑指引](docs/P2_驗收操作.md) · [T01–T25](docs/P2_驗收追蹤表.csv) · [測試](docs/P2_測試報告.md)|
 
 [工程進度與決策紀錄](docs/開發進度.md) 收錄來源、改動、延續工作與跨版本限制。測試使用 Linux Chromium 的滑鼠、鍵盤與觸控模擬。尚待 Windows、實體手機與平板驗證。
+
+[Pages 發布與更新方式](docs/Pages_發布紀錄.md) 記載目前版本、離線快取和發布驗證。Pages 網址與本機網址各有獨立存檔，換網址前請先匯出備份。
 
 以下保存 P1 交付時的原始說明和限制。
 
