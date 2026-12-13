@@ -1,3 +1,4 @@
+import { snapshot, settleBattle } from "./study.ts";
 import { foes, clans, assessment } from "../content/north.ts";
 import { letter } from "./chronicle.ts";
 import type {
@@ -97,6 +98,7 @@ export function startBattle(
     rewardStatus: mode === "fight" ? "pending" : "none",
     practiceGainByActor: { [p.id]: 0, [id]: 0 },
   };
+  snapshot(s);
 }
 export function retreat(s: GameSave) {
   const b = s.activeCombat,
@@ -211,6 +213,15 @@ export function fight(s: GameSave): FightEvent[] {
       });
       result = h.result;
       target.hp = h.hpAfter;
+      const match = s.book?.study?.match;
+      if (match) {
+        if (a.id === p.id && h.appliedDamage) match.damage = true;
+        if (target.id === p.id) {
+          if (h.result === "dodge") match.dodge = true;
+          if (h.result === "parry" || h.result === "block")
+            match.guarded = true;
+        }
+      }
       if (h.appliedDamage)
         b.practiceGainByActor[a.id] = Math.min(
           20,
@@ -285,7 +296,8 @@ export function fight(s: GameSave): FightEvent[] {
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
-    if (
+    if (s.book?.study) settleBattle(s, outcome);
+    else if (
       s.book &&
       outcome === "sparWin" &&
       s.book.sparDay !== Math.floor(t / R.world.dayTicks)
@@ -327,12 +339,13 @@ export function fight(s: GameSave): FightEvent[] {
       const rewardId = "reward." + b.battleId;
       if (!s.rewardLedger.includes(rewardId)) {
         const skill = p.arts[p.loadout.external!];
-        [skill.level, skill.xp] = progress(
-          skill.level,
-          skill.xp,
-          b.practiceGainByActor[p.id],
-          art[p.loadout.external!].levelGate,
-        );
+        if (!s.book?.study)
+          [skill.level, skill.xp] = progress(
+            skill.level,
+            skill.xp,
+            b.practiceGainByActor[p.id],
+            art[p.loadout.external!].levelGate,
+          );
         const ix = foes.indexOf(e.id);
         if (s.book && ix >= 0) {
           s.book.victories.push(e.id);

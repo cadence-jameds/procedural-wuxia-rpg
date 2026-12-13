@@ -1,3 +1,4 @@
+import { teach, potential, upgrade } from "./study.ts";
 import { guideTo, advance } from "../world/portals.ts";
 import { allPlaces, siteAt } from "../content/gates.ts";
 import { survey, discover } from "./visits.ts";
@@ -120,6 +121,8 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      const lesson = /^lesson\.(once|up)\.(art\.[a-z]+)$/.exec(id);
+      if (lesson) return teach(s, lesson[2], lesson[1] === "up", near);
       // The map requests local movement to a gate, never a free jump.
       // Never accept caller-provided coordinates or award time while travelling.
       if (id.startsWith("travel.")) {
@@ -155,7 +158,8 @@ function execute(s: GameSave, c: Command) {
         check(s.book.heir && teacher, "請先取得師門真傳");
         near(teacher);
         check(
-          s.book.sparDay !== Math.floor(s.activeTick / R.world.dayTicks),
+          (s.book.study?.examDay ?? s.book.sparDay) !==
+            Math.floor(s.activeTick / R.world.dayTicks),
           "今日切磋已有所得，明日再來",
         );
         check(
@@ -334,6 +338,7 @@ function execute(s: GameSave, c: Command) {
       q.state = "completed";
       q.rewardEventId = id;
       s.rewardLedger.push(id);
+      potential(s, 3);
       return;
     }
     default:
@@ -397,5 +402,6 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       if (a.alive && !battle?.actorIds.includes(a.id) && a.hp < stats(s, a).hp)
         a.hp++;
     }
+  if (battle && !s.activeCombat && s.book?.gates && !s.book.study) upgrade(s);
   return { events, errors };
 }

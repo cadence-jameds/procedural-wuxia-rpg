@@ -5,6 +5,7 @@ export interface Chronicle {
   atlas?: 2 | 3 | 4;
   destination?: string;
   teacher: string;
+  study?: import("../sim/study.ts").Study;
   exam?: string;
   heir: boolean;
   stage: number;

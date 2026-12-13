@@ -1,4 +1,12 @@
 /// <reference types="vite/client" />
+import {
+  quote,
+  cost,
+  training,
+  speed,
+  foundation,
+  upgrade,
+} from "./sim/study.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -580,31 +588,107 @@ function character() {
         .join("") || hint("行囊尚空。可找青溪村民購買木劍。")),
   );
 }
+function forecast(id: string) {
+  const a = s.offlineActivity,
+    f = foundation(s, id),
+    v = s.player.arts[id];
+  if (v.level === 100) return hint(f.name + " · 已臻圓滿");
+  if (!loc[s.player.locationId].safe) return hint(f.name + " · 此地不宜閉關");
+  const ms =
+    R.training.capMs - (a?.targetArtId === id ? a.elapsedEligibleMs : 0);
+  const q = training(s, id, ms);
+  return hint(
+    f.name +
+      "取自" +
+      f.source +
+      " " +
+      f.level +
+      " 級 · 每秒 " +
+      (speed(s, id) / 1e5).toFixed(5) +
+      "<br>" +
+      (v.level >= art[id].levelGate
+        ? "已達修煉門檻"
+        : q.level === v.level
+          ? "本輪無法升級，尚差 " +
+            (cost(v.level) - q.xp - q.fraction / 1e8).toFixed(5) +
+            " 點"
+          : "約 " +
+            Math.floor(q.eta / 60000) +
+            " 分 " +
+            Math.ceil((q.eta % 60000) / 1000) +
+            " 秒升至 " +
+            (v.level + 1) +
+            " 級") +
+      " · 本輪可達 " +
+      q.level +
+      " 級",
+  );
+}
+function lessons(teacher: string) {
+  const v = s.book?.study;
+  if (!v) return "";
+  const html = Object.keys(s.player.arts)
+    .map((id) => {
+      const q = quote(s, id);
+      if (
+        q.teacher !== teacher ||
+        !q.eligible ||
+        s.player.arts[id].level >= art[id].levelGate
+      )
+        return "";
+      return block(
+        "<b>" +
+          art[id].name +
+          "</b> · 每點添 " +
+          q.gain +
+          " 熟練" +
+          (q.compatible
+            ? row(
+                btn("lesson:once." + id, "請教一次 · 1 點"),
+                btn("lesson:up." + id, "請教至下一級 · " + q.count + " 點"),
+              )
+            : hint("請先" + (s.player.equipped.weapon ? "卸劍" : "佩劍"))),
+      );
+    })
+    .join("");
+  return html ? hint("向師父請益 · 潛能 " + v.potential) + html : "";
+}
 function arts() {
+  const needNow = s.book?.study ? cost : need;
   const p = s.player,
     a = s.offlineActivity;
   show(
     "arts",
     "武學 · 修練",
-    (a
-      ? block(
-          "<b>" +
-            (a.targetArtId ? art[a.targetArtId].name + "閉關" : "打坐") +
-            "</b>　" +
-            a.rateMilliPerSec / 1000 +
-            " / 秒" +
-            hint(
-              '已用 <span id="elapsed">' +
-                Math.floor(a.elapsedEligibleMs / 1000) +
-                "</span> 秒，上限 " +
-                a.maxDurationMs / 3600000 +
-                " 小時。",
-            ) +
-            btn("stop", "停止修練", "red"),
+    (s.book?.study
+      ? hint(
+          "潛能 " +
+            s.book.study.potential +
+            " / 9999 · 可找程師父或本門師父請教。",
         )
-      : hint(
-          "安全處可修練，閉關每次最多 8 小時，打坐至滿或 24 小時。離線不戰鬥。",
-        ) + btn("meditate", "打坐 · 內力 +" + rate(s, null) / 1000 + " / 秒")) +
+      : "") +
+      (a
+        ? block(
+            "<b>" +
+              (a.targetArtId ? art[a.targetArtId].name + "閉關" : "打坐") +
+              "</b>　" +
+              (s.book?.study && a.targetArtId
+                ? (speed(s, a.targetArtId) / 1e5).toFixed(5)
+                : a.rateMilliPerSec / 1000) +
+              " / 秒" +
+              hint(
+                '已用 <span id="elapsed">' +
+                  Math.floor(a.elapsedEligibleMs / 1000) +
+                  "</span> 秒，上限 " +
+                  a.maxDurationMs / 3600000 +
+                  " 小時。",
+              ) +
+              btn("stop", "停止修練", "red"),
+          )
+        : hint(
+            "安全處可修練，閉關每次最多 8 小時，打坐至滿或 24 小時。離線不戰鬥。",
+          ) +
+          btn("meditate", "打坐 · 內力 +" + rate(s, null) / 1000 + " / 秒")) +
       "<b>戰前策略 · " +
       policies[p.combatPolicy] +
       "</b>" +
@@ -625,13 +709,13 @@ function arts() {
               '<progress aria-label="熟練度" value="' +
               (v.level === 100 ? 1 : v.xp) +
               '" max="' +
-              (v.level === 100 ? 1 : need(v.level)) +
+              (v.level === 100 ? 1 : needNow(v.level)) +
               '"></progress>' +
               hint(
                 "熟練度 " +
                   v.xp +
                   " / " +
-                  (v.level === 100 ? "圓滿" : need(v.level)) +
+                  (v.level === 100 ? "圓滿" : needNow(v.level)) +
                   "　" +
                   art[id].moveIds
                     .map(
@@ -643,10 +727,20 @@ function arts() {
                     )
                     .join("、"),
               ) +
+              (s.book?.study ? forecast(id) : "") +
               (a
                 ? ""
                 : row(
-                    btn("train:" + id, "閉關 +" + rate(s, id) / 1000 + " / 秒"),
+                    v.level >= art[id].levelGate
+                      ? ""
+                      : btn(
+                          "train:" + id,
+                          "閉關 +" +
+                            (s.book?.study
+                              ? (speed(s, id) / 1e5).toFixed(5)
+                              : rate(s, id) / 1000) +
+                            " / 秒",
+                        ),
                     art[id].category === "external" && p.loadout.external !== id
                       ? btn("style:" + id, "主修")
                       : id === "art.breath"
@@ -740,9 +834,9 @@ function person(id: string) {
                       (b.teacher === id
                         ? b.heir
                           ? hint(
-                              "考校隨境界加深。每日首勝若為考校，外功與內功各得當級 86%、62% 熟練度。",
+                              "考校隨境界加深。考校每日首勝另計，外功與內功各得當級 86%、62% 熟練度。",
                             ) +
-                            (b.sparDay ===
+                            ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)
                               ? hint("今日已領切磋所得。")
                               : btn("exam", "師門考校", "primary"))
@@ -762,7 +856,8 @@ function person(id: string) {
               row(
                 btn("north:gift." + id, "贈青葉草"),
                 btn("battle:spar", "切磋"),
-              )),
+              )) +
+        (closeBy ? lessons(id) : ""),
     );
   }
   show(
@@ -811,7 +906,8 @@ function person(id: string) {
         ? btn("battle:fight", "攻擊", "red")
         : id === "npc.master"
           ? btn("battle:spar", "切磋")
-          : ""),
+          : "") +
+      (closeBy ? lessons(id) : ""),
   );
 }
 const shopHere = () =>
@@ -884,6 +980,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        btn("original", "匯出升級前存檔"),
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
       hint(
@@ -1454,6 +1551,13 @@ async function act(action: string) {
       settings();
       notify("已保存");
       return;
+    case "lesson":
+      return send({ type: "Interact", targetId: "lesson." + id });
+    case "original": {
+      const old = await store.read("preP5");
+      check(old, "沒有舊版備份");
+      return transfer(old);
+    }
     case "export":
       return transfer(await store.read());
     case "backup": {
@@ -1746,13 +1850,13 @@ function control() {
   }
 }
 let writes = Promise.resolve();
-function checkpoint() {
+function checkpoint(backup?: GameSave) {
   const snapshot = structuredClone(s);
   snapshot.lastSettledWallMs = Math.max(wall(), snapshot.lastSettledWallMs);
   s.lastSettledWallMs = snapshot.lastSettledWallMs;
   lastSave = performance.now();
   writes = writes.then(async () => {
-    const saved = await store.commit(snapshot, revision);
+    const saved = await store.commit(snapshot, revision, backup);
     revision = saved.revision;
     s.revision = revision;
   });
@@ -1767,8 +1871,14 @@ async function enter(next: GameSave, returning: boolean) {
   try {
     await writes;
     scrollFeed.reset();
-    s = openGates(expand(returning ? catchUp(next, wall()) : next));
-    await checkpoint();
+    const backup =
+      returning &&
+      next.rulesVersion === 1 &&
+      (!next.book?.gates || !(await store.read("preP5")))
+        ? structuredClone(next)
+        : undefined;
+    s = upgrade(openGates(expand(returning ? catchUp(next, wall()) : next)));
+    await checkpoint(backup);
     view.reset();
     playing = true;
     cover.hidden = true;
@@ -1906,6 +2016,12 @@ async function frame(now: number) {
     }
     if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();
     if (page === "arts" && s.offlineActivity && s.activeTick % 20 === 0) {
+      if (
+        s.book?.study &&
+        $("#elapsed")?.textContent !==
+          String(Math.floor(s.offlineActivity.elapsedEligibleMs / 1000))
+      )
+        arts();
       const elapsed = $("#elapsed");
       if (elapsed)
         elapsed.textContent = String(

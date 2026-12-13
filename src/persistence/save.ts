@@ -1,3 +1,4 @@
+import { cost, validateStudy } from "../sim/study.ts";
 import { guests } from "../content/gates.ts";
 import { validateVisits } from "../sim/visits.ts";
 import { previousArea } from "../world/regions.ts";
@@ -74,7 +75,7 @@ export function migrateSave(raw: unknown, target = 1) {
       target,
       expanded ? 1 : s.saveVersion,
       s.contentVersion,
-      s.rulesVersion,
+      s.rulesVersion === 5 && book?.study ? 1 : s.rulesVersion,
       s.generationVersion,
     ].every((n) => n === 1),
     "不支援此版本",
@@ -113,6 +114,7 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   validateVisits(s);
+  validateStudy(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -169,6 +171,7 @@ export function migrateSave(raw: unknown, target = 1) {
           .filter(
             (k) =>
               k !== "gates" &&
+              k !== "study" &&
               k !== "exam" &&
               k !== "destination" &&
               k !== "atlas",
@@ -287,7 +290,7 @@ export function migrateSave(raw: unknown, target = 1) {
     for (const [id, x] of Object.entries(v.arts))
       check(
         x.level <= art[id]?.levelGate &&
-          x.xp < (x.level === 100 ? 1 : need(x.level)),
+          x.xp < (x.level === 100 ? 1 : (s.book?.study ? cost : need)(x.level)),
         "武學進度錯誤",
       );
     check(
@@ -394,7 +397,8 @@ export function migrateSave(raw: unknown, target = 1) {
       !b &&
         loc[p.locationId].safe &&
         !s.movement[p.id] &&
-        a.rulesVersion === 1 &&
+        a.rulesVersion === s.rulesVersion &&
+        (!s.book?.study || !id || !a.carry) &&
         (a.kind === "training"
           ? id && p.arts[id] && a.maxDurationMs === R.training.capMs
           : id === null && a.maxDurationMs === R.training.meditationCapMs) &&
@@ -559,7 +563,8 @@ export async function openStore() {
     });
   }
   // Capture the payload before hashing. A stale writer may not rotate the backup.
-  async function commit(s: GameSave, expected: number) {
+  async function commit(s: GameSave, expected: number, backup?: GameSave) {
+    const original = backup ? await pack(backup) : null;
     const payload = migrateSave({ ...s, revision: expected + 1 });
     const entry = await pack(payload);
     await new Promise<void>((resolve, reject) => {
@@ -575,6 +580,7 @@ export async function openStore() {
           tx.abort();
           return;
         }
+        if (original) store.put(original, "preP5");
         if (old) store.put(old, "previous");
         store.put(entry, "current");
       };

@@ -1,0 +1,2 @@
+RC7 loc.market accepted
+PASS Pages RC7 5d14693 to P5.0 A2 retained character, offline version and 臂力, 1 cache, 0 images
