@@ -46,10 +46,10 @@ try {
           { x: pad.x + pad.width * 0.85, y: pad.y + pad.height * 0.5 },
         ],
       });
-      await p.waitForTimeout(3000);
+      await p.waitForTimeout(1500);
       assert.match(await p.locator("#where").innerText(), /青溪村/);
       await p.waitForFunction(() => window.sawGate);
-      await p.waitForTimeout(680);
+      await p.waitForTimeout(450);
       await snap("edge");
       await at("聽竹林");
       await cdp.send("Input.dispatchTouchEvent", {
@@ -73,8 +73,17 @@ try {
     await p.locator('[data-dest="loc.ridge"] text').tap();
     await btn("halt").tap();
     await btn("halt").waitFor({ state: "hidden" });
-    await p.waitForTimeout(1500);
-    assert.match(await p.locator("#where").innerText(), /雲松武館/);
+    const place = async () =>
+      (await p.locator("#where").innerText()).split(" · ")[0];
+    const stopped = await place();
+    assert.ok(["雲松武館", "青溪村", "白沙鎮", "石渡"].includes(stopped));
+    await p.waitForTimeout(1600);
+    assert.equal(await place(), stopped);
+    if (stopped !== "雲松武館") {
+      await btn("map").tap();
+      await btn("travel:loc.school").tap();
+      await at("雲松武館");
+    }
     await btn("map").tap();
     await p.locator('[data-dest="loc.ridge"] text').tap();
     await at("斷霞嶺");

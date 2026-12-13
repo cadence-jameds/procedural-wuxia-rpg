@@ -1,0 +1,5 @@
+index.html 1647
+sw.js 861
+assets/index-B2Ln00Pb.css 19594
+assets/index-DXnhK3qB.js 229729
+Pages bytes raw / gzip / Brotli 251831 85451 70971

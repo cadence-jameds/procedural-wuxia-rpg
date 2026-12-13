@@ -2,7 +2,7 @@ import { areas } from "./regions.ts";
 import { oldLoc, wanderers } from "../content/north.ts";
 import { loc, check } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
-import { anchor, distance2, go, point, walk, map } from "./world.ts";
+import { anchor, distance2, go, point, walk, map, route } from "./world.ts";
 
 export const reach = 760;
 // Direction and adjacency are independent of legacy global coordinates.
@@ -99,8 +99,9 @@ export function lodging(id: string, place: string) {
 // Called after checksum verification. Older v2 snapshots may be mid-road.
 export function settleLegacyRoutes(s: GameSave) {
   const old = !s.book!.atlas;
-  const relocate = s.book!.atlas !== 3;
-  s.book!.atlas = 3;
+  const relocate = old || s.book!.atlas === 2;
+  const resize = s.book!.atlas !== 4;
+  s.book!.atlas = 4;
   const world = map(s);
   for (const a of [s.player, ...Object.values(s.actors)]) {
     const m = s.movement[a.id];
@@ -123,7 +124,9 @@ export function settleLegacyRoutes(s: GameSave) {
         }
       }
     }
-    if (relocate && !onRoad && world.walkable(a.xMm, a.zMm)) {
+    if (resize && !onRoad) {
+      const displaced = !world.walkable(a.xMm, a.zMm);
+      if (displaced) Object.assign(a, anchor(a.locationId));
       const dest =
         a === s.player ? s.book!.destination : s.npcStates[a.id].goalId;
       if (
@@ -132,10 +135,18 @@ export function settleLegacyRoutes(s: GameSave) {
         dest !== a.locationId &&
         itinerary(a.locationId, dest).length
       ) {
+        // A formerly reachable corner can become isolated by a narrower bank.
+        if (!route(s, a, itinerary(a.locationId, dest)[0]))
+          Object.assign(a, anchor(a.locationId));
         guideTo(s, a, dest);
         continue;
       }
+      if (displaced) {
+        delete s.movement[a.id];
+        if (a === s.player) delete s.book!.destination;
+      }
       if (
+        relocate &&
         wanderers.includes(a.id) &&
         !s.activeCombat?.actorIds.includes(a.id)
       ) {
@@ -143,7 +154,11 @@ export function settleLegacyRoutes(s: GameSave) {
         delete s.movement[a.id];
         continue;
       }
-      if (a.id === "npc.merchant" && !s.activeCombat?.actorIds.includes(a.id)) {
+      if (
+        relocate &&
+        a.id === "npc.merchant" &&
+        !s.activeCombat?.actorIds.includes(a.id)
+      ) {
         Object.assign(a, point(-15000, 0));
         delete s.movement[a.id];
         continue;

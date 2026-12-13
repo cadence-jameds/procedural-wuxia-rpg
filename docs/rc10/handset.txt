@@ -1,0 +1,2 @@
+PASS 390x844 HUD, first page held, next, enlarge, live, hold, touch history, resume latest, result retained after 5.2s 38 rows
+PASS different village, school, market, ferry, valley and atlas dimensions

@@ -360,7 +360,7 @@ export function compass(el: HTMLCanvasElement | null) {
     if (key === prev) return;
     prev = key;
     const home = loc[p.locationId],
-      scale = 0.00172;
+      scale = 0.103 / areas[p.locationId].radius;
     const x = (v: number) => 120 + (v - home.anchorX) * scale,
       z = (v: number) => 120 + (v - home.anchorZ) * scale;
     g.clearRect(0, 0, 240, 240);

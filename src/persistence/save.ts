@@ -1,3 +1,4 @@
+import { previousArea } from "../world/regions.ts";
 import { itinerary } from "../world/portals.ts";
 import {
   oldLoc,
@@ -123,15 +124,21 @@ export function migrateSave(raw: unknown, target = 1) {
             : itinerary(p.locationId, book.destination!)[0],
         home = book.atlas ? loc[p.locationId] : oldLoc[p.locationId],
         gate =
-          !next || book.atlas === 3
+          !next || book.atlas === 4
             ? next
             : {
                 xMm:
                   home.anchorX +
-                  Math.sign(next.xMm - loc[p.locationId].anchorX) * 4600,
+                  Math.sign(next.xMm - loc[p.locationId].anchorX) *
+                    (book.atlas === 3
+                      ? previousArea(p.locationId).width * 500 - 2000
+                      : 4600),
                 zMm:
                   home.anchorZ +
-                  Math.sign(next.zMm - loc[p.locationId].anchorZ) * 6400,
+                  Math.sign(next.zMm - loc[p.locationId].anchorZ) *
+                    (book.atlas === 3
+                      ? previousArea(p.locationId).depth * 500 - 2000
+                      : 6400),
               },
         m = s.movement[p.id];
       check(
@@ -153,7 +160,8 @@ export function migrateSave(raw: unknown, target = 1) {
           book.exam === b.battleId)) &&
         (!Object.hasOwn(book, "atlas") ||
           book.atlas === 2 ||
-          book.atlas === 3) &&
+          book.atlas === 3 ||
+          book.atlas === 4) &&
         Object.keys(book)
           .filter((k) => k !== "exam" && k !== "destination" && k !== "atlas")
           .sort()

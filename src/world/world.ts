@@ -150,7 +150,7 @@ const lots = (places: typeof allPlaces) =>
     ]);
 const legacyBuildings = lots(oldPlaces);
 // Coordinates relative to the local square, shared by drawing, collision and compass.
-const quarters: Record<string, number[][]> = {
+const priorQuarters: Record<string, number[][]> = {
   "loc.qingxi": [
     [5.5, -5.5],
     [-26, -13],
@@ -178,13 +178,39 @@ const quarters: Record<string, number[][]> = {
     ]),
   ],
 };
-export const buildings = allPlaces.flatMap((l) =>
-  (quarters[l.id] ?? []).map(([x, z]) => ({
-    ...point(l.anchorX + x * 1000, l.anchorZ + z * 1000),
-    right: x > 0,
-  })),
-);
-export function worldMap(world: string, regions: Layout = false) {
+const quarters = {
+  ...priorQuarters,
+  "loc.qingxi": [
+    [5.5, -5.5],
+    [-13, -9],
+    [-19, -8],
+    [-25, -6],
+    [21, 7],
+    [15, 12],
+  ],
+  "loc.school": [
+    [8, -7],
+    [-8, -7],
+    [-14, -7],
+    [14, -7],
+    [-10, 9],
+    [10, 9],
+  ],
+};
+const arrange = (quarters: typeof priorQuarters) =>
+  allPlaces.flatMap((l) =>
+    (quarters[l.id] ?? []).map(([x, z]) => ({
+      ...point(l.anchorX + x * 1000, l.anchorZ + z * 1000),
+      right: x > 0,
+    })),
+  );
+export const buildings = arrange(quarters);
+const priorBuildings = arrange(priorQuarters);
+export function worldMap(
+  world: string,
+  regions: Layout = false,
+  prior = false,
+) {
   const chunks = new Map<string, Prop[]>(),
     cells = new Map<number, boolean>();
   function chunk(x: number, z: number) {
@@ -214,12 +240,17 @@ export function worldMap(world: string, regions: Layout = false) {
     const d = regions ? clearance(x, z, regions) : legacyClearance(x, z);
     if (
       regions === true
-        ? !inside(x, z)
+        ? !inside(x, z, prior)
         : d > (regions === "compact" ? 11500 : 8500)
     )
       return false;
     if (
-      (regions === true ? buildings : legacyBuildings).some(
+      (regions === true
+        ? prior
+          ? priorBuildings
+          : buildings
+        : legacyBuildings
+      ).some(
         (p) =>
           abs(x - p.xMm) <= 2400 + w.collisionRadiusMm &&
           abs(z - p.zMm) <= 1600 + w.collisionRadiusMm,
@@ -259,10 +290,12 @@ export function map(
   s: GameSave,
   regions: Layout = !s.book ? false : s.book.atlas ? true : "compact",
 ) {
-  const version = regions + ":" + s.worldSeed;
+  const prior =
+    regions === true && (s.book?.atlas === 2 || s.book?.atlas === 3);
+  const version = regions + ":" + prior + ":" + s.worldSeed;
   if (!cached || key !== version) {
     key = version;
-    cached = worldMap(s.worldSeed, regions);
+    cached = worldMap(s.worldSeed, regions, prior);
   }
   return cached;
 }

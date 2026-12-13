@@ -1309,7 +1309,7 @@ body[data-hour="night"] #scene:after {
     height: var(--depth);
     padding: 0 8px var(--lip);
     display: grid;
-    grid-template-columns: 1fr 1fr 2.1fr 1fr 1.34fr;
+    grid-template-columns: 1fr 1fr 1.32fr 1fr 1fr 1.34fr;
     grid-template-rows: 44px minmax(0, 1fr);
     gap: 0;
     align-items: stretch;
@@ -1344,11 +1344,15 @@ body[data-hour="night"] #scene:after {
   #game.reading #log .more:disabled {
     opacity: 0.42;
   }
-  #game.reading #log .latest {
+  #game.reading #log .pace {
     grid-column: 4;
+    color: #a7e7d3;
+  }
+  #game.reading #log .latest {
+    grid-column: 5;
   }
   #game.reading #log .fold {
-    grid-column: 5;
+    grid-column: 6;
     color: #f3ce8d;
     font-weight: bold;
   }
@@ -1415,6 +1419,10 @@ body[data-hour="night"] #scene:after {
   }
   #game.reading #log .more {
     grid-column: 1;
+    grid-row: 3;
+  }
+  #game.reading #log .pace {
+    grid-column: 3;
     grid-row: 3;
   }
   #game.reading #log .latest {

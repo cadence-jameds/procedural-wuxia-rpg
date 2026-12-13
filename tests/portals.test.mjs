@@ -137,12 +137,12 @@ test("舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑",
   const moved = expand(await unpack(old));
   assert.deepEqual(moved.player, s.player);
   assert.deepEqual(moved.actors, s.actors);
-  assert.equal(moved.movement[s.player.id].targetX, 58000);
+  assert.equal(moved.movement[s.player.id].targetX, 45000);
   assert.deepEqual(expand(await unpack(await pack(moved))), moved);
   for (let i = 0; i < 100; i++) step(moved);
   assert.equal(moved.player.locationId, "loc.ridge");
 });
-test("九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離", async () => {
+test("九區各有比例與輪廓，兩軸各為 30 至 120 公尺，邊界隔離", async () => {
   assert.equal(
     new Set(Object.values(areas).map((a) => a.width / a.depth)).size,
     9,
@@ -151,16 +151,19 @@ test("九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離
   for (const l of allPlaces) {
     const a = areas[l.id],
       h = anchor(l.id);
-    const x = a.width === 120 ? 1000 : 0,
-      z = x ? 0 : 1000;
-    const pos = (n) => point(h.xMm + x * n, h.zMm + z * n);
-    assert.equal(Math.max(a.width, a.depth), 120);
-    assert.equal(distance2(pos(-60), pos(60)), 120000 ** 2);
-    assert.ok(route(s, pos(-60), pos(60)), l.name);
-    for (const side of [-1, 1]) {
-      assert.equal(route(s, h, pos(side * 61)), null);
-      Object.assign(s.player, pos(side * 60), { locationId: l.id });
-      assert.deepEqual((await unpack(await pack(s))).player, s.player);
+    for (const [x, z, span] of [
+      [1000, 0, a.width],
+      [0, 1000, a.depth],
+    ]) {
+      const pos = (n) => point(h.xMm + x * n, h.zMm + z * n),
+        end = span / 2;
+      assert.ok(span >= 30 && span <= 120);
+      assert.ok(route(s, pos(-end), pos(end)), l.name);
+      for (const side of [-1, 1]) {
+        assert.equal(route(s, h, pos(side * (end + 1))), null);
+        Object.assign(s.player, pos(side * end), { locationId: l.id });
+        assert.deepEqual((await unpack(await pack(s))).player, s.player);
+      }
     }
     assert.equal(
       route(s, h, point(h.xMm + a.width * 500, h.zMm + a.depth * 500)),
@@ -170,8 +173,9 @@ test("九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離
 });
 test("九區從長軸兩端引路回中心，行至半途重載，經過其他陣心不停靠", async () => {
   for (const place of allPlaces) {
-    const dx = areas[place.id].width === 120 ? 60000 : 0;
-    const dz = dx ? 0 : 60000;
+    const { width, depth } = areas[place.id];
+    const dx = width > depth ? width * 500 : 0;
+    const dz = dx ? 0 : depth * 500;
     for (const side of [-1, 1]) {
       let s = expand(create("漫遊", place.id + side, 0));
       Object.assign(s.player, {
@@ -181,7 +185,7 @@ test("九區從長軸兩端引路回中心，行至半途重載，經過其他�
       });
       assert.deepEqual(travel(s, place.id), []);
       for (let i = 0; i < 500 && s.movement[s.player.id]; i++) {
-        if (i === 120) {
+        if (i === 40) {
           assert.ok(s.movement[s.player.id]);
           s = expand(await unpack(await pack(s)));
         }
@@ -212,4 +216,30 @@ test("北境三名遊俠分住不同聚落，舊檔同地也分散", async () =>
         assert.ok(
           distance2(moved.actors[a.id], moved.actors[b.id]) > 20000 ** 2,
         );
+});
+
+test("RC9 界外舊存檔與跨區路線遷移，拒絕偽造的新界外位置", async () => {
+  const s = start();
+  s.book.atlas = 3;
+  s.player.xMm = 49000;
+  const oldGate = point(58000, 0);
+  s.movement[s.player.id] = {
+    targetX: 58000,
+    targetZ: 0,
+    path: route(s, s.player, oldGate),
+    nextWaypoint: 0,
+    carryMm: 0,
+  };
+  s.book.destination = "loc.bamboo";
+  const migrated = expand(await unpack(await pack(s)));
+  assert.equal(migrated.book.atlas, 4);
+  assert.equal(migrated.player.xMm, 0);
+  assert.equal(migrated.movement[s.player.id].targetX, 32000);
+  assert.deepEqual(expand(await unpack(await pack(migrated))), migrated);
+  for (let i = 0; i < 30; i++) step(migrated);
+  assert.equal(migrated.player.locationId, "loc.bamboo");
+  delete s.movement[s.player.id];
+  delete s.book.destination;
+  s.book.atlas = 4;
+  await assert.rejects(unpack(await pack(s)), /位置/);
 });

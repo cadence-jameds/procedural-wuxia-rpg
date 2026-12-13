@@ -1683,6 +1683,7 @@ async function frame(now: number) {
         );
     }
     hud();
+    if (!paused && shade.hidden) scrollFeed.advance(elapsed);
   }
   if (playing && !hidden) view.render(s, now);
   requestAnimationFrame(loop);

@@ -1,3 +1,4 @@
+import { areas } from "../src/world/regions.ts";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { allPlaces } from "../src/content/north.ts";
@@ -71,19 +72,26 @@ try {
   console.log("PASS locate and approach crane");
   for (const l of allPlaces) {
     await p.locator("#compass").tap();
+    const { width, depth } = areas[l.id];
     const label = p.locator('[data-dest="' + l.id + '"] text');
     await label.waitFor();
     const start = performance.now();
     await label.tap();
+
     await p.locator("#where").filter({ hasText: l.name }).waitFor();
     await p.locator('[data-act="npc:' + l.npcIds[0] + '"]').waitFor();
     assert.equal(await p.locator('[data-act="halt"]').isVisible(), false);
-    console.log(
-      "PASS",
-      l.name,
-      "tap to NPC visible (ms)",
-      Math.round(performance.now() - start),
+    const timeToNPC = Math.round(performance.now() - start);
+    await p.locator("#compass").tap();
+    assert.ok(
+      (await p.locator("#panel").innerText()).includes(
+        "東西 " + width + " 公尺 · 南北 " + depth + " 公尺",
+      ),
     );
+    console.log("PASS dimensions", l.name, width, depth);
+    await snap(l.id);
+    await tap("close");
+    console.log("PASS", l.name, "tap to NPC visible (ms)", timeToNPC);
   }
   assert.deepEqual(errors, []);
 } finally {
