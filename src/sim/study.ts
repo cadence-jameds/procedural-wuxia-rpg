@@ -1,6 +1,6 @@
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
 import { art, loc, check, R, valid } from "../content/data.ts";
-import { clans } from "../content/north.ts";
+import { clans, assessment, assessmentRC2 } from "../content/north.ts";
 import type { GameSave } from "../content/types.ts";
 import { need, progress } from "../core/math.ts";
 import { letter } from "./chronicle.ts";
@@ -31,10 +31,12 @@ export function foundation(s: GameSave, id: string) {
     level: skills[best].level,
   };
 }
+export const depthPercent = (level: number) =>
+  Math.max(30, 100 - 7 * Math.max(0, level - 5));
 export function speed(s: GameSave, id: string, l = s.player.arts[id].level) {
   const p = s.player,
     bonus = Math.min(10, Math.max(0, foundation(s, id).level - l));
-  return Number(
+  const base = Number(
     (12000n *
       BigInt(10000 + 250 * (p.attributes.insight - 10)) *
       BigInt(loc[p.locationId].trainingPlaceBp) *
@@ -42,6 +44,9 @@ export function speed(s: GameSave, id: string, l = s.player.arts[id].level) {
       BigInt(l + 19 + bonus)) /
       20000000000000n,
   );
+  return s.book?.study?.edition === 2
+    ? Math.floor((base * depthPercent(l)) / 100)
+    : base;
 }
 export function training(s: GameSave, id: string, ms: number) {
   let { level, xp } = s.player.arts[id],
@@ -106,6 +111,8 @@ export function snapshot(s: GameSave) {
     };
 }
 export interface Study {
+  // Missing on immutable RC1 saves. Only set after old time or battle settlement.
+  edition?: 2;
   potential: number;
   examDay: number;
   fractions: Record<string, number>;
@@ -267,8 +274,9 @@ export function settleBattle(s: GameSave, outcome: string) {
     if (b.exam === m.battle) {
       if (day === v.examDay) return;
       v.examDay = day;
-      give(0, 86);
-      give(3, 62);
+      const rates = v.edition === 2 ? assessmentRC2 : assessment;
+      give(0, rates.externalPercent);
+      give(3, rates.innerPercent);
       title = "師門考校通過";
     } else {
       if (day === b.sparDay) return;

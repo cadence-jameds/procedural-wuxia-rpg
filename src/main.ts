@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
+import { activateRC2 } from "./sim/revision.ts";
+import { assessmentRC2 } from "./content/north.ts";
 import {
+  depthPercent,
   quote,
   cost,
   training,
@@ -80,7 +83,8 @@ const view = scene($("#scene")),
   shade = $("#shade"),
   cover = $("#cover"),
   game = $("#game");
-let hasOriginal = false;
+let hasOriginal = false,
+  hasRC1 = false;
 let store: Awaited<ReturnType<typeof openStore>>,
   s = fresh(),
   revision = 0,
@@ -617,6 +621,17 @@ function forecast(id: string) {
       f.level +
       " 級 · 每秒 " +
       (speed(s, id) / 1e5).toFixed(5) +
+      (s.book?.study?.edition === 2
+        ? "<br>深修倍率 " +
+          depthPercent(v.level) +
+          "% · 本輪尚餘 " +
+          Math.floor(ms / 3600000) +
+          " 時 " +
+          Math.floor((ms / 60000) % 60) +
+          " 分 " +
+          Math.floor((ms / 1000) % 60) +
+          " 秒"
+        : "") +
       "<br>" +
       (v.level >= art[id].levelGate
         ? "已達修煉門檻"
@@ -850,7 +865,11 @@ function person(id: string) {
                       (b.teacher === id
                         ? b.heir
                           ? hint(
-                              "考校隨境界加深。考校每日首勝另計，外功與內功各得當級 86%、62% 熟練度。",
+                              "考校隨境界加深。考校每日首勝另計，外功與內功各得當級 " +
+                                assessmentRC2.externalPercent +
+                                "%、" +
+                                assessmentRC2.innerPercent +
+                                "% 熟練度。",
                             ) +
                             ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)
@@ -998,6 +1017,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
         hasOriginal ? btn("original", "匯出升級前存檔") : "",
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
@@ -1640,8 +1660,9 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "rc1":
     case "original": {
-      const old = await store.read("preP5");
+      const old = await store.read(k === "rc1" ? "preRC2" : "preP5");
       check(old, "沒有舊版備份");
       return transfer(old);
     }
@@ -1974,16 +1995,19 @@ async function enter(next: GameSave, returning: boolean) {
     scrollFeed.reset();
     const backup =
       returning &&
-      next.rulesVersion === 1 &&
-      (!next.book?.gates || !(await store.read("preP5")))
+      ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
+        (next.rulesVersion === 5 && !next.book?.study?.edition && !hasRC1))
         ? structuredClone(next)
         : undefined;
-    s = openStories(
-      upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
+    s = activateRC2(
+      openStories(
+        upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
+      ),
     );
     picked = undefined;
     await checkpoint(backup);
-    if (backup) hasOriginal = true;
+    if (backup?.rulesVersion === 5) hasRC1 = true;
+    else if (backup) hasOriginal = true;
     view.reset();
     playing = true;
     cover.hidden = true;
@@ -2184,6 +2208,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  hasRC1 = !!(await store.read("preRC2"));
   hasOriginal = !!(await store.read("preP5"));
   const entry = await store.read();
   if (entry) {

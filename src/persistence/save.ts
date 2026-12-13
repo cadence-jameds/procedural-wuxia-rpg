@@ -583,7 +583,8 @@ export async function openStore() {
           tx.abort();
           return;
         }
-        if (original) store.put(original, "preP5");
+        if (original)
+          store.put(original, backup?.rulesVersion === 5 ? "preRC2" : "preP5");
         if (old) store.put(old, "previous");
         store.put(entry, "current");
       };

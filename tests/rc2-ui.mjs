@@ -93,6 +93,25 @@ try {
         );
       }
       // modes
+      if (mode === "pace") {
+        Object.assign(s.player, anchor("loc.valley"), {
+          locationId: "loc.valley",
+        });
+        s.player.arts["art.palm"].level = 10;
+        await load(s);
+        await tap("arts");
+        const panel = p.locator("#panel");
+        assert.match(await panel.innerText(), /深修倍率 65%/);
+        await tap("train:art.palm");
+        await tap("arts");
+        await panel
+          .getByText(/深修倍率 65%/)
+          .first()
+          .waitFor();
+        assert.match(await panel.innerText(), /0.15834/);
+        await shot("pace");
+        await panel.locator('[data-act="stop"]').tap();
+      }
       if (mode === "bag") {
         if (width === 390) {
           await load(s);

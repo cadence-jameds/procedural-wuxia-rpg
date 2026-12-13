@@ -2,6 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "edition": { "const": 2 },
     "potential": {
       "type": "integer",
       "minimum": 0,

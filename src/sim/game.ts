@@ -1,3 +1,4 @@
+import { activateRC2 } from "./revision.ts";
 import { story } from "./stories.ts";
 import { teach, potential, upgrade } from "./study.ts";
 import { guideTo, advance } from "../world/portals.ts";
@@ -407,6 +408,6 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       if (a.alive && !battle?.actorIds.includes(a.id) && a.hp < stats(s, a).hp)
         a.hp++;
     }
-  if (battle && !s.activeCombat && s.book?.gates && !s.book.study) upgrade(s);
+  if (battle && !s.activeCombat && s.book?.gates) activateRC2(upgrade(s));
   return { events, errors };
 }

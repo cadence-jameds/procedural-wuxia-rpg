@@ -9,15 +9,31 @@ import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
   from = process.argv[2] ?? "RC7",
-  previous = from === "RC6" ? "9447de9" : "5d14693";
+  previous = {
+    RC6: "9447de9",
+    RC7: "5d14693",
+    RC10: "cf5ad3d",
+    RC1: "bb47049",
+  }[from];
+const rc1 = from === "RC1";
+const historical = process.env.RC1_DIR + "/dist-pages" + base;
+
 const git = (...args) => execFileSync("git", args);
-const before = new Map(
-  git("ls-tree", "-r", "--name-only", previous)
-    .toString()
-    .trim()
-    .split("\n")
-    .map((f) => [base + f, git("show", previous + ":" + f)]),
-);
+const before = rc1
+  ? new Map(
+      [
+        "index.html",
+        "sw.js",
+        ...readdirSync(historical + "assets").map((f) => "assets/" + f),
+      ].map((f) => [base + f, readFileSync(historical + f)]),
+    )
+  : new Map(
+      git("ls-tree", "-r", "--name-only", previous)
+        .toString()
+        .trim()
+        .split("\n")
+        .map((f) => [base + f, git("show", previous + ":" + f)]),
+    );
 const root = "dist-pages" + base;
 const after = new Map(
   [
@@ -96,7 +112,23 @@ try {
         }),
       key,
     );
-  if (from === "RC6") {
+  if (rc1) {
+    // Exercise the previous client by returning to a genuine RC1 timed activity.
+    await act("arts");
+    await act("train:art.palm");
+    await p.waitForTimeout(900);
+    await act("pause");
+    await act("home");
+    await p.addInitScript(() => {
+      const clock = Date.now;
+      Date.now = () => clock() + 3600000;
+    });
+    await p.reload();
+    await act("continue");
+    await p.getByText(/離開/).first().waitFor();
+    await act("close");
+    assert.ok((await read()).player.arts["art.palm"].level > 5);
+  } else if (from === "RC6") {
     await act("arts");
     await act("train:art.palm");
     await p.waitForTimeout(1200);
@@ -112,7 +144,7 @@ try {
   await act("home");
   await p.locator("#cover").waitFor();
   const road = await read();
-  if (from === "RC6")
+  if (from === "RC6" || rc1)
     assert.equal(road.offlineActivity.targetArtId, "art.palm");
   else assert.equal(road.book.job, "accepted");
   console.log(
@@ -140,12 +172,27 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  assert.deepEqual(await read("preP5"), road);
+  assert.deepEqual(await read(rc1 ? "preRC2" : "preP5"), road);
   assert.equal(landed.rulesVersion, 5);
+  assert.equal(landed.book.study.edition, 2);
+  if (rc1) {
+    assert.deepEqual(landed.book.study.fractions, road.book.study.fractions);
+    assert.deepEqual(landed.player.arts, road.player.arts);
+    assert.ok(
+      landed.offlineActivity.rateMilliPerSec <
+        road.offlineActivity.rateMilliPerSec,
+    );
+    console.log(
+      "RC1 rollback clock, carried fraction",
+      landed.book.study.fractions,
+      "RC2",
+      landed.offlineActivity,
+    );
+  }
   assert.equal(landed.book.study.potential, 0);
   assert.equal(landed.player.locationId, road.player.locationId);
   assert.equal(landed.book.job, road.book.job);
-  if (from === "RC6")
+  if (from === "RC6" || rc1)
     assert.ok(
       landed.offlineActivity.elapsedEligibleMs >=
         road.offlineActivity.elapsedEligibleMs,
@@ -158,7 +205,7 @@ try {
     assert.deepEqual(landed[key], road[key]);
   await act("arts");
   await p.screenshot({
-    path: (process.env.PROOF ?? "docs/p5/2/") + from + ".jpg",
+    path: (process.env.PROOF ?? "docs/p5/rc2/") + from + ".jpg",
   });
   await act("close");
   await act("bag");

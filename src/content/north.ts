@@ -221,3 +221,4 @@ export const assessment = {
   externalPercent: 86,
   innerPercent: 62,
 } as const;
+export const assessmentRC2 = { externalPercent: 30, innerPercent: 20 } as const;
