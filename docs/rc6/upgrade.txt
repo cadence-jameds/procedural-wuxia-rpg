@@ -1,0 +1,6 @@
+RC5 saved at market -48000
+RC6 loc.market -192000 inventory unchanged
+PASS Pages RC5 d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d to RC6, retained character, offline 臂力, 1 cache, 0 images
+RC4 saved on former road at 33440 mm
+RC6 loc.qingxi 0 inventory unchanged
+PASS Pages RC4 50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3 to RC6, retained character, offline 臂力, 1 cache, 0 images

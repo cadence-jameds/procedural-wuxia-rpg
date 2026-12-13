@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 players = sorted(x for x in (root / "dist").rglob("*") if x.is_file())
 assert len(players) == 4
 target = Path(argv[1])
-info = """青溪行記　P4 RC5
+info = """青溪行記　P4 RC6
 
 解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器。
 其他系統請在解壓資料夾開啟終端機，執行 node play.mjs。
@@ -22,7 +22,7 @@ info = """青溪行記　P4 RC5
 也可以點輿圖前往白沙鎮、石渡、藥泉谷，三派只能擇一。接兩封急信，
 分別在當地探查並回信，再向師父求授真傳。考校和切磋共用每日首勝。
 預設靜音。想聽招式聲響，可在設定取消靜音。
-切磋與戰鬥都會自動出招。閉關或打坐時先停止修練才能移動。
+切磋與戰鬥都會自動出招。手機戰報可按「下一段」逐段閱讀，按「放大」展卷，按「最新」跟隨出招。戰後按「收起」繼續行走。閉關或打坐時先停止修練才能移動。
 離線時不會自動作戰。存檔只存在目前瀏覽器與網址，請用設定匯出備份。
 """
 with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=9) as z:

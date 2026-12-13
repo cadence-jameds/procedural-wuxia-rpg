@@ -1,5 +1,6 @@
 import { itinerary } from "../world/portals.ts";
 import {
+  oldLoc,
   residents,
   clans,
   bazaar,
@@ -88,7 +89,7 @@ export function migrateSave(raw: unknown, target = 1) {
       p.templateId === "template.player" &&
       p.alive &&
       p.inventoryId === "inventory.player" &&
-      p.locationId === nearest(p).id &&
+      p.locationId === nearest(p, false, !book?.atlas).id &&
       p.name.trim() &&
       s.worldSeed.trim() &&
       p.name.length <= 16 &&
@@ -126,8 +127,16 @@ export function migrateSave(raw: unknown, target = 1) {
           !a &&
           gate &&
           m &&
-          m.targetX === gate.xMm &&
-          m.targetZ === gate.zMm,
+          m.targetX ===
+            gate.xMm +
+              (book.atlas
+                ? 0
+                : oldLoc[p.locationId].anchorX - loc[p.locationId].anchorX) &&
+          m.targetZ ===
+            gate.zMm +
+              (book.atlas
+                ? 0
+                : oldLoc[p.locationId].anchorZ - loc[p.locationId].anchorZ),
         "傳送目的地錯誤",
       );
     }
@@ -138,8 +147,9 @@ export function migrateSave(raw: unknown, target = 1) {
           b?.mode === "spar" &&
           b.actorIds[1] === book.teacher &&
           book.exam === b.battleId)) &&
+        (!Object.hasOwn(book, "atlas") || book.atlas === 2) &&
         Object.keys(book)
-          .filter((k) => k !== "exam" && k !== "destination")
+          .filter((k) => k !== "exam" && k !== "destination" && k !== "atlas")
           .sort()
           .join() ===
           "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
@@ -212,7 +222,10 @@ export function migrateSave(raw: unknown, target = 1) {
   let legacy: ReturnType<typeof map> | undefined;
   const validCell = (x: number, z: number) =>
     world.walkable(x, z) ||
-    (!!book && !book.destination && (legacy ??= map(s, false)).walkable(x, z));
+    (!!book &&
+      !book.atlas &&
+      !book.destination &&
+      (legacy ??= map(s, false)).walkable(x, z));
   const instances = new Set(),
     inventories = new Set();
   for (const v of [p, ...Object.values(s.actors)]) {

@@ -1,3 +1,4 @@
+import { handset } from "./scroll.ts";
 import { portals } from "../world/portals.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
@@ -128,7 +129,7 @@ export function scene(root: HTMLElement) {
         if (x < -S || x > W + S || y < 0 || y > H + S) continue;
         const m = s.movement[s.player.id],
           chosen = m?.targetX === gate.xMm && m.targetZ === gate.zMm;
-        seal(g, x, y, S, chosen);
+        seal(g, x, y, S * 0.62, chosen);
         g.save();
         g.font = "bold " + round(14 * dpi) + "px serif";
         g.textAlign = "center";
@@ -136,7 +137,7 @@ export function scene(root: HTMLElement) {
         const name = loc[gate.id].name;
         const w = g.measureText(name).width / 2 + 12 * dpi;
         const cx = max(w + 4 * dpi, min(W - w - 4 * dpi, x)),
-          cy = y - S * 0.93 - 12 * dpi;
+          cy = y - S * 0.63 - 12 * dpi;
         g.translate(cx, cy);
         g.beginPath();
         g.moveTo(-w, -12 * dpi);
@@ -241,13 +242,14 @@ export function scene(root: HTMLElement) {
     X = round(followX);
     Z = round(followZ);
     S = min(W / 11.8, H / 16) * (enemy ? min(2.15, 1.88 * zoom) : zoom);
+    if (enemy && handset.matches) S = min(S, H * 0.066);
     // Put the brush trails behind the figures during an exchange.
     const depth = enemy ? "1" : "";
     if (body.style.zIndex !== depth) body.style.zIndex = depth;
     // Keep the southern seal clear of the journal on wider displays.
     const journal = (H / dpi <= 540 ? 115 : W / dpi <= 760 ? 150 : 190) * dpi;
     centerY = enemy
-      ? H * 0.6
+      ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.6)
       : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
     compassView(s, facing);
 
@@ -352,8 +354,8 @@ export function scene(root: HTMLElement) {
         labels.push({
           id: "gate." + gate.id,
           x: x / dpi,
-          y: (y + 0.58 * S) / dpi,
-          top: (y - 0.93 * S) / dpi - 12,
+          y: (y + 0.39 * S) / dpi,
+          top: (y - 0.63 * S) / dpi - 12,
         });
       }
     const chest = project(-2500, 1500);
@@ -571,7 +573,10 @@ export function scene(root: HTMLElement) {
         profile,
       );
       const ly = s.activeCombat
-        ? max(32 * dpi, centerY - 2.56 * S - 18 * dpi)
+        ? max(
+            (handset.matches ? (H / dpi <= 540 ? 82 : 180) : 32) * dpi,
+            centerY - 2.34 * S - 16 * dpi,
+          )
         : max(16 * dpi, y - 2 * S - 15 * dpi);
       if (
         (!self || cast || s.activeCombat) &&
@@ -628,7 +633,7 @@ export function scene(root: HTMLElement) {
       label(
         results[e.result] + (e.appliedDamage ? " −" + e.appliedDamage : ""),
         W / 2 + side * (compact ? 120 * dpi : max(61 * dpi, offset)),
-        (compact ? H * 0.54 : centerY + S * 0.5 + 10 * dpi) +
+        (compact ? H * 0.455 : centerY + S * 0.5 + 10 * dpi) +
           idx * 26 * dpi +
           (settings.reduced ? 0 : u * 10 * dpi),
         e.appliedDamage ? "#a33a27" : "#245951",

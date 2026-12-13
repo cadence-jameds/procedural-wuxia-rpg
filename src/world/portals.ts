@@ -1,8 +1,9 @@
+import { oldLoc } from "../content/north.ts";
 import { loc, check } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 import { anchor, distance2, go, point, walk, map } from "./world.ts";
 
-export const reach = 1150;
+export const reach = 760;
 // Direction and adjacency are independent of legacy global coordinates.
 const pairs: [string, string, number, number][] = [
   ["qingxi", "school", 0, 1],
@@ -81,12 +82,40 @@ export function advance(s: GameSave, a: ActorState, destination?: string) {
 
 // Called after checksum verification. Older v2 snapshots may be mid-road.
 export function settleLegacyRoutes(s: GameSave) {
+  const old = !s.book!.atlas;
+  s.book!.atlas = 2;
   const world = map(s);
   for (const a of [s.player, ...Object.values(s.actors)]) {
     const m = s.movement[a.id];
-    const stranded = !world.walkable(a.xMm, a.zMm);
+    // Old northern centres were just 48–54 m apart. Translate paths as a unit.
+    const prev = oldLoc[a.locationId],
+      home = loc[a.locationId];
+    const dx = home.anchorX - prev.anchorX,
+      dz = home.anchorZ - prev.anchorZ;
+    const onRoad =
+      old && distance2(a, point(prev.anchorX, prev.anchorZ)) > 21800 ** 2;
+    if (old) {
+      a.xMm += dx;
+      a.zMm += dz;
+      if (m) {
+        m.targetX += dx;
+        m.targetZ += dz;
+        for (const pt of m.path) {
+          pt.xMm += dx;
+          pt.zMm += dz;
+        }
+      }
+    }
+    const stranded = onRoad || !world.walkable(a.xMm, a.zMm);
     if (stranded) Object.assign(a, anchor(a.locationId));
-    if (stranded || m?.path.some((p) => !world.walkable(p.xMm, p.zMm))) {
+    if (
+      stranded ||
+      m?.path.some(
+        (p) =>
+          !world.walkable(p.xMm, p.zMm) ||
+          (old && distance2(p, anchor(a.locationId)) > 21800 ** 2),
+      )
+    ) {
       delete s.movement[a.id];
       if (a === s.player) delete s.book!.destination;
       else if (s.npcStates[a.id].activity === "travel") {

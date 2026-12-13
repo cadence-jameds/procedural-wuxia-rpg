@@ -7,7 +7,10 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
-  previous = "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3";
+  roadTest = process.argv.includes("--road"),
+  previous = roadTest
+    ? "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3"
+    : "d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -96,16 +99,27 @@ try {
           };
         }),
     );
-  // Save on the old southern road, beyond the new 21 m play area.
-  await p.keyboard.down("s");
-  await p.waitForTimeout(9500);
-  await p.keyboard.up("s");
+  if (roadTest) {
+    await p.keyboard.down("s");
+    await p.waitForTimeout(9500);
+    await p.keyboard.up("s");
+  } else {
+    await act("map");
+    await p.locator('[data-dest="loc.market"] text').tap();
+    await p.locator("#where").filter({ hasText: "白沙鎮" }).waitFor();
+  }
   await act("pause");
   await act("home");
   await p.locator("#cover").waitFor();
   const road = await read();
-  assert.ok(road.player.zMm > 22000);
-  console.log("RC4 saved on former road at", road.player.zMm, "mm");
+  if (roadTest) {
+    assert.ok(road.player.zMm > 22000);
+    console.log("RC4 saved on former road at", road.player.zMm, "mm");
+  } else {
+    assert.equal(road.player.locationId, "loc.market");
+    assert.equal(road.player.zMm, -48000);
+    console.log("RC5 saved at market", road.player.zMm);
+  }
   files = after;
   await p.evaluate(async () => {
     await (await navigator.serviceWorker.ready).update();
@@ -122,10 +136,19 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  assert.equal(landed.player.zMm, 0);
-  assert.equal(landed.player.locationId, "loc.qingxi");
+  assert.equal(landed.book.atlas, 2);
+  assert.equal(landed.player.zMm, roadTest ? 0 : -192000);
+  assert.equal(
+    landed.player.locationId,
+    roadTest ? "loc.qingxi" : "loc.market",
+  );
   assert.deepEqual(landed.inventories, road.inventories);
-  console.log("RC5 arrived at village center, inventory unchanged");
+  console.log(
+    "RC6",
+    landed.player.locationId,
+    landed.player.zMm,
+    "inventory unchanged",
+  );
   await act("bag");
   assert.match(await p.locator("#panel").innerText(), /臂力/);
   const art = await p.evaluate(async () => {
@@ -139,9 +162,9 @@ try {
   });
   assert.deepEqual(art, [1, 0]);
   console.log(
-    "PASS Pages RC4",
+    roadTest ? "PASS Pages RC4" : "PASS Pages RC5",
     previous,
-    "to RC5, retained character, offline 臂力, 1 cache, 0 images",
+    "to RC6, retained character, offline 臂力, 1 cache, 0 images",
   );
 } finally {
   await browser.close();

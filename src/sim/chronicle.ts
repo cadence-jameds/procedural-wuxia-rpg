@@ -43,6 +43,7 @@ export function expand(old: GameSave) {
     base = fresh();
   s.saveVersion = 2;
   s.book = {
+    atlas: 2,
     teacher: "",
     heir: false,
     stage: 0,
@@ -97,6 +98,13 @@ export function expand(old: GameSave) {
     }
     a.hp = stats(s, a).hp;
     a.mp = stats(s, a).mp;
+  }
+  // A v1 journey may still be mid-road. Settle those actors before the new atlas takes over.
+  for (const a of [s.player, ...Object.values(s.actors)]) {
+    const home = anchor(a.locationId);
+    if (distance2(a, home) > 21800 ** 2) Object.assign(a, home);
+    if (s.movement[a.id]?.path.some((p) => distance2(p, home) > 21800 ** 2))
+      delete s.movement[a.id];
   }
   return settleLegacyRoutes(s);
 }

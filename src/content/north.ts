@@ -1,6 +1,7 @@
 import { C, loc, npc, item, art, move } from "./data.ts";
 import type { WorldLocation, Shop } from "./types.ts";
 export interface Chronicle {
+  atlas?: 2;
   destination?: string;
   teacher: string;
   exam?: string;
@@ -86,8 +87,8 @@ export const north = places.map(([code, name, kind, x, z, owner], i) => {
     id,
     name,
     kind,
-    anchorX: x * 1000,
-    anchorZ: z * 1000,
+    anchorX: x * 4000,
+    anchorZ: z * 4000,
     connectionIds: [],
     sceneRecipeId: "scene." + code,
     allowedCombatMode: safe ? "spar" : "fight",
@@ -106,6 +107,10 @@ export const paths = [
   [-54, -100, 54, -100],
 ];
 export const allPlaces = [...C.locations, ...north];
+export const oldPlaces = allPlaces.map((l) =>
+  l.anchorZ < 0 ? { ...l, anchorX: l.anchorX / 4, anchorZ: l.anchorZ / 4 } : l,
+);
+export const oldLoc = Object.fromEntries(oldPlaces.map((l) => [l.id, l]));
 export const residents = [...north.map((l) => l.npcIds[0]), ...wanderers];
 for (const [i, id] of residents.entries()) {
   const hostile = foes.includes(id);

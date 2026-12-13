@@ -1,4 +1,5 @@
-import { allPlaces, paths, north } from "../content/north.ts";
+import { inside } from "./regions.ts";
+import { allPlaces, oldPlaces, paths, north } from "../content/north.ts";
 import { C, R, loc, check, npc } from "../content/data.ts";
 import type { ActorState, GameSave } from "../content/types.ts";
 import { clamp, seed, stats, next } from "../core/math.ts";
@@ -7,13 +8,13 @@ export const point = (xMm: number, zMm: number) => ({ xMm, zMm });
 export const anchor = (id: string) => point(loc[id].anchorX, loc[id].anchorZ);
 export const distance2 = (a: Point, b: Point) =>
   (a.xMm - b.xMm) ** 2 + (a.zMm - b.zMm) ** 2;
-export function nearest(p: Point, safe = false) {
-  return allPlaces
+export function nearest(p: Point, safe = false, old = false) {
+  return (old ? oldPlaces : allPlaces)
     .filter((l) => !safe || l.safe)
     .sort(
       (a, b) =>
-        distance2(p, anchor(a.id)) - distance2(p, anchor(b.id)) ||
-        (a.id < b.id ? -1 : 1),
+        distance2(p, point(a.anchorX, a.anchorZ)) -
+          distance2(p, point(b.anchorX, b.anchorZ)) || (a.id < b.id ? -1 : 1),
     )[0];
 }
 const { floor, abs, min, max, round } = Math,
@@ -66,24 +67,32 @@ function legacyClearance(x: number, z: number) {
               ) - 2500,
           )
         : []),
-      ...allPlaces.map((l) => Math.hypot(x - l.anchorX, z - l.anchorZ) - 8000),
+      ...oldPlaces.map((l) => Math.hypot(x - l.anchorX, z - l.anchorZ) - 8000),
     ),
   );
 }
-export const regionRadius = 21000;
-export function clearance(x: number, z: number) {
+
+// The compact atlas is read only when validating a pre-RC6 snapshot.
+type Layout = boolean | "compact";
+export function clearance(x: number, z: number, layout: Layout = true) {
   let d = Infinity;
-  for (const l of allPlaces)
+  for (const l of layout === "compact" ? oldPlaces : allPlaces)
     d = min(d, (x - l.anchorX) ** 2 + (z - l.anchorZ) ** 2);
   return floor(Math.sqrt(d)) - 9500;
 }
-export function height(world: string, x: number, z: number, regions = false) {
-  const d = (regions ? clearance : legacyClearance)(x, z);
-  return d <= 0
-    ? 0
-    : floor(
-        (terrain(world, x, z) * smooth(min(Q, floor((d * Q) / 32000)))) / Q,
-      );
+export function height(
+  world: string,
+  x: number,
+  z: number,
+  regions: Layout = false,
+) {
+  const d = regions ? clearance(x, z, regions) : legacyClearance(x, z);
+  if (d <= 0) return 0;
+  const h = floor(
+    (terrain(world, x, z) * smooth(min(Q, floor((d * Q) / 32000)))) / Q,
+  );
+  // Keep the full flank of each expanded area traversable, including dry ravines.
+  return regions === true ? Math.trunc(h / 6) : h;
 }
 export type Prop = Point & { id: string; radius: number };
 const encode = (n: number) => (n < 0 ? "n" + abs(n) : String(n));
@@ -92,7 +101,7 @@ export function generateChunk(
   version: number,
   x: number,
   z: number,
-  regions = false,
+  regions: Layout = false,
 ) {
   check(version === 1, "未知地形版本");
   const props: Prop[] = [];
@@ -101,7 +110,21 @@ export function generateChunk(
     const a = x * w.chunkMm + (n % w.chunkMm),
       b = z * w.chunkMm + (next(n) % w.chunkMm),
       radius = 400 + (next(next(n)) % 600);
-    if ((regions ? clearance : legacyClearance)(a, b) < radius + 1000) continue;
+    if (
+      (regions ? clearance(a, b, regions) : legacyClearance(a, b)) <
+      radius + 1000
+    )
+      continue;
+    if (
+      regions === true &&
+      allPlaces.some(
+        (l) =>
+          abs(a - l.anchorX) <= 63000 &&
+          abs(b - l.anchorZ) <= 63000 &&
+          min(abs(a - l.anchorX), abs(b - l.anchorZ)) < 2500,
+      )
+    )
+      continue;
     const y = height(world, a, b, regions);
     if (
       y < -2500 ||
@@ -118,13 +141,50 @@ export function generateChunk(
   }
   return props;
 }
-export const buildings = allPlaces
-  .filter((l) => l.safe && l.kind !== "valley" && l.kind !== "ferry")
-  .flatMap((l) => [
-    point(l.anchorX - 5500, l.anchorZ - 5500),
-    point(l.anchorX + 5500, l.anchorZ - 5500),
-  ]);
-export function worldMap(world: string, regions = false) {
+const lots = (places: typeof allPlaces) =>
+  places
+    .filter((l) => l.safe && l.kind !== "valley" && l.kind !== "ferry")
+    .flatMap((l) => [
+      point(l.anchorX - 5500, l.anchorZ - 5500),
+      point(l.anchorX + 5500, l.anchorZ - 5500),
+    ]);
+const legacyBuildings = lots(oldPlaces);
+// Coordinates relative to the local square, shared by drawing, collision and compass.
+const quarters: Record<string, number[][]> = {
+  "loc.qingxi": [
+    [5.5, -5.5],
+    [-26, -13],
+    [-32, -11],
+    [-37, -7],
+    [27, 10],
+    [25, 16],
+  ],
+  "loc.school": [
+    [8, -7],
+    [-8, -7],
+    [-9, -29],
+    [-3.5, -29],
+    [3.5, -29],
+    [9, -29],
+    [-12, 31],
+    [12, 31],
+  ],
+  "loc.market": [
+    [-11, -6],
+    [11, -6],
+    ...[-39, -33, -27, 27, 33, 39].flatMap((x) => [
+      [x, -5],
+      [x, 6],
+    ]),
+  ],
+};
+export const buildings = allPlaces.flatMap((l) =>
+  (quarters[l.id] ?? []).map(([x, z]) => ({
+    ...point(l.anchorX + x * 1000, l.anchorZ + z * 1000),
+    right: x > 0,
+  })),
+);
+export function worldMap(world: string, regions: Layout = false) {
   const chunks = new Map<string, Prop[]>(),
     cells = new Map<number, boolean>();
   function chunk(x: number, z: number) {
@@ -151,10 +211,15 @@ export function worldMap(world: string, regions = false) {
     return list;
   }
   function open(x: number, z: number) {
-    const d = (regions ? clearance : legacyClearance)(x, z);
-    if (d > (regions ? regionRadius - 9500 : 8500)) return false;
+    const d = regions ? clearance(x, z, regions) : legacyClearance(x, z);
     if (
-      buildings.some(
+      regions === true
+        ? !inside(x, z)
+        : d > (regions === "compact" ? 11500 : 8500)
+    )
+      return false;
+    if (
+      (regions === true ? buildings : legacyBuildings).some(
         (p) =>
           abs(x - p.xMm) <= 2400 + w.collisionRadiusMm &&
           abs(z - p.zMm) <= 1600 + w.collisionRadiusMm,
@@ -177,7 +242,12 @@ export function worldMap(world: string, regions = false) {
   function walkable(x: number, z: number) {
     x = round(x / 1000);
     z = round(z / 1000);
-    if (x < -76 || z < -122 || x > 222 || z > 222) return false;
+    if (
+      regions
+        ? x < -276 || z < -460 || x > 276 || z > 260
+        : x < -76 || z < -122 || x > 222 || z > 222
+    )
+      return false;
     const k = x * 1000 + z;
     if (!cells.has(k)) cells.set(k, open(x * 1000, z * 1000));
     return cells.get(k)!;
@@ -185,8 +255,11 @@ export function worldMap(world: string, regions = false) {
   return { chunk, nearby, walkable };
 }
 let cached: ReturnType<typeof worldMap>, key: string;
-export function map(s: GameSave, regions = !!s.book) {
-  const version = (regions ? "area" : "v1") + s.worldSeed;
+export function map(
+  s: GameSave,
+  regions: Layout = !s.book ? false : s.book.atlas ? true : "compact",
+) {
+  const version = regions + ":" + s.worldSeed;
   if (!cached || key !== version) {
     key = version;
     cached = worldMap(s.worldSeed, regions);

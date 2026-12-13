@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { itinerary, portals } from "./world/portals.ts";
+import { areas } from "./world/regions.ts";
 import { guides } from "./presentation/street.ts";
 import {
   expand,
@@ -11,6 +12,7 @@ import {
 import {
   north,
   allPlaces,
+  oldLoc,
   residents,
   clans,
   realms,
@@ -38,6 +40,7 @@ import type { Input } from "./sim/game.ts";
 import { rate, catchUp } from "./sim/time.ts";
 import { distance2, anchor, present, point } from "./world/world.ts";
 import { scene } from "./presentation/scene.ts";
+import { battleScroll } from "./presentation/scroll.ts";
 import { news } from "./presentation/log.ts";
 import { openStore, unpack, readFile } from "./persistence/save.ts";
 const $ = (id: string) => document.querySelector<HTMLElement>(id)!;
@@ -241,6 +244,7 @@ function pendingDrop() {
       ]?.locationId === s.player.locationId,
   );
 }
+const scrollFeed = battleScroll(game);
 function hud() {
   const p = s.player,
     b = s.activeCombat,
@@ -290,13 +294,14 @@ function hud() {
   );
   const log = $("#log div");
   const caption = $("#log button"),
-    captionText = b ? "戰報" : "行記";
+    captionText = b || game.classList.contains("reading") ? "戰報" : "行記";
   if (caption.textContent !== captionText) caption.textContent = captionText;
   const period = ["dawn", "day", "dusk", "night"][
     Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
   ];
   if (document.body.dataset.hour !== period)
     document.body.dataset.hour = period;
+  if (scrollFeed.show(s)) return;
   const recent = s.journal.at(-1);
   const lines =
     recent?.category === "combat" &&
@@ -882,12 +887,16 @@ function showMap() {
     '<svg viewBox="0 0 320 212" class="atlas">' +
       places
         .map((l) => {
-          const x = ax(l.anchorX),
-            y = ay(l.anchorZ);
+          const x = ax(oldLoc[l.id].anchorX),
+            y = ay(oldLoc[l.id].anchorZ);
           return (
             '<g data-dest="' +
             l.id +
-            '"><rect x="' +
+            '"><polygon fill="#536e593b" stroke="#50665089" stroke-width=".7" points="' +
+            areas[l.id].coast
+              .map(([u, v]) => [x + u * 0.25, y + v * 0.25].join(","))
+              .join(" ") +
+            '"/><rect x="' +
             (x - 36) +
             '" y="' +
             (y - 12) +
@@ -906,12 +915,17 @@ function showMap() {
         })
         .join("") +
       '<circle pointer-events="none" r="7" cx="' +
-      ax(loc[p.locationId].anchorX) +
+      ax(oldLoc[p.locationId].anchorX) +
       '" cy="' +
-      ay(loc[p.locationId].anchorZ) +
+      ay(oldLoc[p.locationId].anchorZ) +
       '" fill="#b24632"/></svg>' +
       hint(
-        "朱印標示所在區域。靠近金色陣紋就會傳送。點地名可自動走到傳送點，沿途可停步。",
+        loc[p.locationId].name +
+          "　東西 " +
+          areas[p.locationId].width +
+          " 公尺 · 南北 " +
+          areas[p.locationId].depth +
+          " 公尺。靠近陣紋傳送，點地名可自動前往。",
       ) +
       block(
         portals(p.locationId)
@@ -946,6 +960,7 @@ function showMap() {
 }
 let pending: Input[] = [];
 function send(input: Input) {
+  if (input.type === "MoveTo") scrollFeed.close();
   if (input.type === "StartCombat") $("#toast").hidden = true;
   pending.push(input);
 }
@@ -1105,6 +1120,7 @@ file.onchange = async () => {
   }
 };
 async function act(action: string) {
+  if (action !== "log" && action !== "close") scrollFeed.close();
   const [k, id] = action.split(":"),
     p = s.player,
     shopId = shopHere();
@@ -1456,6 +1472,7 @@ async function enter(next: GameSave, returning: boolean) {
   pending = [];
   try {
     await writes;
+    scrollFeed.reset();
     s = expand(returning ? catchUp(next, wall()) : next);
     await checkpoint();
     view.reset();

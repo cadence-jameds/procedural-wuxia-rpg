@@ -1224,7 +1224,7 @@ body[data-hour="night"] #scene:after {
     min-height: 57px;
   }
   #actions {
-    max-height: 30%;
+    max-height: min(23%, 186px);
     scrollbar-width: thin;
   }
 }
@@ -1290,5 +1290,139 @@ body[data-hour="night"] #scene:after {
 @media (min-aspect-ratio: 1/1) {
   .arrival {
     display: none;
+  }
+}
+
+/* The lower edge becomes one continuous scroll while the forms play. */
+@media (max-width: 760px), (max-height: 540px) and (max-width: 1024px) {
+  #game.reading {
+    --depth: 47%;
+    --lip: max(0px, env(safe-area-inset-bottom));
+  }
+  #game.reading nav,
+  #game.reading:not(.duel) :is(#pad, #actions) {
+    display: none;
+  }
+  #game.reading #log {
+    bottom: 0;
+    width: 100%;
+    height: var(--depth);
+    padding: 0 8px var(--lip);
+    display: grid;
+    grid-template-columns: 1fr 1fr 2.1fr 1fr 1.34fr;
+    grid-template-rows: 44px minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+    background: linear-gradient(106deg, #202622fa, #151c1af7 65%, #1d211ff9);
+    border-top: 2px solid #b89865;
+    color: #f6ebd4;
+  }
+  #game.reading.enlarged {
+    --depth: 78%;
+  }
+  #game.reading #log button {
+    grid-row: 1;
+    border: 0;
+    letter-spacing: 0;
+    font-size: clamp(14px, 4vw, 16px);
+    padding: 0;
+    white-space: nowrap;
+  }
+  #game.reading #log [data-act="log"] {
+    grid-column: 1;
+    color: #f3ce8d;
+    font-weight: bold;
+  }
+  #game.reading #log .larger {
+    grid-column: 2;
+  }
+  #game.reading #log .more {
+    grid-column: 3;
+    color: #a7e7d3;
+    font-variant-numeric: tabular-nums;
+  }
+  #game.reading #log .more:disabled {
+    opacity: 0.42;
+  }
+  #game.reading #log .latest {
+    grid-column: 4;
+  }
+  #game.reading #log .fold {
+    grid-column: 5;
+    color: #f3ce8d;
+    font-weight: bold;
+  }
+  #game.reading #log div {
+    grid-column: 1/-1;
+    grid-row: 2;
+    max-height: none;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    border-top: 1px solid #c5ae7a55;
+    scrollbar-width: thin;
+    position: relative;
+    overflow-anchor: none;
+    font-size: max(16px, 1em);
+    line-height: 1.6;
+    padding: 3px 0 8px;
+    white-space: normal;
+    color: #f6ebd4;
+  }
+  #game.reading #log p {
+    margin: 4px 0 5px;
+    padding: 0 3px;
+  }
+  #game.reading .cast {
+    color: #f5cd85;
+  }
+  #game.reading .wound {
+    color: #ffa187;
+  }
+  #game.reading .guard {
+    color: #97ddc9;
+  }
+  #game.reading.duel #actions {
+    z-index: 1;
+    bottom: calc(var(--depth) - 46px);
+    right: 10px;
+  }
+  #game.reading.duel #actions button {
+    min-width: 0;
+    width: clamp(54px, 18vw, 80px);
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+  }
+}
+@media (max-height: 540px) and (max-width: 1024px) {
+  #game.reading {
+    --depth: 44%;
+  }
+  #game.reading #log {
+    grid-template-columns: 104px 1fr 87px;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+  #game.reading #log div {
+    grid-column: 2;
+    grid-row: 1/4;
+    border: 0;
+    border-inline: 1px solid #c5ae7a55;
+    padding-inline: 6px;
+  }
+  #game.reading #log .larger {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #game.reading #log .more {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  #game.reading #log .latest {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  #game.reading #log .fold {
+    grid-column: 3;
+    grid-row: 1;
   }
 }

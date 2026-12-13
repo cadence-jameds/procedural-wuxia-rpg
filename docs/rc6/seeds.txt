@@ -1,0 +1,10 @@
+loc.qingxi ef1e386 b10d93cf ef1e386
+loc.bamboo 6f44adb3 107ff9e 6f44adb3
+loc.school 972f6737 6e8ef749 972f6737
+loc.market e2529a1 d63950c7 e2529a1
+loc.ferry b87bdf0f 8795a234 b87bdf0f
+loc.valley 4147f0e8 a53bd5e8 4147f0e8
+loc.ridge 2bd4a256 ff79987f 2bd4a256
+loc.cavern 86ad0a26 5e3add54 86ad0a26
+loc.summit 6e4c6eed 2db13f46 6e4c6eed
+PASS 9 places, two seeds, distinct pixel hashes, exact same-seed redraw after eviction

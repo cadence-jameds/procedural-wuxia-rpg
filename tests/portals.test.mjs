@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { create } from "../src/core/math.ts";
-import { allPlaces } from "../src/content/north.ts";
+import { areas } from "../src/world/regions.ts";
+import { allPlaces, oldLoc } from "../src/content/north.ts";
 import { expand } from "../src/sim/chronicle.ts";
 import { command, step } from "../src/sim/game.ts";
 import { anchor, distance2, map, route, point } from "../src/world/world.ts";
@@ -74,15 +75,101 @@ test("舊路中途存檔校驗後安全返回，擴大可走範圍", async () =>
     path: [point(0, 66000)],
     carryMm: 0,
   };
-  const old = await pack(s);
+  const old = await pack(compactAtlas(s));
   await assert.rejects(unpack({ ...old, checksumSha256: "0" }));
   const next = expand(await unpack(old));
   assert.equal(next.player.zMm, 0);
   assert.equal(next.movement[s.player.id], undefined);
   assert.deepEqual(next.inventories, s.inventories);
   assert.equal(map(next).walkable(0, 65000), false);
-  assert.equal(map(next).walkable(0, -24000), false);
+  assert.ok(route(next, next.player, point(0, -24000)));
   assert.ok(route(next, next.player, point(-19000, 0)));
   assert.ok(send(next, { type: "MoveTo", ...anchor("loc.school") }).length);
   assert.deepEqual(await unpack(await pack(next)), next);
+});
+
+// Encode a snapshot using RC5's local offsets and centres.
+function compactAtlas(s) {
+  const v = structuredClone(s);
+  delete v.book.atlas;
+  for (const a of [v.player, ...Object.values(v.actors)]) {
+    const old = oldLoc[a.locationId],
+      home = anchor(a.locationId);
+    const dx = old.anchorX - home.xMm,
+      dz = old.anchorZ - home.zMm;
+    a.xMm += dx;
+    a.zMm += dz;
+    const m = v.movement[a.id];
+    if (m) {
+      m.targetX += dx;
+      m.targetZ += dz;
+      for (const q of m.path) {
+        q.xMm += dx;
+        q.zMm += dz;
+      }
+    }
+  }
+  return v;
+}
+test("舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑", async () => {
+  const s = start();
+  travel(s, "loc.ridge");
+  while (s.player.locationId === "loc.qingxi") step(s);
+  for (let i = 0; i < 4; i++) step(s);
+  assert.equal(s.player.locationId, "loc.market");
+  const old = await pack(compactAtlas(s));
+  const moved = expand(await unpack(old));
+  assert.deepEqual(moved, s);
+  assert.deepEqual(expand(await unpack(await pack(moved))), s);
+});
+test("九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離", async () => {
+  assert.equal(
+    new Set(Object.values(areas).map((a) => a.width / a.depth)).size,
+    9,
+  );
+  const s = start();
+  for (const l of allPlaces) {
+    const a = areas[l.id],
+      h = anchor(l.id);
+    const x = a.width === 120 ? 1000 : 0,
+      z = x ? 0 : 1000;
+    const pos = (n) => point(h.xMm + x * n, h.zMm + z * n);
+    assert.equal(Math.max(a.width, a.depth), 120);
+    assert.equal(distance2(pos(-60), pos(60)), 120000 ** 2);
+    assert.ok(route(s, pos(-60), pos(60)), l.name);
+    for (const side of [-1, 1]) {
+      assert.equal(route(s, h, pos(side * 61)), null);
+      Object.assign(s.player, pos(side * 60), { locationId: l.id });
+      assert.deepEqual((await unpack(await pack(s))).player, s.player);
+    }
+    assert.equal(
+      route(s, h, point(h.xMm + a.width * 500, h.zMm + a.depth * 500)),
+      null,
+    );
+  }
+});
+test("九區從長軸兩端引路回中心，行至半途重載，經過其他陣心不停靠", async () => {
+  for (const place of allPlaces) {
+    const dx = areas[place.id].width === 120 ? 60000 : 0;
+    const dz = dx ? 0 : 60000;
+    for (const side of [-1, 1]) {
+      let s = expand(create("漫遊", place.id + side, 0));
+      Object.assign(s.player, {
+        locationId: place.id,
+        xMm: place.anchorX + side * dx,
+        zMm: place.anchorZ + side * dz,
+      });
+      assert.deepEqual(travel(s, place.id), []);
+      for (let i = 0; i < 500 && s.movement[s.player.id]; i++) {
+        if (i === 120) {
+          assert.ok(s.movement[s.player.id]);
+          s = expand(await unpack(await pack(s)));
+        }
+        step(s);
+        assert.equal(s.player.locationId, place.id);
+      }
+      assert.equal(distance2(s.player, anchor(place.id)), 0);
+      assert.equal(s.book.destination, undefined);
+    }
+  }
 });

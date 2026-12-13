@@ -15,8 +15,8 @@ for (const path of [
   }
 }
 const proof = process.env.PROOF ?? "docs/p4/";
-// Keep historical RC1 journey and balance evidence separate from RC5.
-const scroll = process.env.PROCEDURAL_PROOF ?? "docs/rc5/";
+// Keep historical RC1 journey and balance evidence separate from RC6.
+const scroll = process.env.PROCEDURAL_PROOF ?? "docs/rc6/";
 const report = text(scroll + "size.txt");
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
@@ -38,8 +38,17 @@ for (const name of ["pages", "package"])
   assert.match(text(scroll + name + ".txt"), /PASS cached play/);
 assert.match(
   text(scroll + "upgrade.txt"),
-  /PASS Pages RC4 .* to RC5, retained character/,
+  /PASS Pages RC5 .* to RC6, retained character/,
 );
+assert.match(
+  text(scroll + "upgrade.txt"),
+  /PASS Pages RC4 .* to RC6, retained character/,
+);
+assert.match(
+  text(scroll + "handset.txt"),
+  /first page held, next, enlarge, live, hold, touch history/,
+);
+assert.match(text(scroll + "handset.txt"), /PASS different village/);
 assert.match(text(scroll + "seeds.txt"), /PASS 9 places/);
 assert.match(text(scroll + "tests.txt"), /fail 0/);
 assert.match(text(scroll + "moves.txt"), /PASS 11 moves/);
@@ -139,6 +148,6 @@ if (archive) {
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
 console.log(
-  "PASS procedural painting, offline RC4 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+  "PASS procedural painting, offline RC4/5 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
     (archive ? ", ZIP hash" : ""),
 );

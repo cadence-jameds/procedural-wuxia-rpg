@@ -1,17 +1,12 @@
 import { brushes, paper, type Paper } from "./ink.ts";
 import { seed, next } from "../core/math.ts";
+import { landmark } from "./landmarks.ts";
 import { landscape } from "./village.ts";
 import { riverbank } from "./bank.ts";
-import { allPlaces } from "../content/north.ts";
+
+import { areas } from "../world/regions.ts";
 import { portals } from "../world/portals.ts";
-import {
-  regionRadius,
-  map,
-  buildings,
-  clearance,
-  height,
-  present,
-} from "../world/world.ts";
+import { map, buildings, clearance, height, present } from "../world/world.ts";
 import { npc, R, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 
@@ -139,7 +134,18 @@ export function field() {
           8 + 0.9 / S,
           8 + 1.3 / S,
         );
-    if (stone || bamboo) {
+    const wash: Record<string, string> = {
+      "loc.school": "#60583931",
+      "loc.market": "#b9a47777",
+      "loc.ferry": "#43888552",
+      "loc.valley": "#87a85747",
+      "loc.ridge": "#9b50454d",
+      "loc.summit": "#cee9f3aa",
+    };
+    if (wash[place]) {
+      g.fillStyle = wash[place];
+      g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
+    } else if (stone || bamboo) {
       g.fillStyle = stone ? "#abaeafab" : "#59847042";
       g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     }
@@ -207,7 +213,7 @@ export function field() {
                   f < 0.024 ? "#aa472c" : "#fff4bf",
                 );
             }
-            if (a < 12 && (d > 11 || (d > 2 && f < 0.095))) {
+            if (a < (bamboo ? 6 : 3) && (d > 11 || (d > 2 && f < 0.15))) {
               const k = 0.5 + m * 0.72;
               plants.push({ x, z, n, k, rock: stone ? b < 0.68 : b < 0.14 });
             }
@@ -216,20 +222,17 @@ export function field() {
       }
     active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
     const home = loc[place];
-    const radius = regionRadius / 1000;
-    const edge = g.createRadialGradient(
-      home.anchorX / 1000,
-      home.anchorZ / 1000,
-      radius - 1,
-      home.anchorX / 1000,
-      home.anchorZ / 1000,
-      radius + 2.5,
-    );
-    edge.addColorStop(0, "#183d3800");
-    edge.addColorStop(0.32, "#23423938");
-    edge.addColorStop(1, "#172e29c9");
-    g.fillStyle = edge;
-    g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
+    g.beginPath();
+    for (const [x, z] of areas[place].coast)
+      g.lineTo(home.anchorX / 1000 + x, home.anchorZ / 1000 + z);
+    g.closePath();
+    g.strokeStyle = "#384b4380";
+    g.lineWidth = 1;
+    g.lineJoin = "round";
+    g.stroke();
+    g.rect(x0 - rx - 1, z0 - rz - 1, rx * 2 + 2, rz * 2 + 2);
+    g.fillStyle = "#142e29bc";
+    g.fill("evenodd");
     g.restore();
     const nearby = map(s).nearby(
       round(x0 * 1000),
@@ -265,14 +268,15 @@ export function field() {
       );
       active.land.tree(g, px, py, S * k, n, bamboo, rock);
     }
+    const hx = sx(home.anchorX / 1000),
+      hy = sy(home.anchorZ / 1000 - 8.4);
+    if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
+      landmark(g, place, world, hx, hy, S);
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
         py = sy(p.zMm / 1000);
       if (px < -4 * S || px > w + 4 * S || py < -S || py > h + 6 * S) continue;
-      const right = allPlaces.some(
-        (l) => l.anchorX + 5500 === p.xMm && l.anchorZ - 5500 === p.zMm,
-      );
-      active.land.hall(g, px, py, S, right);
+      active.land.hall(g, px, py, S, p.right);
     }
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
@@ -376,6 +380,7 @@ export function compass(el: HTMLCanvasElement | null) {
       m = s.movement[p.id];
     const key = [
       s.worldSeed,
+      p.locationId,
       p.xMm,
       p.zMm,
       angle,
@@ -386,8 +391,10 @@ export function compass(el: HTMLCanvasElement | null) {
     ].join();
     if (key === prev) return;
     prev = key;
-    const x = (v: number) => 120 + (v - p.xMm) * 0.0043,
-      z = (v: number) => 120 + (v - p.zMm) * 0.0043;
+    const home = loc[p.locationId],
+      scale = 0.00172;
+    const x = (v: number) => 120 + (v - home.anchorX) * scale,
+      z = (v: number) => 120 + (v - home.anchorZ) * scale;
     g.clearRect(0, 0, 240, 240);
     g.save();
     g.beginPath();
@@ -395,30 +402,31 @@ export function compass(el: HTMLCanvasElement | null) {
     g.clip();
     g.fillStyle = "#96aa93";
     g.fillRect(0, 0, 240, 240);
-    const home = loc[p.locationId];
-    dot(
-      x(home.anchorX),
-      z(home.anchorZ),
-      regionRadius * 0.0043,
-      regionRadius * 0.0043,
-      "#f4ecd6",
-    );
+    g.beginPath();
+    for (const [a, b] of areas[p.locationId].coast)
+      g.lineTo(120 + a * scale * 1000, 120 + b * scale * 1000);
+    g.closePath();
+    g.fillStyle = "#f4ecd6";
+    g.fill();
+    g.strokeStyle = "#486859";
+    g.lineWidth = 2;
+    g.stroke();
+    for (const q of buildings) {
+      g.fillStyle = "#806456";
+      g.fillRect(x(q.xMm) - 4, z(q.zMm) - 3, 8, 6);
+    }
     for (const gate of portals(p.locationId)) {
       const gx = x(gate.xMm),
         gz = z(gate.zMm);
-      dot(gx, gz, 10, 10, "#0e665b");
-      dot(gx, gz, 6, 6, "#f9dc85");
+      dot(gx, gz, 6, 6, "#0e665b");
+      dot(gx, gz, 3, 3, "#f9dc85");
     }
-    for (const q of map(s).nearby(p.xMm, p.zMm, 30000))
-      dot(x(q.xMm), z(q.zMm), 4, 4, "#5f7559");
-    g.fillStyle = "#806456";
-    for (const q of buildings) g.fillRect(x(q.xMm) - 11, z(q.zMm) - 7, 22, 14);
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.fillStyle = "#bd842d";
       g.fillRect(x(-2500) - 4, z(1500) - 4, 9, 9);
     }
     if (m) {
-      line(120, 120, x(m.targetX), z(m.targetZ), 2, "#903526");
+      line(x(p.xMm), z(p.zMm), x(m.targetX), z(m.targetZ), 2, "#903526");
       dot(x(m.targetX), z(m.targetZ), 4, 4, "#903526");
     }
     for (const a of Object.values(s.actors))
@@ -430,7 +438,7 @@ export function compass(el: HTMLCanvasElement | null) {
           5,
           npc[a.id].hostile ? "#aa2e20" : "#144f66",
         );
-    g.translate(120, 120);
+    g.translate(x(p.xMm), z(p.zMm));
     g.rotate(angle);
     g.lineWidth = 2;
     g.strokeStyle = "#fff3ce";

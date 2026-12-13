@@ -46,7 +46,7 @@ export function riverbank() {
         r(-0.13, 0.07),
       );
     }
-    if (stone || cave) {
+    if ((stone && place !== "loc.qingxi" && place !== "loc.school") || cave) {
       g.globalAlpha = 0.5;
       for (let row = -6; row <= 6; row++) {
         const y = row * 25,
@@ -79,6 +79,33 @@ export function riverbank() {
           x += w;
         }
       }
+    }
+    if (place === "loc.school") {
+      g.globalAlpha = 0.64;
+      g.fillStyle = "#b59163";
+      g.fillRect(-380, -163, 760, 329);
+      for (let i = -9; i <= 9; i++) {
+        line(
+          -380,
+          i * 18,
+          380,
+          i * 18,
+          15,
+          ["#b28661", "#c69e74", "#c9ac84"][Math.abs(i) % 3],
+        );
+        for (let j = 0; j < 54; j++) {
+          const u = r(-381, 330),
+            v = i * 18 + r(-8, 8);
+          line(u, v, u + r(4, 56), v, 0.85, "#56472a58");
+        }
+      }
+      g.strokeStyle = "#6d3426";
+      g.lineWidth = 6;
+      g.beginPath();
+      g.ellipse(0, 0, 233, 126, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeRect(-364, -152, 728, 302);
     }
     if (dock) {
       g.globalAlpha = 0.84;
