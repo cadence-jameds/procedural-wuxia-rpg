@@ -1,0 +1,459 @@
+import { foes, clans, assessment } from "../content/north.ts";
+import { letter } from "./chronicle.ts";
+import type {
+  GameSave,
+  ActorState,
+  FightEvent,
+  Action,
+  Move,
+} from "../content/types.ts";
+import { R, C, art, move, loc, npc, check, item } from "../content/data.ts";
+import {
+  bag,
+  stats,
+  normal,
+  need,
+  progress,
+  level,
+  next,
+  hit,
+  draws,
+  clamp,
+} from "../core/math.ts";
+import {
+  distance2,
+  route,
+  stride,
+  nearest,
+  anchor,
+  present,
+  go,
+  walk,
+  point,
+} from "../world/world.ts";
+import { give } from "./inventory.ts";
+const r = R.combat;
+type End = Extract<FightEvent, { type: "CombatEnded" }>["outcome"];
+type Impact = Extract<FightEvent, { type: "HitResolved" }>;
+export function actor(s: GameSave, id: string) {
+  return id === s.player.id ? s.player : s.actors[id];
+}
+export function weapon(s: GameSave, a: ActorState) {
+  const inst = bag(s, a).items.find((x) => x.instanceId === a.equipped.weapon);
+  return inst ? item[inst.templateId].weaponType! : "unarmed";
+}
+export function startBattle(
+  s: GameSave,
+  id: string,
+  mode: "fight" | "spar",
+  confirmHostile: boolean,
+) {
+  const p = s.player,
+    e = s.actors[id],
+    t = s.activeTick,
+    allowed = loc[p.locationId].allowedCombatMode;
+  check(
+    !s.offlineActivity &&
+      !s.activeCombat &&
+      p.alive &&
+      present(s, id) &&
+      p.locationId === e.locationId,
+    "無法交手",
+  );
+  check(allowed === "both" || allowed === mode, "此地禁武或只許切磋");
+  check(
+    mode === "spar"
+      ? p.hp > 1 && e.hp > 1
+      : !npc[id].criticalQuest && (npc[id].hostile || confirmHostile),
+    "對手受保護或傷勢未復",
+  );
+  check(
+    distance2(p, e) <= r.startRangeMm ** 2 && route(s, p, e),
+    "距離太遠或無路可達",
+  );
+  for (const a of [p, e])
+    check(
+      level(a, "external") &&
+        art[a.loadout.external!].weaponTypes.includes(weapon(s, a)),
+      "外功與裝備不符",
+    );
+  delete s.movement[p.id];
+  delete s.movement[id];
+  s.activeCombat = {
+    battleId: "battle." + s.nextGlobalEventSeq++,
+    mode,
+    actorIds: [p.id, id],
+    stateByActor: { [p.id]: "approach", [id]: "approach" },
+    startedTick: t,
+    actionQueue: [],
+    actionSeq: 0,
+    combatPrngState: (s.rngStreams.combat = next(s.rngStreams.combat)),
+    cooldowns: { [p.id]: {}, [id]: {} },
+    approachDeadlineByActor: {
+      [p.id]: t + r.approachTimeoutTicks,
+      [id]: t + r.approachTimeoutTicks,
+    },
+    retreatDeadlineByActor: {},
+    rewardStatus: mode === "fight" ? "pending" : "none",
+    practiceGainByActor: { [p.id]: 0, [id]: 0 },
+  };
+}
+export function retreat(s: GameSave) {
+  const b = s.activeCombat,
+    p = s.player;
+  check(b && b.stateByActor[p.id] !== "retreat", "無法撤退");
+  b.stateByActor[p.id] = "retreat";
+  b.retreatDeadlineByActor[p.id] = s.activeTick + r.retreatTimeoutTicks;
+  for (const a of b.actionQueue) if (a.actorId === p.id) a.cancelled = true;
+}
+export function choose(s: GameSave, a: ActorState, e: ActorState) {
+  const b = s.activeCombat!,
+    d = stats(s, a),
+    def = stats(s, e).defense,
+    policy = a.combatPolicy;
+  const score = (m: Move) => {
+    if (s.book && m.id.endsWith(".return") && b.actionSeq % 3 !== 0) return 1e8;
+    const damage = m.powerBpByHit.reduce(
+      (sum, power) => sum + normal(d.atk, power, def),
+      0,
+    );
+    const duration = Math.max(
+      m.impactOffsetsTicks.at(-1)! + m.recoveryTicks,
+      m.cooldownTicks,
+      1,
+    );
+    return (
+      Math.floor((1000 * damage) / duration) * 100 -
+      { steady: 20, offense: 5, defense: 50 }[policy] * m.mpCost
+    );
+  };
+  return art[a.loadout.external!].moveIds
+    .map((id) => move[id])
+    .filter(
+      (m) =>
+        m.requiredLevel <= level(a, "external") &&
+        m.weaponTypes.includes(weapon(s, a)) &&
+        distance2(a, e) <= m.rangeMm ** 2 &&
+        (b.cooldowns[a.id][m.id] ?? 0) <= s.activeTick &&
+        (!m.mpCost || (a.mp - m.mpCost) * 10000 >= d.mp * r.reserveBp[policy]),
+    )
+    .sort((x, y) => score(y) - score(x) || (x.id < y.id ? -1 : 1))[0];
+}
+export function fight(s: GameSave): FightEvent[] {
+  const b = s.activeCombat!,
+    t = s.activeTick,
+    p = s.player,
+    e = s.actors[b.actorIds[1]];
+  const events: FightEvent[] = [];
+  function header() {
+    const eventSeq = s.nextGlobalEventSeq++;
+    return {
+      eventSeq,
+      eventId: "event." + eventSeq,
+      tick: t,
+      battleId: b.battleId,
+    };
+  }
+  function impact(q: Action, i: number, cancel = false) {
+    if (q.hitBitmap & (1 << i)) return;
+    q.hitBitmap |= 1 << i;
+    const { actorId, targetId, moveId, actionId } = q,
+      m = move[moveId],
+      a = actor(s, actorId),
+      target = actor(s, targetId),
+      hpBefore = target.hp;
+    let result: Impact["result"] = cancel ? "cancel" : "miss";
+    if (!cancel && distance2(a, target) <= m.rangeMm ** 2) {
+      const d = stats(s, a),
+        f = stats(s, target),
+        roll = draws(b.combatPrngState);
+      b.combatPrngState = roll.next;
+      const threshold = [
+        clamp(
+          r.hitBaseBp +
+            Math.floor(((d.accuracy - f.evasion) * 10000) / 300) +
+            m.hitBonusBp,
+          r.hitMinBp,
+          r.hitMaxBp,
+        ),
+        clamp(
+          r.parryBaseBp +
+            20 * (level(target, "guard") - level(a, "external")) +
+            f.guard,
+          0,
+          r.parryCapBp,
+        ),
+        clamp(r.blockBaseBp + f.block, 0, r.blockCapBp),
+        clamp(r.critBaseBp + m.critBonusBp, 0, r.critCapBp),
+      ];
+      const style = (v: ActorState) =>
+        clans.findIndex(
+          (c) =>
+            "art." + c.id === v.loadout.external ||
+            c.id === npc[v.id]?.factionId,
+        );
+      const ours = style(a),
+        theirs = style(target);
+      const factor =
+        s.book && ours >= 0 && theirs >= 0 && ours !== theirs
+          ? ours === (theirs + 1) % 3
+            ? 112
+            : 92
+          : 100;
+      const h = hit({
+        atk: d.atk,
+        defense: f.defense,
+        power: Math.floor((m.powerBpByHit[i] * factor) / 100),
+        threshold,
+        draws: roll.draws,
+        hp: hpBefore,
+        spar: b.mode === "spar",
+      });
+      result = h.result;
+      target.hp = h.hpAfter;
+      if (h.appliedDamage)
+        b.practiceGainByActor[a.id] = Math.min(
+          20,
+          b.practiceGainByActor[a.id] + 2,
+        );
+    }
+    events.push({
+      ...header(),
+      type: "HitResolved",
+      actorId,
+      targetId,
+      moveId,
+      actionId,
+      hitIndex: i,
+      result,
+      hpBefore,
+      hpAfter: target.hp,
+      appliedDamage: hpBefore - target.hp,
+      presentationId: m.vfxId,
+    });
+    for (const eff of m.effects)
+      if (result === eff.on && eff.kind === "guardBreak") {
+        const statusId = "status.break";
+        events.push({
+          ...header(),
+          type: "StatusChanged",
+          actorId: targetId,
+          statusId,
+          change: target.statuses.length ? "refreshed" : "added",
+        });
+        target.statuses = [
+          {
+            id: statusId,
+            kind: eff.kind,
+            expiresTick: t + eff.durationTicks,
+            sourceActionId: actionId,
+            value: eff.value,
+          },
+        ];
+      }
+  }
+  function clear(a: ActorState, all = false) {
+    a.statuses = a.statuses.filter((st) => {
+      if (!all && st.expiresTick > t) return true;
+      events.push({
+        ...header(),
+        type: "StatusChanged",
+        actorId: a.id,
+        statusId: st.id,
+        change: "removed",
+      });
+      return false;
+    });
+  }
+  function end(outcome: End) {
+    for (const q of b.actionQueue)
+      q.hitTicks.forEach((_, i) => impact(q, i, true));
+    for (const a of [p, e]) {
+      clear(a, true);
+      delete s.movement[a.id];
+    }
+    const winnerId =
+      outcome === "victory" || outcome === "sparWin"
+        ? p.id
+        : outcome === "defeat" || outcome === "sparLoss"
+          ? e.id
+          : null;
+    events.push({ ...header(), type: "CombatEnded", outcome, winnerId });
+    if (outcome === "defeat") {
+      p.locationId = nearest(p, true).id;
+      Object.assign(p, anchor(p.locationId));
+      p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
+      s.regenCarries.hp = 0;
+    }
+    if (
+      s.book &&
+      outcome === "sparWin" &&
+      s.book.sparDay !== Math.floor(t / R.world.dayTicks)
+    ) {
+      s.book.sparDay = Math.floor(t / R.world.dayTicks);
+      const exam = s.book.exam === b.battleId;
+      const gains: string[] = [];
+      for (const id of [p.loadout.external!, ...(exam ? ["art.breath"] : [])]) {
+        const skill = p.arts[id];
+        if (!skill || skill.level === 100) continue;
+        const pct =
+          id === p.loadout.external
+            ? assessment.externalPercent
+            : assessment.innerPercent;
+        const gain = exam
+          ? Math.floor((need(skill.level) * pct) / 100)
+          : Math.min(12, b.practiceGainByActor[p.id]);
+        const [level, xp, earned] = progress(
+          skill.level,
+          skill.xp,
+          gain,
+          art[id].levelGate,
+        );
+        skill.level = level;
+        skill.xp = xp;
+        gains.push(art[id].name + " +" + earned);
+      }
+      letter(
+        s,
+        (exam ? "師門考校通過" : "今日初勝切磋") +
+          "，" +
+          (gains.join("，") || "武學已圓滿") +
+          "。",
+      );
+    }
+    if (s.book?.exam) delete s.book.exam;
+    if (outcome === "victory") {
+      e.alive = false;
+      const rewardId = "reward." + b.battleId;
+      if (!s.rewardLedger.includes(rewardId)) {
+        const skill = p.arts[p.loadout.external!];
+        [skill.level, skill.xp] = progress(
+          skill.level,
+          skill.xp,
+          b.practiceGainByActor[p.id],
+          art[p.loadout.external!].levelGate,
+        );
+        const ix = foes.indexOf(e.id);
+        if (s.book && ix >= 0) {
+          s.book.victories.push(e.id);
+          letter(
+            s,
+            "你勝過" + e.name + "，試煉 " + s.book.victories.length + " / 3。",
+          );
+          p.relationships[e.id] = -40;
+        }
+        const drop =
+            ix < 0
+              ? C.lootTables[0].entries[0]
+              : { itemId: ["item.coat", "item.jade", "item.sash"][ix] },
+          received = give(s, drop.itemId, 1);
+        if (!received)
+          s.worldDeltas.push({
+            id: "drop." + b.battleId,
+            kind: "opened",
+            targetId: drop.itemId,
+            revision: 1,
+            value: 1,
+            eventId: rewardId,
+          });
+        s.rewardLedger.push(rewardId);
+        events.push({
+          ...header(),
+          type: "RewardGranted",
+          actorId: p.id,
+          rewardId,
+          silver: 0,
+          itemIds: received ? [drop.itemId] : [],
+        });
+      }
+    }
+    s.activeCombat = null;
+    return events;
+  }
+  for (const a of [p, e]) clear(a);
+  if (t - b.startedTick >= r.battleTimeoutTicks) return end("timeout");
+  const fleeing = b.stateByActor[p.id] === "retreat";
+  for (const q of b.actionQueue)
+    if (q.cancelled) q.hitTicks.forEach((_, i) => impact(q, i, true));
+  b.actionQueue = b.actionQueue.filter((q) => !q.cancelled);
+  if (fleeing) {
+    const dx = p.xMm - e.xMm,
+      dz = p.zMm - e.zMm;
+    stride(
+      s,
+      p,
+      point(p.xMm + (dx || (!dz ? 1000 : 0)) * 100, p.zMm + dz * 100),
+      Math.floor(stats(s).speed / R.tickHz),
+    );
+    if (distance2(p, e) >= r.retreatRangeMm ** 2) return end("retreat");
+    if (t >= b.retreatDeadlineByActor[p.id]) {
+      b.stateByActor[p.id] = "ready";
+      delete b.retreatDeadlineByActor[p.id];
+      for (const id of b.actorIds)
+        b.approachDeadlineByActor[id] = t + r.approachTimeoutTicks;
+    }
+  }
+  for (const a of [p, e]) {
+    const id = a.id,
+      target = a === p ? e : p;
+    if ((fleeing && a === p) || b.actionQueue.some((q) => q.actorId === id))
+      continue;
+    const m = choose(s, a, target);
+    if (!m) {
+      if (fleeing) continue;
+      if (t >= b.approachDeadlineByActor[id]) return end("unreachable");
+      b.stateByActor[id] = "approach";
+      if (!s.movement[id] || t % 10 === 0) go(s, a, target);
+      walk(s, a);
+      continue;
+    }
+    delete s.movement[id];
+    a.mp -= m.mpCost;
+    b.cooldowns[id][m.id] = t + m.cooldownTicks;
+    b.stateByActor[id] = "windup";
+    const actionSeq = ++b.actionSeq,
+      actionId = b.battleId + "." + actionSeq,
+      hitTicks = m.impactOffsetsTicks.map((n) => t + n),
+      recoveryEndTick = hitTicks.at(-1)! + m.recoveryTicks;
+    const ids = {
+      actorId: id,
+      targetId: target.id,
+      moveId: m.id,
+      actionId,
+      hitTicks,
+      recoveryEndTick,
+    };
+    b.actionQueue.push({
+      ...ids,
+      actionSeq,
+      battleId: b.battleId,
+      startTick: t,
+      paidMp: m.mpCost,
+      cancelled: false,
+      hitBitmap: 0,
+    });
+    events.push({
+      ...header(),
+      ...ids,
+      type: "CastStarted",
+      presentationId: m.vfxId,
+      mpCost: m.mpCost,
+    });
+  }
+  for (const q of b.actionQueue.sort((a, b) => a.actionSeq - b.actionSeq)) {
+    for (const [i, due] of q.hitTicks.entries())
+      if (t === due) {
+        impact(q, i);
+        const floor = b.mode === "spar" ? 1 : 0;
+        if (e.hp <= floor) return end(floor ? "sparWin" : "victory");
+        if (p.hp <= floor) return end(floor ? "sparLoss" : "defeat");
+      }
+    if (t >= q.hitTicks.at(-1)!) b.stateByActor[q.actorId] = "recovery";
+    if (t >= q.recoveryEndTick) {
+      b.stateByActor[q.actorId] = "ready";
+      b.approachDeadlineByActor[q.actorId] = t + r.approachTimeoutTicks;
+    }
+  }
+  b.actionQueue = b.actionQueue.filter((q) => q.recoveryEndTick > t);
+  return events;
+}

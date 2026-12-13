@@ -1,0 +1,1 @@
+PASS Pages RC2 e6746c7bc5b62baaea5188171598b93b03346e20 to RC3, retained character, offline 臂力, 1 cache, 0 images

@@ -1,0 +1,8 @@
+156.0.8078.79
+T16 second tab denied
+T17 download, reject corruption/version, restore
+T16 abort and reopen after commit
+phone 360 800 PASS create, move, save, training, news, battle, retreat, log
+landscape 800 360 PASS create, move, save, training, news, battle, retreat, log
+tablet 820 1180 PASS create, move, save, training, news, battle, retreat, log
+desktop 3440 1440 PASS create, move, save, training, news, battle, retreat, log

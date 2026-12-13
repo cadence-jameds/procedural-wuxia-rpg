@@ -1,0 +1,46 @@
+江遙
+初入江湖
+氣血
+268 / 268
+內力
+152 / 152
+青溪村 · 晨
+Ⅱ
+閉關 · 3 秒
+停止修練
+戰 報
+靜心運功中，離開後仍會有限結算。
+地圖
+武學
+行囊
+委託
+江湖
+設定
+歸來 · 江湖消息
+
+氣血 +0　268/268
+
+內力 +0　152/152
+
+離開 2 秒，推進 0 個江湖時槽。
+
+暫無重大變動。
+
+村民照看商店。青葉草庫存 2。
+
+繼續行旅
+44 44 {
+  settlementId: 'settlement.1797059822729.1797059824770',
+  fromMs: 1797059822729,
+  toMs: 1797059824770,
+  actualElapsedMs: 2041,
+  appliedMsByActivity: { hp: 0, meditation: 0, training: 2041, jianghu: 2041 },
+  hpGain: 0,
+  mpGain: 0,
+  trainingGains: [],
+  eventIds: [],
+  slotsProcessed: 0,
+  noNewEvents: true,
+  clockWarning: false
+}
+PASS T24 freeze, foreground, manual pause

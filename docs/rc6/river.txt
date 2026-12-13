@@ -1,0 +1,39 @@
+arrived loc.market 白沙鎮 · 晨
+arrived loc.ridge 斷霞嶺 · 晨
+arrived loc.market 白沙鎮 · 晨
+assessment battle.2
+PASS offline v2 809 {
+  atlas: 2,
+  teacher: 'npc.reed',
+  heir: true,
+  stage: 2,
+  job: 'idle',
+  visited: [ 'loc.market', 'loc.ridge' ],
+  cave: 0,
+  visitedRooms: [],
+  keys: [],
+  victories: [],
+  sparDay: 0,
+  letters: [
+    '師門考校通過，秋葦劍法 +103，靜泉心法 +74。',
+    '林知遠在白沙鎮練完一套疊浪掌，現為2級。',
+    '葦渡門將秋葦劍法傳給了你。',
+    '你回覆了第2封急信，獲銀 8 兩。',
+    '斷霞嶺的石刻上留著「潮門」二字。',
+    '你回覆了第1封急信，獲銀 8 兩。',
+    '白沙鎮的石刻上留著「照壁」二字。',
+    '你在白沙鎮拜入葦渡門。完成兩封江湖急信後，可回來求授秋葦劍法。'
+  ]
+} {
+  id: 'inventory.player',
+  silver: 26,
+  items: [
+    {
+      instanceId: 'inst.1',
+      templateId: 'item.sword',
+      quantity: 1,
+      rolledModifiers: {},
+      boundFlag: false
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+PASS controls 320 640
+PASS controls 800 360
+PASS landscape automatic reading and pause

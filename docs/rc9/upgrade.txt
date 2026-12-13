@@ -1,0 +1,3 @@
+RC8 saved at market -192000
+P4 RC9 loc.market -192000 inventory unchanged
+PASS Pages RC8 cda9e90bdc0070ab09cd36bf8ca378f8d8bc73eb to P4 RC9 retained character, offline version and 臂力, 1 cache, 0 images

@@ -1,0 +1,1751 @@
+/// <reference types="vite/client" />
+import { gameVersion } from "../package.json";
+import { itinerary, portals } from "./world/portals.ts";
+import { areas } from "./world/regions.ts";
+import { guides } from "./presentation/street.ts";
+import {
+  expand,
+  portrait,
+  order,
+  orderCount,
+  chambers,
+} from "./sim/chronicle.ts";
+import {
+  north,
+  allPlaces,
+  oldLoc,
+  residents,
+  clans,
+  realms,
+  gates,
+  foes,
+} from "./content/north.ts";
+import { advice } from "./presentation/guide.ts";
+import { frontispiece } from "./presentation/cover.ts";
+import {
+  C,
+  R,
+  art,
+  loc,
+  item,
+  npc,
+  quest,
+  move,
+  check,
+  fresh,
+} from "./content/data.ts";
+import type { ActorState, GameSave } from "./content/types.ts";
+import { bag, create, stats, need } from "./core/math.ts";
+import { step, command, close, chest, price, readNews } from "./sim/game.ts";
+import type { Input } from "./sim/game.ts";
+import { rate, catchUp } from "./sim/time.ts";
+import { distance2, anchor, present, point } from "./world/world.ts";
+import { scene } from "./presentation/scene.ts";
+import { battleScroll } from "./presentation/scroll.ts";
+import { news } from "./presentation/log.ts";
+import { openStore, unpack, readFile } from "./persistence/save.ts";
+const $ = (id: string) => document.querySelector<HTMLElement>(id)!;
+const esc = (v: unknown) =>
+  String(v)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const btn = (id: string, text: string, cls = "") =>
+  '<button class="' +
+  cls +
+  '" data-act="' +
+  esc(id) +
+  '">' +
+  esc(text) +
+  "</button>";
+const block = (v: string) => '<div class="block">' + v + "</div>";
+const row = (...args: string[]) =>
+  '<div class="row">' + args.join("") + "</div>";
+const hint = (v: string) => '<p class="hint">' + v + "</p>";
+const wall = () => Date.now();
+const view = scene($("#scene")),
+  panel = $("#panel"),
+  shade = $("#shade"),
+  cover = $("#cover"),
+  game = $("#game");
+let store: Awaited<ReturnType<typeof openStore>>,
+  s = fresh(),
+  revision = 0,
+  playing = false,
+  paused = false,
+  hidden = document.hidden,
+  busy = false,
+  failed = false;
+let page = "",
+  last = performance.now(),
+  lag = 0,
+  lastSave = last,
+  toastTimer = 0,
+  selected = "",
+  joy = [0, 0];
+const keys = new Set<string>();
+const attrs = {
+  strength: "臂力",
+  constitution: "根骨",
+  agility: "身法",
+  insight: "悟性",
+  resolve: "心性",
+  fortune: "福緣",
+};
+const policies = { steady: "穩健", offense: "進攻", defense: "保守" };
+const navigation = [
+  ["map", "地圖", "M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"],
+  [
+    "arts",
+    "武學",
+    "M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15M5 9l4 1m6 0 4-1",
+  ],
+  [
+    "bag",
+    "行囊",
+    "M6 8h12l3 10q0 3-9 3t-9-3zM8 8l-2-5 6 2 6-2-2 5M8 12h8m-4-2v6",
+  ],
+  [
+    "tasks",
+    "委託",
+    "M6 3h14v15H6zM6 3q-4 1-2 5h2M6 18q-4 2 0 3h12M10 8h6m-6 5h4",
+  ],
+  ["news", "江湖", "M3 5h18v14H3zM3 5l9 8 9-8M3 19l6-8m12 8-6-8"],
+  [
+    "settings",
+    "設定",
+    "M3 6h5m4 0h9M3 12h10m4 0h4M3 18h5m4 0h9M8 4h4v4H8zM13 10h4v4h-4zM8 16h4v4H8z",
+  ],
+];
+$("nav").innerHTML = navigation
+  .map(
+    ([id, label, d]) =>
+      '<button data-act="' +
+      id +
+      '"><svg viewBox="0 0 24 24"><path d="' +
+      d +
+      '"/></svg>' +
+      label +
+      "</button>",
+  )
+  .join("");
+function notify(msg: string) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (el.hidden = true), 2700);
+}
+// Only the two news lists can be parents. Never re-enter the game to go back.
+const trail: { page: "summary" | "news"; top: number; paused: boolean }[] = [];
+function rememberList() {
+  if (page === "summary" || page === "news")
+    trail.push({ page, top: $("article").scrollTop, paused });
+}
+function returnLabel() {
+  return trail.at(-1)?.page === "summary" ? "返回歸來摘要" : "返回江湖紀事";
+}
+function back() {
+  const parent = trail.pop();
+  if (!parent) return hide();
+  paused = parent.paused;
+  if (parent.page === "summary") summary();
+  else gazette();
+  $("article").scrollTop = parent.top;
+}
+function hide() {
+  trail.length = 0;
+  shade.hidden = true;
+  page = "";
+  paused = false;
+  last = performance.now();
+}
+function show(name: string, title: string, html: string, locked = false) {
+  keys.clear();
+  joy = [0, 0];
+  const top = page === name ? $("article").scrollTop : 0;
+  page = name;
+  shade.dataset.page = name;
+  shade.hidden = false;
+  $("#bar h2").textContent = title;
+  const dismiss = $("#bar button");
+  dismiss.hidden = locked;
+  dismiss.textContent = trail.length ? "←" : "×";
+  dismiss.setAttribute("aria-label", trail.length ? returnLabel() : "關閉");
+  panel.innerHTML = html;
+  $("article").scrollTop = top;
+}
+function home() {
+  playing = false;
+  cover.hidden = false;
+  game.hidden = true;
+  hide();
+  const actions = [
+    revision ? btn("continue", "繼續行旅", "chosen") : "",
+    btn("new", revision ? "另起新篇" : "初入江湖", revision ? "" : "chosen"),
+    btn("import", "匯入存檔"),
+    revision ? btn("export", "匯出存檔") : "",
+    btn("settings", "遊戲設定"),
+  ];
+  cover.innerHTML =
+    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
+    esc(gameVersion) +
+    '</small><div class="front"><div class="chapter">山雨初晴</div>' +
+    actions.join("") +
+    "</div>";
+  paintCover();
+}
+function paintCover() {
+  const canvas = cover.querySelector("canvas");
+  if (canvas && !cover.hidden) frontispiece(canvas);
+}
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(paintCover, 100);
+});
+function vital(a: ActorState) {
+  const d = stats(s, a);
+  const line = (text: string, k: "hp" | "mp") =>
+    "<div>" +
+    text +
+    ' <meter class="' +
+    k +
+    '" value="' +
+    a[k] +
+    '" max="' +
+    d[k] +
+    '"></meter>' +
+    a[k] +
+    " / " +
+    d[k] +
+    "</div>";
+  return (
+    "<b>" +
+    esc(a.name) +
+    "<small>" +
+    (a.hp * 4 < d.hp
+      ? "重傷"
+      : a.hp * 2 < d.hp
+        ? "負傷"
+        : a === s.player
+          ? realms[a.realm]
+          : npc[a.id].hostile
+            ? "敵手"
+            : "切磋") +
+    "</small></b>" +
+    line("氣血", "hp") +
+    line("內力", "mp")
+  );
+}
+function set(el: HTMLElement, html: string) {
+  if (el.dataset.html !== html) {
+    el.dataset.html = html;
+    el.innerHTML = html;
+  }
+}
+const herbage = () => s.worldDeltas.some((d) => d.id === "chest.qingxi");
+const nearList = () =>
+  Object.values(npc).filter(
+    (n) =>
+      present(s, n.id) && distance2(s.player, s.actors[n.id]) <= 15000 ** 2,
+  );
+function pendingDrop() {
+  return s.worldDeltas.find(
+    (d) =>
+      d.id.startsWith("drop.") &&
+      d.value &&
+      s.actors[
+        (
+          {
+            "item.herb": "npc.bandit",
+            "item.coat": "npc.ridge",
+            "item.jade": "npc.cavern",
+            "item.sash": "npc.summit",
+          } as Record<string, string>
+        )[d.targetId]
+      ]?.locationId === s.player.locationId,
+  );
+}
+const scrollFeed = battleScroll(game);
+function hud() {
+  const p = s.player,
+    b = s.activeCombat,
+    a = s.offlineActivity,
+    m = s.movement[p.id];
+  set($("#hero"), vital(p));
+  set(
+    $("#where"),
+    loc[p.locationId].name +
+      " · " +
+      ["晨", "晝", "暮", "夜"][
+        Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
+      ],
+  );
+  $("#enemy").hidden = !b;
+  if (game.classList.contains("duel") !== !!b)
+    game.classList.toggle("duel", !!b);
+  if (b) set($("#enemy"), vital(s.actors[b.actorIds[1]]));
+  $("#pad").hidden = !!b || !!a;
+  const nearby = nearList();
+  set(
+    $("#actions"),
+    b
+      ? btn("retreat", "撤退", "red")
+      : a
+        ? btn(
+            "arts",
+            (a.kind === "training" ? "閉關" : "打坐") +
+              " · " +
+              Math.floor(a.elapsedEligibleMs / 1000) +
+              " 秒",
+          ) + btn("stop", "停止修練")
+        : m
+          ? btn("halt", s.book?.destination ? "停止傳送" : "停步")
+          : (north.some((l) => l.id === p.locationId) &&
+            distance2(p, anchor(p.locationId)) < 8500 ** 2
+              ? btn("explore", "探查此地")
+              : "") +
+            nearby
+              .map((n) => btn("npc:" + n.id, s.actors[n.id].name))
+              .join("") +
+            (!herbage() && distance2(p, chest) < 10000 ** 2
+              ? btn("chest", "溪邊木箱")
+              : "") +
+            (pendingDrop() ? btn("collect", "拾取遺落物") : "") +
+            btn("arts", "修練"),
+  );
+  const log = $("#log div");
+  const caption = $("#log button"),
+    captionText = b || game.classList.contains("reading") ? "戰報" : "行記";
+  if (caption.textContent !== captionText) caption.textContent = captionText;
+  const period = ["dawn", "day", "dusk", "night"][
+    Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
+  ];
+  if (document.body.dataset.hour !== period)
+    document.body.dataset.hour = period;
+  if (scrollFeed.show(s)) return;
+  const recent = s.journal.at(-1);
+  const lines =
+    recent?.category === "combat" &&
+    recent.activeTick != null &&
+    s.activeTick - recent.activeTick < 90
+      ? recent.params.text
+      : "";
+  const line = b
+    ? lines || "已交手。雙方正試探彼此步法。"
+    : a
+      ? "靜心運功中，離開後仍會有限結算。"
+      : m
+        ? s.book?.destination
+          ? "前往" + loc[s.book.destination].name + " · 靠近傳送點自動換區"
+          : "點地面可改道，靠近金色陣紋即可傳送"
+        : lines || advice(s);
+  if (log.textContent !== line) {
+    log.textContent = line;
+    log.scrollTop = 0;
+  }
+}
+function bulletin(id: string) {
+  const place = north.find((l) => l.id === id);
+  if (place) {
+    const a = s.actors[place.npcIds[0]];
+    return a.alive
+      ? place.safe
+        ? portrait(s.worldSeed, a.id).clan.name + " · " + a.name + "在此授藝。"
+        : a.name + "盤踞此地。"
+      : "已通過試煉。";
+  }
+  const r = s.regionEvents;
+  return id === "loc.school"
+    ? r.notice
+      ? "招徒公告有效，可向程師父詢問竹林調查。"
+      : "程師父在館授藝。"
+    : id === "loc.bamboo"
+      ? "竹林威脅 " +
+        r.threatByLocation[id] +
+        " / 3，山匪" +
+        (s.actors["npc.bandit"].alive ? "仍在。" : "已敗。")
+      : (r.visitor ? "行腳商人到訪。" : "村民照看商店。") +
+        "青葉草庫存 " +
+        s.shops["shop.qingxi"].stock[1].qty +
+        "。";
+}
+function newsList(latest = false) {
+  const ids = s.lastSummary?.eventIds ?? [];
+  let events = s.eventJournal.slice().reverse();
+  if (latest)
+    events = events
+      .filter((e) => ids.includes(e.eventId))
+      .sort(
+        (a, b) => Number(b.status === "active") - Number(a.status === "active"),
+      )
+      .slice(0, R.jianghu.summaryLimit);
+  return (
+    events
+      .map((e) =>
+        block(
+          hint(
+            (e.status === "history" ? "史料 · " : "") +
+              (e.read ? "已讀" : "未讀") +
+              " · " +
+              loc[e.locationId].name +
+              " · 第 " +
+              e.slot +
+              " 期",
+          ) +
+            "<p>" +
+            esc(news(e)) +
+            "</p>" +
+            btn("read:" + e.eventId, "查看當地現況"),
+        ),
+      )
+      .join("") || "<p>暫無重大變動。</p>" + hint(bulletin(s.player.locationId))
+  );
+}
+function summary() {
+  const q = s.lastSummary!,
+    p = s.player,
+    d = stats(s);
+  paused = true;
+  show(
+    "summary",
+    "歸來 · 江湖消息",
+    block(
+      "<p>氣血 +" +
+        q.hpGain +
+        "　" +
+        p.hp +
+        "/" +
+        d.hp +
+        "</p><p>內力 +" +
+        q.mpGain +
+        "　" +
+        p.mp +
+        "/" +
+        d.mp +
+        "</p>" +
+        q.trainingGains
+          .map(
+            (x) =>
+              "<p>" +
+              art[x.artId].name +
+              " +" +
+              x.xpGain +
+              " 熟練度　" +
+              x.levelBefore +
+              " → " +
+              x.levelAfter +
+              " 級" +
+              (x.stopReason
+                ? "　" +
+                  {
+                    cap: "已圓滿",
+                    duration: "本次閉關已滿八小時",
+                    gate: "已達門檻",
+                    full: "已滿",
+                  }[x.stopReason]
+                : "") +
+              "</p>",
+          )
+          .join("") +
+        (q.clockWarning ? "<b>時鐘倒退，未重複結算。</b>" : "") +
+        hint(
+          "離開 " +
+            Math.floor(q.actualElapsedMs / 1000) +
+            " 秒，推進 " +
+            q.slotsProcessed +
+            " 個江湖時槽。",
+        ),
+    ) +
+      newsList(true) +
+      (trail.length
+        ? btn("close", returnLabel(), "primary")
+        : (q.eventIds.length > R.jianghu.summaryLimit
+            ? btn("news", "查閱全部紀事")
+            : "") +
+          btn("close", s.activeCombat ? "繼續交手" : "繼續行旅", "primary")),
+    !trail.length,
+  );
+}
+const adviceSafe = () => esc(advice(s));
+function character() {
+  const p = s.player,
+    d = stats(s),
+    b = bag(s);
+  show(
+    "bag",
+    "人物 · 行囊",
+    block(
+      "<b>" +
+        esc(p.name) +
+        "　" +
+        b.silver +
+        " 銀</b><p>" +
+        Object.entries(attrs)
+          .map(([k, v]) => v + " " + p.attributes[k as keyof typeof attrs])
+          .join("　") +
+        "</p>" +
+        hint(
+          "攻 " +
+            d.atk +
+            "　防 " +
+            d.defense +
+            "　命中 " +
+            d.accuracy +
+            "　閃避 " +
+            d.evasion +
+            "　身法移速 " +
+            d.speed / 1000 +
+            " m/s",
+        ),
+    ) +
+      block(
+        "<b>" +
+          realms[p.realm] +
+          "</b>　" +
+          (s.book?.teacher
+            ? "師承 " + s.actors[s.book.teacher].name
+            : "尚未拜師") +
+          hint(adviceSafe()),
+      ) +
+      "<h3>隨身物品　" +
+      b.items.length +
+      "/30</h3>" +
+      (b.items
+        .map((i) => {
+          const worn = Object.values(p.equipped).includes(i.instanceId),
+            slot = item[i.templateId].equipSlot;
+          return block(
+            "<p>" +
+              item[i.templateId].name +
+              " × " +
+              i.quantity +
+              (worn ? " · 裝備中" : "") +
+              "</p>" +
+              (i.templateId === "item.sword"
+                ? hint("攻擊 +5，裝卸同步切換外功。須先學流雲劍法。") +
+                  btn(
+                    "equip:" + (worn ? "" : i.instanceId),
+                    worn ? "卸下" : "裝備",
+                  )
+                : slot
+                  ? hint(
+                      (
+                        {
+                          "item.coat": "防禦 +7",
+                          "item.jade": "命中 +8　攻擊 +3",
+                          "item.sash": "身法移速 +0.55 m/s　閃避 +6",
+                        } as Record<string, string>
+                      )[i.templateId],
+                    ) +
+                    btn(
+                      slot + ":" + (worn ? "" : i.instanceId),
+                      worn ? "卸下" : "裝備",
+                    )
+                  : "藥材 · 可售予村民或贈予北境友人"),
+          );
+        })
+        .join("") || hint("行囊尚空。可找青溪村民購買木劍。")),
+  );
+}
+function arts() {
+  const p = s.player,
+    a = s.offlineActivity;
+  show(
+    "arts",
+    "武學 · 修練",
+    (a
+      ? block(
+          "<b>" +
+            (a.targetArtId ? art[a.targetArtId].name + "閉關" : "打坐") +
+            "</b>　" +
+            a.rateMilliPerSec / 1000 +
+            " / 秒" +
+            hint(
+              '已用 <span id="elapsed">' +
+                Math.floor(a.elapsedEligibleMs / 1000) +
+                "</span> 秒，上限 " +
+                a.maxDurationMs / 3600000 +
+                " 小時。",
+            ) +
+            btn("stop", "停止修練", "red"),
+        )
+      : hint(
+          "安全處可修練，閉關每次最多 8 小時，打坐至滿或 24 小時。離線不戰鬥。",
+        ) + btn("meditate", "打坐 · 內力 +" + rate(s, null) / 1000 + " / 秒")) +
+      "<b>戰前策略 · " +
+      policies[p.combatPolicy] +
+      "</b>" +
+      row(
+        ...Object.entries(policies).map(([id, v]) =>
+          btn("policy:" + id, v, p.combatPolicy === id ? "primary" : ""),
+        ),
+      ) +
+      Object.entries(p.arts)
+        .map(([id, v]) =>
+          block(
+            "<b>" +
+              art[id].name +
+              "　" +
+              v.level +
+              " 級</b> " +
+              (Object.values(p.loadout).includes(id) ? " · 已配置" : "") +
+              '<progress aria-label="熟練度" value="' +
+              (v.level === 100 ? 1 : v.xp) +
+              '" max="' +
+              (v.level === 100 ? 1 : need(v.level)) +
+              '"></progress>' +
+              hint(
+                "熟練度 " +
+                  v.xp +
+                  " / " +
+                  (v.level === 100 ? "圓滿" : need(v.level)) +
+                  "　" +
+                  art[id].moveIds
+                    .map(
+                      (m) =>
+                        move[m].name +
+                        (move[m].requiredLevel > v.level
+                          ? " (" + move[m].requiredLevel + " 級)"
+                          : ""),
+                    )
+                    .join("、"),
+              ) +
+              (a
+                ? ""
+                : row(
+                    btn("train:" + id, "閉關 +" + rate(s, id) / 1000 + " / 秒"),
+                    art[id].category === "external" && p.loadout.external !== id
+                      ? btn("style:" + id, "主修")
+                      : id === "art.breath"
+                        ? btn(
+                            "inner",
+                            p.loadout.internal ? "卸下內功" : "配置內功",
+                          )
+                        : "",
+                  )),
+          ),
+        )
+        .join("") +
+      hint(
+        "主修劍法先裝木劍，拳掌須卸劍。澄江勝照雪，照雪勝葦渡，葦渡勝澄江。",
+      ) +
+      (gates[p.realm]
+        ? hint(
+            "下境 · " +
+              realms[p.realm + 1] +
+              "　外功 " +
+              gates[p.realm][0] +
+              "　內功 " +
+              gates[p.realm][1] +
+              "　勝過 " +
+              Math.max(0, p.realm - 1) +
+              " 位北境敵手",
+          ) + btn("realm", "突破境界")
+        : "<b>一代宗師</b>"),
+  );
+}
+const pFavor = (id: string) => s.player.relationships[id] ?? 0;
+function person(id: string) {
+  selected = id;
+  const a = s.actors[id],
+    d = stats(s, a),
+    n = npc[id],
+    closeBy = close(s, id);
+  const talk: Record<string, string> = {
+    "npc.master": "劍起如雲，氣沉如泉。你想先學哪一門？",
+    "npc.villager": "往南是雲松武館，往東是聽竹林。先備一把木劍再去拜師吧。",
+    "npc.bandit": "竹影深處傳來一聲冷笑。「過路，先過我這一關。」",
+    "npc.merchant": "山路難走，這趟只帶了些藥材。",
+  };
+  if (residents.includes(id)) {
+    const person = portrait(s.worldSeed, id),
+      b = s.book!,
+      master = person.clan.teacher === id;
+    const favour = pFavor(id);
+    const bonds = Object.entries(s.npcStates[id].relations)
+      .map(([key, val]) => esc(s.actors[key]?.name ?? "舊識") + " " + val)
+      .join("　");
+    return show(
+      "npc",
+      a.name,
+      block(
+        "<b>" +
+          person.clan.name +
+          " · " +
+          person.temper +
+          "</b><p>" +
+          person.past +
+          "。</p>" +
+          hint(
+            "氣血 " +
+              a.hp +
+              "/" +
+              d.hp +
+              "　攻 " +
+              d.atk +
+              "　防 " +
+              d.defense +
+              "　交情 " +
+              favour +
+              "　" +
+              bonds,
+          ),
+      ) +
+        (!closeBy
+          ? btn("approach:" + id, "走近交談")
+          : n.hostile
+            ? btn("battle:fight", "交手", "red")
+            : (master
+                ? block(
+                    "本門傳承 · " +
+                      person.clan.style +
+                      "，二級後可接「" +
+                      person.clan.finish +
+                      "」。" +
+                      (b.teacher === id
+                        ? b.heir
+                          ? hint(
+                              "考校隨境界加深。每日首勝若為考校，外功與內功各得當級 86%、62% 熟練度。",
+                            ) +
+                            (b.sparDay ===
+                            Math.floor(s.activeTick / R.world.dayTicks)
+                              ? hint("今日已領切磋所得。")
+                              : btn("exam", "師門考校", "primary"))
+                          : hint("完成兩封急信後回來。") +
+                            btn("north:inherit", "求授真傳")
+                        : !b.teacher
+                          ? hint("只能選一位師父。拜門同授靜泉心法。") +
+                            btn(
+                              "north:join." + id,
+                              "拜入" + person.clan.name,
+                              "primary",
+                            )
+                          : "你已有師承。"),
+                  )
+                : "") +
+              (id === "npc.reed" ? btn("shop", "白沙集市") : "") +
+              row(
+                btn("north:gift." + id, "贈青葉草"),
+                btn("battle:spar", "切磋"),
+              )),
+    );
+  }
+  show(
+    "npc",
+    a.name,
+    hint(
+      (n.hostile ? "敵對" : "友善") +
+        " · " +
+        (d.atk > stats(s).atk ? "強勁" : "可應對") +
+        "　氣血 " +
+        a.hp +
+        "/" +
+        d.hp +
+        "　內力 " +
+        a.mp +
+        "/" +
+        d.mp,
+    ) +
+      (closeBy ? block(esc(talk[id])) : btn("approach:" + id, "走近交談")) +
+      (closeBy
+        ? C.quests
+            .filter((q) => q.giverId === id)
+            .map((q) => {
+              const v = s.quests[q.id];
+              return v?.state === "completed"
+                ? hint(q.name + " · 已完成")
+                : v?.state === "ready"
+                  ? btn("turn:" + v.instanceId, "交付 · " + q.name, "primary")
+                  : v && v.state !== "abandoned"
+                    ? hint("已接 · " + q.name)
+                    : btn("accept:" + q.id, "接取 · " + q.name);
+            })
+            .join("") +
+          (id === "npc.master"
+            ? C.factions[0].schoolArtIds
+                .filter((k) => !s.player.arts[k])
+                .map((k) => btn("learn:" + k, "學習" + art[k].name))
+                .join("")
+            : id === "npc.villager" || id === "npc.merchant"
+              ? id === "npc.merchant" && s.npcStates[id].activity !== "shop"
+                ? hint("商人已歇業，請找村民。")
+                : btn("shop", "村中商店")
+              : "")
+        : "") +
+      (n.hostile
+        ? btn("battle:fight", "攻擊", "red")
+        : id === "npc.master"
+          ? btn("battle:spar", "切磋")
+          : ""),
+  );
+}
+const shopHere = () =>
+  selected === "npc.reed" ? "shop.market" : "shop.qingxi";
+function shop() {
+  const st = s.shops[shopHere()];
+  show(
+    "shop",
+    st.id === "shop.market" ? "白沙集市" : "青溪商店",
+    "<b>持有 " +
+      bag(s).silver +
+      " 銀</b>" +
+      st.stock
+        .map((x) =>
+          btn(
+            "buy:" + x.templateId,
+            "買 " +
+              item[x.templateId].name +
+              " · " +
+              price(st, x.templateId) +
+              " 銀　餘 " +
+              x.qty,
+          ),
+        )
+        .join("") +
+      hint("賣出每次一件，已裝備物品請先卸下。") +
+      bag(s)
+        .items.map((x) =>
+          btn(
+            "sell:" + x.instanceId,
+            "賣 " +
+              item[x.templateId].name +
+              " · " +
+              Math.floor(price(st, x.templateId) * 0.7) +
+              " 銀",
+          ),
+        )
+        .join(""),
+  );
+}
+function settings() {
+  show(
+    "settings",
+    "設定 · 存檔",
+    Object.entries({
+      quiet: "靜音",
+      low: "低畫質",
+      reduced: "減少動態",
+      hat: "佩戴斗笠",
+    })
+      .map(
+        ([k, v]) =>
+          '<label><input type="checkbox" data-setting="' +
+          k +
+          '" ' +
+          (view.settings[k as keyof typeof view.settings] ? "checked" : "") +
+          ">　" +
+          v +
+          "</label>",
+      )
+      .join("") +
+      '<label>鏡頭<input type="range" id="zoom" min="0.7" max="1.5" step="0.1" value="' +
+      zoom +
+      '"></label><label>文字<input id="font" type="range" min="14" max="20" value="' +
+      font +
+      '"></label>' +
+      (playing
+        ? btn("save", "立即存檔", "primary") + btn("home", "存檔並回主頁")
+        : "") +
+      row(
+        btn("import", "匯入"),
+        revision ? btn("export", "匯出") : "",
+        revision > 1 ? btn("backup", "還原上一版") : "",
+      ) +
+      hint(
+        "v" +
+          s.saveVersion +
+          "　修訂 " +
+          revision +
+          " · " +
+          (navigator.serviceWorker?.controller
+            ? "已快取，可離線重開"
+            : "離線快取尚未啟用"),
+      ),
+  );
+}
+let zoom = 1,
+  font = 16;
+function prefs() {
+  try {
+    localStorage.setItem(
+      "qingxi-prefs",
+      JSON.stringify({ zoom, font, ...view.settings }),
+    );
+  } catch {}
+  view.zoom(zoom);
+  document.documentElement.style.fontSize = font + "px";
+  document.body.classList.toggle("still", view.settings.reduced);
+  view.sound();
+}
+panel.oninput = (e) => {
+  if (panel.querySelector(".creator")) {
+    const rest =
+      72 -
+      Object.keys(attrs).reduce(
+        (a, k) => a + Number(($("#" + k) as HTMLInputElement).value),
+        0,
+      );
+    $("#balance").textContent =
+      rest === 0
+        ? "配點已滿"
+        : rest > 0
+          ? "尚餘 " + rest + " 點"
+          : "超出 " + -rest + " 點";
+    return;
+  }
+  const el = e.target as HTMLInputElement,
+    k = el.dataset.setting as keyof typeof view.settings;
+  if (k) view.settings[k] = el.checked;
+  else if (el.id === "zoom") zoom = Number(el.value);
+  else if (el.id === "font") font = Number(el.value);
+  else return;
+  prefs();
+};
+function showMap() {
+  const p = s.player,
+    places = s.book ? allPlaces : C.locations;
+  const ax = (v: number) =>
+    v <= 54000 ? 127 + v * (92 / 54000) : 219 + (v - 54000) * (50 / 146000);
+  const ay = (v: number) => (v < 0 ? 130 + v * 0.0011 : 130 + v * 0.000235);
+  show(
+    "map",
+    "青溪輿圖",
+    '<svg viewBox="0 0 320 212" class="atlas">' +
+      places
+        .map((l) => {
+          const x = ax(oldLoc[l.id].anchorX),
+            y = ay(oldLoc[l.id].anchorZ);
+          return (
+            '<g data-dest="' +
+            l.id +
+            '"><polygon fill="#536e593b" stroke="#50665089" stroke-width=".7" points="' +
+            areas[l.id].coast
+              .map(([u, v]) => [x + u * 0.25, y + v * 0.25].join(","))
+              .join(" ") +
+            '"/><rect x="' +
+            (x - 36) +
+            '" y="' +
+            (y - 12) +
+            '" width="72" height="42" fill="transparent"/><circle cx="' +
+            x +
+            '" cy="' +
+            y +
+            '" r="5" fill="#254f47"/><text x="' +
+            (x - l.name.length * 8) +
+            '" y="' +
+            (y + 21) +
+            '">' +
+            l.name +
+            "</text></g>"
+          );
+        })
+        .join("") +
+      '<circle pointer-events="none" r="7" cx="' +
+      ax(oldLoc[p.locationId].anchorX) +
+      '" cy="' +
+      ay(oldLoc[p.locationId].anchorZ) +
+      '" fill="#b24632"/></svg>' +
+      hint(
+        loc[p.locationId].name +
+          "　東西 " +
+          areas[p.locationId].width +
+          " 公尺 · 南北 " +
+          areas[p.locationId].depth +
+          " 公尺。傳送陣位於地圖邊緣。點地名施展輕功前往。",
+      ) +
+      block(
+        portals(p.locationId)
+          .map((g) =>
+            btn("travel:" + g.id, g.direction + " · " + loc[g.id].name),
+          )
+          .join(""),
+      ) +
+      block(
+        "<b>此地人物</b><p>" +
+          Object.values(s.actors)
+            .filter((a) => present(s, a.id) && a.locationId === p.locationId)
+            .map((a) =>
+              btn(
+                "locate:" + a.id,
+                a.name +
+                  " · " +
+                  Math.round(Math.sqrt(distance2(a, p)) / 1000) +
+                  " 公尺",
+              ),
+            )
+            .join("") +
+          "</p>",
+      ) +
+      places
+        .map((l) =>
+          block(
+            "<p>" +
+              l.name +
+              "　" +
+              (p.locationId === l.id
+                ? "所在區域"
+                : (l.safe ? "可歇腳" : "險地") +
+                  " · " +
+                  itinerary(p.locationId, l.id).length +
+                  " 次傳送") +
+              "</p>" +
+              hint(bulletin(l.id)) +
+              btn(
+                "travel:" + l.id,
+                p.locationId === l.id ? "回到中心" : "前往" + l.name,
+              ),
+          ),
+        )
+        .join("") +
+      hint("世界種子 · " + esc(s.worldSeed)),
+  );
+}
+let pending: Input[] = [];
+function send(input: Input) {
+  if (input.type === "MoveTo") scrollFeed.close();
+  if (input.type === "StartCombat") $("#toast").hidden = true;
+  pending.push(input);
+}
+function current() {
+  if (page === "npc") person(selected);
+  if (page === "shop") shop();
+  if (page === "arts") arts();
+  if (page === "bag") character();
+  if (page === "tasks") tasks();
+  if (page === "explore") explore();
+}
+function dispatch() {
+  const b = s.book!,
+    q = order(s);
+  if (b.stage >= orderCount) return block("<b>十二封急信皆已送達。</b>");
+  return block(
+    "<b>江湖急信 · " +
+      (b.stage + 1) +
+      " / 12</b><p>" +
+      q.title +
+      "</p>" +
+      hint("前往" + q.dest.name + "探查，回信可得 " + q.fee + " 銀。") +
+      (b.job === "idle"
+        ? btn("north:accept", "接下急信")
+        : b.job === "accepted"
+          ? btn("travel:" + q.dest.id, "前往" + q.dest.name)
+          : btn("north:report", "回信領賞", "primary")),
+  );
+}
+function explore() {
+  const b = s.book!,
+    place = s.player.locationId,
+    rooms = chambers(s.worldSeed),
+    room = rooms[b.cave];
+  show(
+    "explore",
+    loc[place].name + " · 探查",
+    block(esc(b.letters[0] ?? bulletin(place))) +
+      btn("north:seek", "尋找線索", "primary") +
+      (place === "loc.cavern" && !s.actors["npc.cavern"].alive
+        ? block(
+            "<h3>" +
+              room.name +
+              "</h3>拓印 " +
+              b.keys.length +
+              " / 2" +
+              hint("白骨灘與滴水廊藏有拓印。齊集兩枚，在斷橋開匣。") +
+              row(
+                ...room.exits.map((n) =>
+                  btn("north:room." + n, "往" + rooms[n].name),
+                ),
+              ) +
+              (b.cave === 6 && !b.visitedRooms.includes(6)
+                ? btn("north:relic", "打開石匣")
+                : "") +
+              btn("close", "離洞"),
+          )
+        : "") +
+      dispatch(),
+  );
+}
+function gazette() {
+  const b = s.book!;
+  show(
+    "news",
+    "江湖紀事",
+    (trail.length
+      ? btn("close", returnLabel())
+      : s.lastSummary
+        ? btn("recap", "查看本次歸來摘要")
+        : "") +
+      block(
+        "<b>北境足跡 " +
+          b.visited.length +
+          " / 6　試煉 " +
+          b.victories.length +
+          " / 3</b>" +
+          hint(clans.map((c) => c.name + " " + s.factions[c.id]).join("　")) +
+          (b.teacher
+            ? "師承 · " +
+              s.actors[b.teacher].name +
+              "　交情 " +
+              pFavor(b.teacher)
+            : "白沙鎮、石渡與藥泉谷均有師父授藝。"),
+      ) +
+      newsList() +
+      "<h3>江湖快報</h3>" +
+      b.letters.map((l) => block(esc(l))).join(""),
+  );
+}
+function tasks() {
+  show(
+    "tasks",
+    "委託",
+    block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
+      dispatch() +
+      C.quests
+        .map((q) => {
+          const v = s.quests[q.id];
+          return block(
+            "<b>" +
+              q.name +
+              " · " +
+              (!v
+                ? "可接取"
+                : v.state === "completed"
+                  ? "已完成"
+                  : v.state === "ready"
+                    ? "待交付"
+                    : v.state === "abandoned"
+                      ? "已放棄"
+                      : "進行中") +
+              "</b><p>" +
+              (q.id === "quest.bandit"
+                ? "擊敗聽竹林的山路匪徒"
+                : "向雲松武館的程師父問好") +
+              "</p>" +
+              hint(
+                "委託人 · " +
+                  npc[q.giverId].name +
+                  "　報酬 " +
+                  q.rewards[0].silver +
+                  " 銀" +
+                  (q.rewards[0].itemId ? "、青葉草 ×2" : ""),
+              ) +
+              (v && ["accepted", "ready", "inProgress"].includes(v.state)
+                ? btn("abandon:" + q.id, "放棄委託")
+                : ""),
+          );
+        })
+        .join(""),
+  );
+}
+function transfer(x: unknown) {
+  const url = URL.createObjectURL(
+      new Blob([JSON.stringify(x)], { type: "application/json" }),
+    ),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = "qingxi-" + revision + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+async function restore(v: GameSave) {
+  if (
+    confirm(
+      v.player.name +
+        " · 存檔 v" +
+        v.saveVersion +
+        " · " +
+        v.activeTick +
+        " 步。備份並取代目前進度？",
+    )
+  )
+    await enter(v, true);
+}
+const file = $("#file") as HTMLInputElement;
+file.onchange = async () => {
+  try {
+    if (file.files?.[0]) await restore(await readFile(file.files[0]));
+  } catch (e) {
+    notify((e as Error).message);
+  } finally {
+    file.value = "";
+  }
+};
+async function act(action: string) {
+  if (action !== "log" && action !== "close") scrollFeed.close();
+  const [k, id] = action.split(":"),
+    p = s.player,
+    shopId = shopHere();
+  switch (k) {
+    case "continue":
+      return enter(s, true);
+    case "new":
+      show(
+        "new",
+        "初入江湖",
+        '<label class="creator">名諱<input id="name" maxlength="16" value="江遙"></label><label>江湖種子<input id="seed" maxlength="128" value="青溪-' +
+          crypto.getRandomValues(new Uint32Array(1))[0] +
+          '"></label>' +
+          row(
+            '<select id="origin" aria-label="出身"><option>山居樵戶</option><option>渡口船家</option></select>',
+            '<select id="look" aria-label="外觀"><option>斗笠</option><option>髮髻</option></select>',
+          ) +
+          '<div class="allocation"><b>天賦</b>每項 10 至 16　共 72 點<strong id="balance">配點已滿</strong></div>' +
+          '<div class="grid">' +
+          Object.entries(attrs)
+            .map(
+              ([key, v]) =>
+                "<label>" +
+                v +
+                '<input type="number" id="' +
+                key +
+                '" min="10" max="16" value="' +
+                fresh().player.attributes[key as keyof typeof attrs] +
+                '"></label>',
+            )
+            .join("") +
+          "</div>" +
+          btn("create", "踏入江湖", "primary"),
+      );
+      return;
+    case "create": {
+      const value = (id: string) => ($("#" + id) as HTMLInputElement).value;
+      const next = create(
+        value("name"),
+        value("seed"),
+        wall(),
+        Object.fromEntries(
+          Object.keys(attrs).map((k) => [k, Number(value(k))]),
+        ) as ActorState["attributes"],
+      );
+      if (revision && !confirm("新角色將取代現有存檔，建議先匯出。確定繼續？"))
+        return;
+      view.settings.hat = value("look") === "斗笠";
+      prefs();
+      next.journal.push({
+        id: "log.origin",
+        eventRef: "origin",
+        category: "system",
+        activeTick: 0,
+        eventClockMs: null,
+        templateId: "log.origin",
+        params: {
+          text:
+            "你出身" + value("origin") + "，今日來到青溪村。先向村民問路吧。",
+        },
+        read: true,
+        createdAtMs: null,
+      });
+      await enter(next, false);
+      return;
+    }
+    case "close":
+      back();
+      return;
+    case "pause":
+      paused = true;
+      show(
+        "pause",
+        "暫停",
+        btn("close", "繼續", "primary") + btn("home", "存檔並回主頁"),
+      );
+      return;
+    case "settings":
+      paused = playing;
+      settings();
+      return;
+    case "home":
+      await checkpoint();
+      home();
+      return;
+    case "save":
+      await checkpoint();
+      settings();
+      notify("已保存");
+      return;
+    case "export":
+      return transfer(await store.read());
+    case "backup": {
+      const old = await store.read("previous");
+      check(old, "尚無備份");
+      return restore(await unpack(old));
+    }
+    case "import":
+      file.click();
+      return;
+    case "explore":
+      return explore();
+    case "north":
+      return send({ type: "Interact", targetId: "north." + id });
+    case "map":
+      return showMap();
+    case "travel":
+      hide();
+      return send({ type: "Interact", targetId: "travel." + id });
+    case "halt":
+      return send({ type: "MoveTo", ...point(p.xMm, p.zMm) });
+    case "locate":
+    case "npc":
+      person(id);
+      if (close(s, id)) send({ type: "Interact", targetId: id });
+      return;
+    case "approach":
+      hide();
+      return send({
+        type: "MoveTo",
+        ...point(s.actors[id].xMm - 1000, s.actors[id].zMm),
+      });
+    case "chest":
+      return send(
+        distance2(p, chest) > 2500 ** 2
+          ? { type: "MoveTo", ...chest }
+          : { type: "Interact", targetId: "chest.qingxi" },
+      );
+    case "collect":
+      return send({
+        type: "Interact",
+        targetId: pendingDrop()!.id,
+      });
+    case "exam":
+      hide();
+      return send({ type: "Interact", targetId: "north.exam" });
+    case "battle":
+      hide();
+      return send({
+        type: "StartCombat",
+        targetId: selected,
+        mode: id === "spar" ? "spar" : "fight",
+        confirmHostile: false,
+      });
+    case "retreat":
+      return send({ type: "Retreat" });
+    case "arts":
+      return arts();
+    case "bag":
+      return character();
+    case "tasks":
+      return tasks();
+    case "shop":
+      return shop();
+    case "recap":
+      rememberList();
+      summary();
+      return;
+    case "news":
+      rememberList();
+      gazette();
+      return;
+    case "read": {
+      const e = readNews(s, id);
+      rememberList();
+      show(
+        "detail",
+        loc[e.locationId].name,
+        block(
+          hint(
+            "第 " + e.slot + " 期" + (e.status === "history" ? " · 史料" : ""),
+          ) +
+            "<p>" +
+            esc(news(e)) +
+            "</p>",
+        ) +
+          block("<b>當地現況</b><p>" + esc(bulletin(e.locationId)) + "</p>") +
+          btn("close", returnLabel(), "primary"),
+      );
+      await checkpoint();
+      return;
+    }
+    case "log":
+      show(
+        "log",
+        "行旅戰報",
+        block(
+          "<b>下一步</b><p>" +
+            adviceSafe() +
+            "</p>" +
+            hint(
+              "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名可自動前往。交手後會自動出招，也可按撤退。",
+            ),
+        ) +
+          hint("最近 200 筆 · 新至舊") +
+          s.journal
+            .slice()
+            .reverse()
+            .map((e) => "<p>" + esc(e.params.text) + "</p>")
+            .join(""),
+      );
+      return;
+    case "style":
+      return send({
+        type: "SetLoadout",
+        loadout: { ...p.loadout, external: id },
+      });
+    case "armor":
+    case "accessory":
+    case "shoes":
+      return send({ type: "Equip", slot: k, instanceId: id || null });
+    case "equip":
+      return send({ type: "Equip", slot: "weapon", instanceId: id || null });
+    case "inner":
+      return send({
+        type: "SetLoadout",
+        loadout: {
+          ...p.loadout,
+          internal: p.loadout.internal ? null : "art.breath",
+        },
+      });
+    case "learn":
+      return send({ type: "LearnArt", artId: id, teacherId: selected });
+    case "policy":
+      return send({
+        type: "SetCombatPolicy",
+        policy: id as ActorState["combatPolicy"],
+      });
+    case "train":
+      hide();
+      return send({ type: "StartTraining", artId: id });
+    case "meditate":
+      hide();
+      return send({ type: "StartMeditation" });
+    case "stop":
+      hide();
+      return send({ type: "StopActivity" });
+    case "realm":
+      return send({ type: "AdvanceRealm" });
+    case "turn":
+      return send({ type: "TurnInQuest", instanceId: id });
+    case "accept":
+      return send({ type: "AcceptQuest", questId: id });
+    case "abandon":
+      return send({ type: "Interact", targetId: "abandon." + id });
+    case "buy":
+      return send({ type: "Buy", shopId, templateId: id, quantity: 1 });
+    case "sell":
+      return send({ type: "Sell", shopId, instanceId: id, quantity: 1 });
+  }
+}
+document.onclick = (e) => {
+  const dest = (e.target as Element)
+    .closest("[data-dest]")
+    ?.getAttribute("data-dest");
+  if (dest && page === "map" && !busy && !failed) {
+    view.chime("travel");
+    void act("travel:" + dest).catch((err) => notify(err.message));
+    return;
+  }
+  const id = (e.target as HTMLElement).closest("button")?.dataset.act;
+  if (!id || failed) return;
+  if (busy && id !== "retreat" && id !== "halt") {
+    notify("存檔中，請稍候");
+    return;
+  }
+  view.chime(id);
+  void act(id).catch((err) => notify(err.message));
+};
+$("#scene").onclick = (e) => {
+  if (!playing || paused || s.activeCombat) return;
+  const hit = view.pick(e.clientX, e.clientY);
+  if (typeof hit === "string" && hit.startsWith("gate.")) {
+    if (!s.offlineActivity) void act("travel:" + hit.slice(5));
+    else notify("請先停止修練");
+    return;
+  }
+  if (typeof hit === "string" && hit.startsWith("guide.")) {
+    const guide = guides.find((g) => g.id === hit);
+    if (guide)
+      show(
+        "guide",
+        guide.name,
+        block("「" + guide.line + "」") +
+          btn(
+            "travel:" + guide.where,
+            "前往" + loc[guide.where].name,
+            "chosen",
+          ),
+      );
+    return;
+  }
+  if (typeof hit === "string")
+    void act(hit === "chest.qingxi" ? "chest" : "npc:" + hit);
+  else send({ type: "MoveTo", ...hit });
+};
+const pad = $("#pad");
+function stick(e: PointerEvent) {
+  const box = pad.getBoundingClientRect();
+  joy = [
+    e.clientX - box.x - box.width / 2,
+    e.clientY - box.y - box.height / 2,
+  ].map((v) => (Math.abs(v) < 9 ? 0 : Math.sign(v)));
+  $("#pad i").style.transform =
+    "translate(" + joy[0] * 16 + "px," + joy[1] * 16 + "px)";
+}
+let stickPointer: number | undefined;
+pad.onpointerdown = (e) => {
+  stickPointer = e.pointerId;
+  pad.setPointerCapture(e.pointerId);
+  stick(e);
+};
+pad.onpointermove = (e) => {
+  if (pad.hasPointerCapture(e.pointerId)) stick(e);
+};
+pad.onlostpointercapture = () => {
+  stickPointer = undefined;
+  joy = [0, 0];
+  $("#pad i").style.transform = "";
+};
+window.onkeydown = (e) => {
+  if (e.key === "Escape" && !failed) {
+    if (page) back();
+    else if (playing) void act("pause");
+    return;
+  }
+  if (!page && playing && !e.repeat) keys.add(e.key.toLowerCase());
+};
+window.onkeyup = (e) => keys.delete(e.key.toLowerCase());
+
+function key(a: string, b: string) {
+  return Number(keys.has(a) || keys.has(b));
+}
+function control() {
+  const x = joy[0] + key("d", "arrowright") - key("a", "arrowleft"),
+    z = joy[1] + key("s", "arrowdown") - key("w", "arrowup");
+  if (!s.activeCombat && !s.offlineActivity && (x || z) && !pending.length) {
+    const p = s.player;
+    send({
+      type: "MoveTo",
+      xMm: p.xMm + Math.sign(x) * 190,
+      zMm: p.zMm + Math.sign(z) * 190,
+    });
+  }
+}
+let writes = Promise.resolve();
+function checkpoint() {
+  const snapshot = structuredClone(s);
+  snapshot.lastSettledWallMs = Math.max(wall(), snapshot.lastSettledWallMs);
+  s.lastSettledWallMs = snapshot.lastSettledWallMs;
+  lastSave = performance.now();
+  writes = writes.then(async () => {
+    const saved = await store.commit(snapshot, revision);
+    revision = saved.revision;
+    s.revision = revision;
+  });
+  return writes.catch((e) => {
+    fatal(e);
+    throw e;
+  });
+}
+async function enter(next: GameSave, returning: boolean) {
+  busy = true;
+  pending = [];
+  try {
+    await writes;
+    scrollFeed.reset();
+    s = expand(returning ? catchUp(next, wall()) : next);
+    await checkpoint();
+    view.reset();
+    playing = true;
+    cover.hidden = true;
+    cover.replaceChildren();
+    game.hidden = false;
+    if (!returning) {
+      const arrival = document.createElement("div");
+      arrival.className = "arrival";
+      arrival.textContent = loc[s.player.locationId].name;
+      game.append(arrival);
+      setTimeout(() => arrival.remove(), 2600);
+    }
+    hide();
+    lag = 0;
+    last = performance.now();
+    hud();
+    $("#toast").hidden = true;
+    if (returning) summary();
+  } finally {
+    busy = false;
+  }
+}
+function fatal(e: Error) {
+  failed = true;
+  playing = false;
+  show(
+    "error",
+    "暫停寫入",
+    hint(esc(e.message)) +
+      '<p>請保留原存檔。關閉其他遊戲分頁後再重新整理。</p><button id="reload">重新載入</button>',
+    true,
+  );
+  $("#reload").onclick = () => location.reload();
+  if (store)
+    for (const key of ["current", "previous"]) {
+      const b = document.createElement("button");
+      b.textContent = key === "current" ? "匯出原始檔" : "匯出上一版";
+      b.onclick = async () => {
+        const x = await store.read(key);
+        if (x) transfer(x);
+        else notify("查無存檔");
+      };
+      panel.append(b);
+    }
+}
+async function frame(now: number) {
+  if (failed) return;
+  const elapsed = Math.max(0, now - last);
+  last = now;
+  if (playing && !hidden && !busy) {
+    if (!paused) {
+      lag = Math.min(1000, lag + elapsed);
+      for (
+        let i = 0;
+        i < R.maxStepsPerFrame && lag >= 50 && !hidden && !paused;
+        i++
+      ) {
+        lag -= 50;
+        control();
+        const inputs = pending.splice(0, 32),
+          old = s.player.locationId,
+          activity = !!s.offlineActivity;
+        const { events, errors } = step(
+          s,
+          inputs.map((x, j) => command(s, x, j)),
+        );
+        if (
+          inputs.some((c) => c.type !== "MoveTo") ||
+          events.length ||
+          s.player.locationId !== old ||
+          activity !== !!s.offlineActivity
+        ) {
+          busy = true;
+          await checkpoint();
+          busy = false;
+        }
+        if (s.player.locationId !== old) {
+          view.reset();
+          keys.clear();
+          if (stickPointer !== undefined && pad.hasPointerCapture(stickPointer))
+            pad.releasePointerCapture(stickPointer);
+          joy = [0, 0];
+          $("#pad i").style.transform = "";
+          if (!s.activeCombat && !events.length) {
+            view.chime("travel");
+            if (!s.book?.destination)
+              notify("抵達" + loc[s.player.locationId].name);
+          }
+        }
+        if (errors.length) notify(errors[0]);
+        else if (
+          inputs.some(
+            (c) =>
+              c.type === "Interact" &&
+              (c.targetId === "chest.qingxi" || c.targetId.startsWith("drop.")),
+          )
+        )
+          notify("已收入行囊");
+        else if (activity && !s.offlineActivity && !inputs.length) {
+          notify("修練結束，進度已保存");
+          current();
+        } else if (
+          inputs.some(
+            (x) =>
+              ![
+                "MoveTo",
+                "Interact",
+                "StartCombat",
+                "ReadNews",
+                "Retreat",
+              ].includes(x.type),
+          )
+        )
+          notify(
+            inputs.some((x) => x.type === "LearnArt")
+              ? "習得新武學，已記入武學譜。"
+              : "已保存",
+          );
+        if (inputs.length) current();
+        if (events.length) {
+          view.receive(events);
+          if (
+            events.some(
+              (v) => v.type === "CombatEnded" && v.outcome === "sparWin",
+            ) &&
+            s.book?.letters[0]?.startsWith("師門考校")
+          )
+            notify(s.book.letters[0]);
+        }
+      }
+    }
+    if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();
+    if (page === "arts" && s.offlineActivity && s.activeTick % 20 === 0) {
+      const elapsed = $("#elapsed");
+      if (elapsed)
+        elapsed.textContent = String(
+          Math.floor(s.offlineActivity.elapsedEligibleMs / 1000),
+        );
+    }
+    hud();
+    if (!paused && shade.hidden) scrollFeed.advance(elapsed);
+  }
+  if (playing && !hidden) view.render(s, now);
+  requestAnimationFrame(loop);
+}
+function loop(t: number) {
+  void frame(t).catch(fatal);
+}
+function visibility(next: boolean) {
+  if (hidden === next) return;
+  hidden = next;
+  keys.clear();
+  joy = [0, 0];
+  last = performance.now();
+  lag = 0;
+  if (!playing || failed) return;
+  if (hidden) {
+    pending = [];
+    void checkpoint().catch(() => {});
+  } else void enter(s, true).catch(fatal);
+}
+document.addEventListener("visibilitychange", () =>
+  visibility(document.hidden || !document.hasFocus()),
+);
+window.addEventListener("blur", () => visibility(true));
+window.addEventListener("focus", () => visibility(document.hidden));
+document.addEventListener("freeze", () => visibility(true));
+document.addEventListener("resume", () =>
+  visibility(document.hidden || !document.hasFocus()),
+);
+async function boot() {
+  store = await openStore();
+  const entry = await store.read();
+  if (entry) {
+    s = await unpack(entry);
+    revision = s.revision;
+  }
+  let pref: Record<string, unknown> = {};
+  try {
+    pref = JSON.parse(localStorage.getItem("qingxi-prefs") ?? "{}") ?? {};
+  } catch {
+    notify("偏好設定無法讀取，已採用預設顯示");
+  }
+  for (const k of Object.keys(view.settings) as (keyof typeof view.settings)[])
+    if (typeof pref[k] === "boolean") view.settings[k] = pref[k];
+  if (typeof pref.zoom === "number" && pref.zoom >= 0.7 && pref.zoom <= 1.5)
+    zoom = pref.zoom;
+  if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 20)
+    font = pref.font;
+  prefs();
+  home();
+  requestAnimationFrame(loop);
+}
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register(import.meta.env.BASE_URL + "sw.js")
+    .catch(() => notify("離線快取無法安裝"));
+if (navigator.locks)
+  navigator.locks
+    .request("qingxi-writer", { ifAvailable: true }, async (lock) => {
+      if (!lock) return fatal(Error("另一分頁正在遊玩"));
+      await boot().catch(fatal);
+      await new Promise(() => {});
+    })
+    .catch(fatal);
+else fatal(Error("請使用支援 Web Locks 的安全瀏覽器環境"));

@@ -1,0 +1,5 @@
+T01 Node reference hash b8a5ede79c35fcbae52b46c96c09eabc358d4a26cd53b720ed0c1ef8d4974bfb
+Chromium 20 synthetic Hz webgl2 battle frames 143 PASS
+Chromium 30 synthetic Hz webgl2 battle frames 214 PASS
+Chromium 60 synthetic Hz webgl2 battle frames 429 PASS
+Chromium 144 synthetic Hz webgl2 battle frames 1029 PASS
