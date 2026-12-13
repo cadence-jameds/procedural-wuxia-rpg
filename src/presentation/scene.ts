@@ -1,3 +1,4 @@
+import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
 import { exits as portals } from "../world/portals.ts";
@@ -30,7 +31,7 @@ export function scene(root: HTMLElement) {
     cache = "",
     last = 0;
   let cues: { time: number; event: FightEvent }[] = [];
-  let audio: AudioContext | undefined;
+  const score = player();
   let labels: { x: number; y: number; id: string; top: number }[] = [];
   const settings = {
     quiet: true,
@@ -38,62 +39,10 @@ export function scene(root: HTMLElement) {
     low: false,
     hat: true,
   };
-  function sound() {
-    if (settings.quiet || !window.AudioContext) return;
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume();
-  }
-  function note(
-    freq: number,
-    stop: number,
-    length: number,
-    level: number,
-    delay = 0,
-  ) {
-    if (!audio || settings.quiet) return;
-    const a = audio.createOscillator(),
-      gain = audio.createGain(),
-      t = audio.currentTime + delay;
-    a.type = "triangle";
-    a.frequency.setValueAtTime(freq, t);
-    a.frequency.exponentialRampToValueAtTime(stop, t + length * 0.76);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    a.connect(gain).connect(audio.destination);
-    a.start(t);
-    a.stop(t + length + 0.01);
-  }
-  function chime(id: string) {
-    if (settings.quiet) return;
-    sound();
-    note(392, 390, 0.24, 0.043);
-    if (["create", "continue", "realm"].includes(id)) {
-      note(587, 589, 0.84, 0.056, 0.11);
-      note(784, 780, 1.16, 0.032, 0.2);
-    }
-  }
   function receive(events: FightEvent[], time = performance.now()) {
     for (const event of events) {
       cues.push({ time, event });
-      if (event.type === "CombatEnded") {
-        note(330, 328, 0.52, 0.045);
-        note(
-          event.winnerId === "actor.player" ? 494 : 247,
-          event.winnerId === "actor.player" ? 492 : 245,
-          0.73,
-          0.048,
-          0.12,
-        );
-      }
-      if (event.type !== "HitResolved" || event.result === "cancel") continue;
-      if (event.result === "parry" || event.result === "block") {
-        note(1266, 1184, 0.34, 0.043);
-        note(2240, 2192, 0.44, 0.018, 0.015);
-      } else if (event.appliedDamage) {
-        note(238, 44, 0.22, 0.094);
-        note(741, 85, 0.102, 0.034);
-      } else note(352, 870, 0.085, 0.018);
+      score.receive(event);
     }
   }
   function ellipse(
@@ -719,9 +668,10 @@ export function scene(root: HTMLElement) {
     render,
     pick,
     receive,
-    chime,
+    score,
+    chime: (id: string) => score.chime(id, settings.quiet),
     settings,
-    sound,
+    sound: (unlock = false) => score.sound(settings.quiet, unlock),
     zoom: (v: number) => (zoom = v),
     reset: () => {
       cues = [];

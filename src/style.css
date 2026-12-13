@@ -1576,3 +1576,25 @@ body[data-hour="night"] #scene:after {
     justify-self: center;
   }
 }
+.soundmix summary {
+  cursor: pointer;
+  color: var(--red, #862d1e);
+  padding: 0.7rem 0;
+}
+#panel input[type="range"] {
+  accent-color: #854331;
+  min-height: 32px;
+}
+.soundmix {
+  border-block: 1px solid #92724c66;
+  margin-block: 0.55rem;
+}
+.soundmix label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 5.5em 1fr;
+  gap: 0.35em;
+}
+.soundmix input {
+  min-width: 0;
+}

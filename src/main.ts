@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { levels, theme, type Channel } from "./presentation/music.ts";
 import { activateRC2 } from "./sim/revision.ts";
 import { assessmentRC2 } from "./content/north.ts";
 import {
@@ -214,6 +215,7 @@ function show(name: string, title: string, html: string, locked = false) {
 }
 function home() {
   playing = false;
+  view.score.change("title");
   cover.hidden = false;
   game.hidden = true;
   hide();
@@ -990,7 +992,7 @@ function settings() {
     "settings",
     "設定 · 存檔",
     Object.entries({
-      quiet: "靜音",
+      quiet: "靜音（取消勾選即可聆聽）",
       low: "低畫質",
       reduced: "減少動態",
       hat: "佩戴斗笠",
@@ -1006,6 +1008,26 @@ function settings() {
           "</label>",
       )
       .join("") +
+      '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
+      Object.entries({
+        master: "總音量",
+        music: "配樂",
+        water: "山水環境",
+        fight: "交手",
+        ui: "介面",
+      })
+        .map(
+          ([k, v]) =>
+            "<label>" +
+            v +
+            '<input type="range" min="0" max="100" data-mix="' +
+            k +
+            '" value="' +
+            levels[k as Channel] +
+            '"></label>',
+        )
+        .join("") +
+      "</details>" +
       '<label>鏡頭<input type="range" id="zoom" min="0.7" max="1.5" step="0.1" value="' +
       zoom +
       '"></label><label>文字<input id="font" type="range" min="14" max="20" value="' +
@@ -1039,7 +1061,7 @@ function prefs() {
   try {
     localStorage.setItem(
       "qingxi-prefs",
-      JSON.stringify({ zoom, font, ...view.settings }),
+      JSON.stringify({ zoom, font, levels, ...view.settings }),
     );
   } catch {}
   view.zoom(zoom);
@@ -1065,8 +1087,11 @@ panel.oninput = (e) => {
   }
   const el = e.target as HTMLInputElement,
     k = el.dataset.setting as keyof typeof view.settings;
-  if (k) view.settings[k] = el.checked;
-  else if (el.id === "zoom") zoom = Number(el.value);
+  if (el.dataset.mix) levels[el.dataset.mix as Channel] = Number(el.value);
+  else if (k) {
+    view.settings[k] = el.checked;
+    if (k === "quiet") view.sound(true);
+  } else if (el.id === "zoom") zoom = Number(el.value);
   else if (el.id === "font") font = Number(el.value);
   else return;
   prefs();
@@ -2178,7 +2203,14 @@ async function frame(now: number) {
     hud();
     if (!paused && shade.hidden) scrollFeed.advance(elapsed);
   }
-  if (playing && !hidden) view.render(s, now);
+  if (playing && !hidden) {
+    view.score.change(
+      theme(s),
+      s.worldSeed,
+      s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
+    );
+    view.render(s, now);
+  }
   requestAnimationFrame(loop);
 }
 function loop(t: number) {
@@ -2187,6 +2219,7 @@ function loop(t: number) {
 function visibility(next: boolean) {
   if (hidden === next) return;
   hidden = next;
+  view.score.visibility(next);
   keys.clear();
   joy = [0, 0];
   last = performance.now();
@@ -2223,6 +2256,10 @@ async function boot() {
   }
   for (const k of Object.keys(view.settings) as (keyof typeof view.settings)[])
     if (typeof pref[k] === "boolean") view.settings[k] = pref[k];
+  for (const k of Object.keys(levels) as Channel[]) {
+    const v = (pref.levels as Partial<typeof levels> | undefined)?.[k];
+    if (typeof v === "number" && v >= 0 && v <= 100) levels[k] = v;
+  }
   if (typeof pref.zoom === "number" && pref.zoom >= 0.7 && pref.zoom <= 1.5)
     zoom = pref.zoom;
   if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 20)
