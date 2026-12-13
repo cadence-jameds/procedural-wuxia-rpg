@@ -199,3 +199,9 @@ export const siteAt = (id: string) => sites.find((t) => t.id === id);
 export const allPlaces = [...base, ...sites.map((s) => s.place)];
 export const guests = sites.flatMap((t) => t.npcIds);
 export type Visits = { seen: string[]; found: string[]; pins: boolean };
+
+export const trialHealth: Readonly<Record<string, number>> = {
+  "loc.tidewild": 70,
+  "loc.reedwild": 55,
+  "loc.plumwild": 135,
+};

@@ -1,3 +1,4 @@
+import { siteAt, trialHealth } from "../content/gates.ts";
 import { assessment } from "../content/north.ts";
 import { R, item, check, fresh } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
@@ -47,6 +48,13 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+  const bonus = trialHealth[a.locationId];
+  if (
+    bonus &&
+    s.book?.study?.edition === 2 &&
+    a.id === siteAt(a.locationId)?.npcIds[1]
+  )
+    mods.push({ hp: bonus });
   if (
     s.book?.exam &&
     s.book.exam === s.activeCombat?.battleId &&

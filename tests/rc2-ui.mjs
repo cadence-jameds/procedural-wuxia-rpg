@@ -92,7 +92,22 @@ try {
           (await p.locator(".atlasKey").first().innerText()).includes("怒濤崖"),
         );
       }
-      // modes
+      if (mode === "trial") {
+        for (const t of sites.filter((t) => t.stage === 2)) {
+          arrive(s, t);
+          await load(s);
+          await tap("npc:" + t.npcIds[1]);
+          await tap("battle:spar");
+          await act("retreat").waitFor();
+          assert.equal(
+            await p.locator("#enemy meter.hp").getAttribute("max"),
+            { tidewild: "290", reedwild: "275", plumwild: "355" }[t.code],
+          );
+          await p.waitForTimeout(950);
+          await shot(t.code);
+          await act("retreat").waitFor({ state: "hidden", timeout: 45000 });
+        }
+      }
       if (mode === "pace") {
         Object.assign(s.player, anchor("loc.valley"), {
           locationId: "loc.valley",

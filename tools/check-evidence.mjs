@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 const text = (file) => readFileSync(file, "utf8");
 for (const path of [
   "README.md",
-  ...["01", "02", "03", "PROGRESS"].map((f) => "docs/p5/" + f + ".md"),
+  ...["01", "02", "03", "RC2", "PROGRESS"].map((f) => "docs/p5/" + f + ".md"),
   ...readdirSync("docs")
     .filter((f) => f.endsWith(".md"))
     .map((f) => "docs/" + f),
@@ -43,8 +43,50 @@ assert.match(text(latest + "handset.txt"), /first page held/);
 // Old Pages records must still agree with the RC10 edition they shipped.
 const version = "P4 RC10";
 const candidate = "docs/p5/3/";
-const edition = JSON.parse(text("package.json")).gameVersion;
-const report = text(candidate + "size.txt");
+const edition = "P5.0 RC1";
+const review = "docs/p5/rc2/";
+const release = JSON.parse(text("package.json")).gameVersion;
+const log = (name) => text(review + name + ".txt");
+assert.equal(
+  log("package").split("PASS five menu controls and offline edition " + release)
+    .length - 1,
+  4,
+);
+assert.match(log("package"), /PASS cached play/);
+assert.match(log("test"), /fail 0/);
+assert.match(log("browser"), /PASS offline journey/);
+for (const rc of ["RC1", "RC6", "RC7", "RC10"])
+  assert.ok(log(rc).includes("to " + release + " retained character"));
+for (const mode of ["map", "bag", "pace", "trial"])
+  for (const dims of ["390 844", "1440 900", "3440 1440"])
+    assert.ok(
+      log(mode + "-ui").includes(
+        "PASS " + (mode === "map" ? "atlas" : mode) + " " + dims,
+      ),
+    );
+for (const mode of ["all", "single", "gear"]) {
+  const rows = text(review + mode + ".csv")
+    .trim()
+    .split("\n")
+    .slice(1);
+  assert.equal(rows.length, 12);
+  for (const row of rows) {
+    const fields = row.split(",");
+    assert.equal(fields[4], "1000");
+    if (mode === "all")
+      assert.ok(
+        text("docs/p5-input/rc2/trials.csv").includes(
+          "70-55-135," + fields.slice(1, 5).join(","),
+        ),
+      );
+  }
+}
+console.log(
+  "PASS",
+  release,
+  "upgrades, offline archive, 3 viewports, 36000 trials",
+);
+const report = log("size");
 const current = (name) => text(candidate + name + ".txt");
 assert.equal(
   current("package").split(
@@ -212,9 +254,7 @@ for (const folder of [proof, scroll]) {
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = text(candidate + "archive.txt")
-    .trim()
-    .split(" ");
+  const [, size, hash] = log("archive").trim().split(" ");
   assert.equal(zip.length, Number(size));
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
