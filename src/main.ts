@@ -13,7 +13,7 @@ import {
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
-import { diagram } from "./presentation/atlas.ts";
+import { diagram, controls } from "./presentation/atlas.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -351,19 +351,26 @@ function hud() {
               ?.relics.filter(
                 (r) => distance2(r, p) <= R.world.interactionRangeMm ** 2,
               )
-              .map((r) => btn("find:" + r.id, r.name, "chosen"))
+              .map((r) => btn("find:" + r.id, "調查" + r.name, "chosen"))
               .join("") ?? "") +
+            portals(p.locationId)
+              .filter((g) => distance2(p, g) < 5000 ** 2)
+              .map((g) => btn("travel:" + g.id, "前往" + loc[g.id].name))
+              .join("") +
             nearby
-              .map((n) => btn("npc:" + n.id, s.actors[n.id].name))
+              .map((n) =>
+                btn("npc:" + n.id, "與" + s.actors[n.id].name + "交談"),
+              )
               .join("") +
             (!herbage() && distance2(p, chest) < 10000 ** 2
-              ? btn("chest", "溪邊木箱")
+              ? btn("chest", "開啟木箱")
               : "") +
             (pendingDrop() ? btn("collect", "拾取遺落物") : "") +
             (siteAt(p.locationId)
               ? btn("visits", "訪門")
               : btn("arts", "修練")),
   );
+  trackHUD();
   const log = $("#log div");
   const caption = $("#log button"),
     captionText = b || game.classList.contains("reading") ? "戰報" : "行記";
@@ -1061,7 +1068,14 @@ function prefs() {
   try {
     localStorage.setItem(
       "qingxi-prefs",
-      JSON.stringify({ zoom, font, levels, ...view.settings }),
+      JSON.stringify({
+        zoom,
+        font,
+        levels,
+        trackedId,
+        collapsed,
+        ...view.settings,
+      }),
     );
   } catch {}
   view.zoom(zoom);
@@ -1152,6 +1166,7 @@ function visitMenu() {
               (v.title ? "　【" + v.title + "】" : ""),
           ) +
           list
+            .filter((t) => g.seen.includes(t.id))
             .map(
               (t) =>
                 "<p>" +
@@ -1338,72 +1353,148 @@ function gatePerson(t: Site, id: string) {
           localGuide(),
   );
 }
+const tabs = (kind: string, labels: string[], active: number) =>
+  '<div class="tabs">' +
+  labels
+    .map((name, i) => btn(kind + ":" + i, name, i === active ? "primary" : ""))
+    .join("") +
+  "</div>";
+let local = false,
+  preview = "",
+  zoomMap: (key: string) => void;
+function directions(dest: string) {
+  const path = itinerary(s.player.locationId, dest);
+  return path.length
+    ? "下一站 " + loc[path[0].id].name + " · 尚餘 " + path.length + " 站"
+    : "已在此地";
+}
+function previewMap(id: string) {
+  const t = siteAt(id),
+    here = s.player.locationId;
+  if (t && !s.book!.gates!.seen.includes(id) && t.from !== here) {
+    notify("雲霧深處，須循門旗逐地探訪。");
+    return;
+  }
+  preview = id;
+  const node = $("#route");
+  node.innerHTML = `<strong>${loc[id].name}</strong>　${directions(id)}${hint((t && !s.book!.gates!.seen.includes(id) ? "門旗在此，尚待初訪" : bulletin(id)) + (north.some((l) => l.id === id) && !s.book!.visited.includes(id) ? " · 尚未探查" : ""))}${row(btn("travel:" + id, here === id ? "走回中心" : "開始引路", "primary"), s.book?.destination ? btn("halt", "取消引路") : "")}`;
+  panel
+    .querySelectorAll("[data-dest]")
+    .forEach((el) =>
+      el.classList.toggle("aim", el.getAttribute("data-dest") === id),
+    );
+}
+
+function localMap() {
+  const p = s.player,
+    id = p.locationId,
+    a = areas[id],
+    origin = anchor(id),
+    site = siteAt(id);
+  const k = 330 / Math.max(a.width, a.depth);
+  const pos = (v: { xMm: number; zMm: number }) => [
+    200 + (k * (v.xMm - origin.xMm)) / 1000,
+    200 + (k * (v.zMm - origin.zMm)) / 1000,
+  ];
+  const marks: { name: string; action: string; xMm: number; zMm: number }[] =
+    [];
+  const job = tracked();
+  for (const n of Object.values(s.actors))
+    if (n.locationId === id && present(s, n.id)) {
+      const role =
+        n.id === "npc.master" || clans.some((c) => c.teacher === n.id)
+          ? "師父"
+          : n.id === "npc.merchant" || n.id === "npc.villager"
+            ? "商人"
+            : "";
+      marks.push({
+        ...n,
+        name:
+          (job?.target === n.id ? "◆ " : "") +
+          n.name +
+          (role ? " · " + role : "") +
+          (n.id === "npc.reed" ? " · 商人" : ""),
+        action: "walk:" + n.id,
+      });
+    }
+  if (site)
+    for (const r of site.relics)
+      marks.push({
+        ...r,
+        name:
+          (job?.target === r.id ? "◆ " : "") +
+          (s.book!.gates!.found.includes(r.id) ? "已查 " : "未查 ") +
+          r.name,
+        action: "find:" + r.id,
+      });
+  if (id === "loc.qingxi" && !herbage())
+    marks.push({ ...chest, name: "溪邊木箱", action: "chest" });
+  if (north.some((l) => l.id === id))
+    marks.push({
+      ...origin,
+      name: (job?.dest === id ? "◆ " : "") + "探查此地",
+      action: "centre",
+    });
+  for (const g of portals(id))
+    marks.push({
+      ...g,
+      name: g.direction + " · 前往" + loc[g.id].name,
+      action: "travel:" + g.id,
+    });
+  const placed: number[][] = [pos(p)];
+  const pins = marks
+    .map((m, i) => {
+      const [u, v] = pos(m);
+      let x = u,
+        y = v;
+      for (
+        let j = 0;
+        j < 240 && placed.some(([r, t]) => Math.hypot(r - x, t - y) < 52);
+        j++
+      ) {
+        x = Math.max(
+          27,
+          Math.min(373, u + Math.cos(j * 2.4) * Math.sqrt(j) * 11),
+        );
+        y = Math.max(
+          27,
+          Math.min(373, v + Math.sin(j * 2.4) * Math.sqrt(j) * 11),
+        );
+      }
+      placed.push([x, y]);
+      return `<path d="M${u} ${v}L${x} ${y}" stroke="#65472c"/><circle cx="${u}" cy="${v}" r="4" fill="#4a3622"/><g transform="translate(${x} ${y})" data-local="${m.action}"><circle r="25" fill="transparent"/><circle r="17" fill="${m.action.startsWith("travel") ? "#956119" : m.name.includes("已查") ? "#777362" : "#235247"}"/><text y="7">${i + 1}</text></g>`;
+    })
+    .join("");
+  return `<svg class="nearby" viewBox="0 0 400 400"><polygon points="${a.coast.map(([x, y]) => [200 + x * k, 200 + y * k].join(",")).join(" ")}" fill="#e6d5af" stroke="#765932"/>${pins}<g transform="translate(${pos(p)})"><circle r="16" fill="#a23420"/><text y="7">我</text></g></svg>${hint("朱砂為所在 · 金色為傳送陣 · ◆ 委託目標")}<div class="marks">${marks.map((m, i) => btn(m.action, i + 1 + "　" + m.name)).join("")}</div>${localGuide()}`;
+}
 function showMap() {
   const p = s.player,
-    places = allPlaces.filter(
-      (l) => !siteAt(l.id) || s.book!.gates!.seen.includes(l.id),
-    );
+    id = p.locationId,
+    d = s.book?.destination;
   show(
     "map",
-    "青溪輿圖",
-    diagram(s) +
-      localGuide() +
+    local ? loc[id].name + " · 當地" : "青溪輿圖",
+    tabs("chart", ["世界輿圖", "當地地圖"], +local) +
+      (local
+        ? localMap()
+        : `<div class="folio"><div>${diagram(s)}<div class="atlasKey"><i></i>通路　<i></i>未探　<i></i>引路　朱印所在</div></div><div class="mapAside"><div class="mapTools">${["－", "＋", "定位", "全圖", "重置"].map((v, i) => btn("lens:" + ["out", "in", "here", "all", "reset"][i], v)).join("")}</div><div class="atlasKey">所在 · ${loc[id].name}${d ? "　引路至" + loc[d].name : ""}</div><div id="route"></div>${local ? "" : "<h3>相鄰傳送陣</h3>" + row(...portals(id).map((g) => btn("travel:" + g.id, g.direction + " · " + loc[g.id].name))) + hint("世界種子 · " + esc(s.worldSeed))}</div></div>`) +
       hint(
-        loc[p.locationId].name +
+        loc[id].name +
           "　東西 " +
-          areas[p.locationId].width +
+          areas[id].width +
           " 公尺 · 南北 " +
-          areas[p.locationId].depth +
-          " 公尺。傳送陣位於地圖邊緣。點地名施展輕功前往。",
+          areas[id].depth +
+          " 公尺。",
       ) +
-      block(
-        portals(p.locationId)
-          .map((g) =>
-            btn("travel:" + g.id, g.direction + " · " + loc[g.id].name),
-          )
-          .join(""),
-      ) +
-      block(
-        "<b>此地人物</b><p>" +
-          Object.values(s.actors)
-            .filter((a) => present(s, a.id) && a.locationId === p.locationId)
-            .map((a) =>
-              btn(
-                "locate:" + a.id,
-                a.name +
-                  " · " +
-                  Math.round(Math.sqrt(distance2(a, p)) / 1000) +
-                  " 公尺",
-              ),
-            )
-            .join("") +
-          "</p>",
-      ) +
-      places
-        .map((l) =>
-          block(
-            "<p>" +
-              l.name +
-              "　" +
-              (p.locationId === l.id
-                ? "所在區域"
-                : (l.safe ? "可歇腳" : "險地") +
-                  " · " +
-                  itinerary(p.locationId, l.id).length +
-                  " 次傳送") +
-              "</p>" +
-              hint(bulletin(l.id)) +
-              btn(
-                "travel:" + l.id,
-                p.locationId === l.id ? "回到中心" : "前往" + l.name,
-              ),
-          ),
-        )
-        .join("") +
-      hint("世界種子 · " + esc(s.worldSeed)),
+      "",
   );
+  if (!local) {
+    zoomMap = controls(panel.querySelector("svg.atlas")!, id, previewMap);
+    previewMap(preview || d || id);
+  }
 }
-let pending: Input[] = [];
+let pending: Input[] = [],
+  arrivalHint = "";
 function send(input: Input) {
   if (input.type === "MoveTo") scrollFeed.close();
   if (input.type === "StartCombat") $("#toast").hidden = true;
@@ -1499,60 +1590,192 @@ function gazette() {
       b.letters.map((l) => block(esc(l))).join(""),
   );
 }
+let taskTab = -1,
+  newsTab = 0,
+  trackedId = "",
+  collapsed = true;
+function taskRows() {
+  const b = s.book!,
+    q = order(s);
+  const list = C.quests.map((def) => {
+    const v = s.quests[def.id],
+      stage =
+        !v || v.state === "abandoned"
+          ? 1
+          : v.state === "ready"
+            ? 2
+            : v.state === "completed"
+              ? 3
+              : 0;
+    const target =
+      stage === 0
+        ? def.id === "quest.bandit"
+          ? "npc.bandit"
+          : "npc.master"
+        : def.giverId;
+    const giver = s.actors[def.giverId],
+      goal =
+        def.id === "quest.bandit"
+          ? "擊敗聽竹林的山路匪徒"
+          : "向雲松武館的程師父問好";
+    return {
+      id: def.id,
+      title: def.name,
+      giver: giver.name + " · " + loc[giver.locationId].name,
+      stage,
+      target,
+      dest: s.actors[target].locationId,
+      goal,
+      next:
+        stage === 0
+          ? goal
+          : stage === 3
+            ? "已完成"
+            : (stage === 2 ? "回報" : "拜訪") + giver.name,
+      reward:
+        def.rewards
+          .map(
+            (r) =>
+              r.silver +
+              " 銀" +
+              (r.itemId ? "、" + item[r.itemId].name + " ×" + r.quantity : ""),
+          )
+          .join("、") + "、潛能 +3",
+    };
+  });
+  if (b.stage < orderCount)
+    list.push({
+      id: "letter",
+      title: "急信 · " + q.title,
+      giver: "江湖驛傳 · " + loc[q.dest.id].name,
+      stage: b.job === "idle" ? 1 : b.job === "ready" ? 2 : 0,
+      target: "",
+      dest: q.dest.id,
+      goal: "第 " + (b.stage + 1) + " 封 · 前往" + q.dest.name + "探查",
+      next:
+        b.job === "idle"
+          ? "接下急信"
+          : b.job === "accepted"
+            ? "至" + q.dest.name + "尋找線索"
+            : "回信領賞",
+      reward: q.fee + " 銀、潛能 +3",
+    });
+  for (let i = 0; i < b.stage; i++) {
+    const past = order({ ...s, book: { ...b, stage: i } });
+    list.push({
+      id: "past" + i,
+      title: "急信 · " + past.title,
+      giver: "江湖驛傳 · " + past.dest.name,
+      stage: 3,
+      target: "",
+      dest: past.dest.id,
+      goal: "第 " + (i + 1) + " 封 · 探查" + past.dest.name,
+      next: "已回信",
+      reward: past.fee + " 銀、潛能 +3",
+    });
+  }
+  for (const t of sites)
+    if (b.gates!.seen.includes(t.id)) {
+      const v = status(s, t),
+        stage = v.done ? 3 : !v.accepted ? 1 : v.ready ? 2 : 0;
+      const target =
+        stage !== 0
+          ? t.npcIds[0]
+          : !v.surveyed
+            ? t.relics.find((r) => !b.gates!.found.includes(r.id))!.id
+            : t.npcIds[1];
+      list.push({
+        id: v.k,
+        title: jobs[t.i][0],
+        giver: s.actors[t.npcIds[0]].name + " · " + t.name,
+        stage,
+        target,
+        dest: t.id,
+        goal:
+          jobs[t.i][1] +
+          "　" +
+          (v.surveyed ? "已查證" : "待查證") +
+          " · " +
+          (v.proof ? "已取得憑證" : "尚缺憑證"),
+        next: jobHint(t),
+        reward: "潛能 +5",
+      });
+    }
+  return list;
+}
+function tracked() {
+  return trackedId
+    ? taskRows().find((q) => q.id === trackedId && q.stage !== 3)
+    : undefined;
+}
+const tracker = document.createElement("aside");
+tracker.id = "tracker";
+game.append(tracker);
+function trackHUD() {
+  tracker.hidden = !!s.activeCombat || game.classList.contains("reading");
+  if (tracker.hidden) return;
+  const here = s.player.locationId,
+    d = s.book?.destination,
+    q = tracked(),
+    goal = d || q?.dest;
+  set(
+    tracker,
+    btn(
+      "toggleTrack",
+      (collapsed ? "＋ " : "－ ") + (d ? "引路 · " + loc[d].name : "行程"),
+      "trackToggle",
+    ) +
+      (collapsed
+        ? ""
+        : `<div>${loc[here].name} · ${q ? esc(q.title) : "未追蹤委託"}<br>${q ? esc(q.next) : ""}${goal ? "<br>往" + loc[goal].name + " · " + directions(goal) : ""}</div>` +
+          (d
+            ? btn("halt", "取消引路")
+            : q
+              ? btn("goTask:" + q.id, "循跡前往")
+              : btn("tasks", "查看委託"))),
+  );
+}
 function tasks() {
+  const entries = taskRows(),
+    names = ["進行中", "可接取", "可交付", "已完成"];
+  if (taskTab < 0)
+    taskTab = [2, 0, 1, 3].find((i) => entries.some((q) => q.stage === i)) ?? 0;
+  const rows = entries.filter((q) => q.stage === taskTab);
   show(
     "tasks",
-    "委託",
-    btn("visits", "訪門 · 三派地誌") +
-      block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
-      sites
-        .filter((t) => status(s, t).accepted && !status(s, t).done)
-        .map((t) =>
+    "委託簿",
+    tabs("jobs", names, taskTab) +
+      (rows
+        .map((q) =>
           block(
-            "<b>" +
-              jobs[t.i][0] +
-              "</b>" +
-              hint(jobHint(t)) +
-              btn("travel:" + t.id, t.name),
+            `<strong>${q.title}</strong>　${q.giver}<p>${q.goal}</p>${hint("進度 · " + names[q.stage] + "　" + q.next + "<br>報酬 · " + q.reward)}` +
+              (q.stage === 3
+                ? ""
+                : row(
+                    btn(
+                      "track:" + q.id,
+                      q.id === trackedId ? "取消追蹤" : "追蹤任務",
+                    ),
+                    q.id === "letter" && q.stage !== 0
+                      ? btn(
+                          q.stage === 2 ? "north:report" : "north:accept",
+                          q.next,
+                          "primary",
+                        )
+                      : btn(
+                          "goTask:" + q.id,
+                          "前往" + loc[q.dest].name,
+                          "primary",
+                        ),
+                    q.stage !== 1 && q.id.startsWith("quest.")
+                      ? btn("abandon:" + q.id, "放棄委託")
+                      : "",
+                  )),
           ),
         )
-        .join("") +
-      dispatch() +
-      C.quests
-        .map((q) => {
-          const v = s.quests[q.id];
-          return block(
-            "<b>" +
-              q.name +
-              " · " +
-              (!v
-                ? "可接取"
-                : v.state === "completed"
-                  ? "已完成"
-                  : v.state === "ready"
-                    ? "待交付"
-                    : v.state === "abandoned"
-                      ? "已放棄"
-                      : "進行中") +
-              "</b><p>" +
-              (q.id === "quest.bandit"
-                ? "擊敗聽竹林的山路匪徒"
-                : "向雲松武館的程師父問好") +
-              "</p>" +
-              hint(
-                "委託人 · " +
-                  npc[q.giverId].name +
-                  "　報酬 " +
-                  q.rewards[0].silver +
-                  " 銀" +
-                  (q.rewards[0].itemId ? "、青葉草 ×2" : ""),
-              ) +
-              (v && ["accepted", "ready", "inProgress"].includes(v.state)
-                ? btn("abandon:" + q.id, "放棄委託")
-                : ""),
-          );
-        })
-        .join(""),
+        .join("") || hint("此頁暫無委託。")) +
+      btn("visits", "訪門 · 三派地誌") +
+      hint(adviceSafe()),
   );
 }
 function transfer(x: unknown) {
@@ -1705,7 +1928,60 @@ async function act(action: string) {
       return explore();
     case "north":
       return send({ type: "Interact", targetId: "north." + id });
+    case "jobs":
+      taskTab = Number(id);
+      tasks();
+      $("article").scrollTop = 0;
+      return;
+    case "toggleTrack":
+      collapsed = !collapsed;
+      prefs();
+      return trackHUD();
+    case "track":
+      trackedId = trackedId === id ? "" : id;
+      collapsed = !trackedId;
+      prefs();
+      return tasks();
+    case "goTask": {
+      const q = taskRows().find((a) => a.id === id);
+      if (!q) return tasks();
+      trackedId = id;
+      collapsed = false;
+      prefs();
+      if (q.dest !== p.locationId) return act("travel:" + q.dest);
+      if (!q.target) {
+        hide();
+        return act("centre");
+      }
+      if (s.actors[q.target]) {
+        if (close(s, q.target)) {
+          rememberList();
+          return act("npc:" + q.target);
+        }
+        return act("walk:" + q.target);
+      }
+      return act("find:" + q.target);
+    }
+    case "chart":
+      local = id === "1";
+      return showMap();
+    case "lens":
+      return zoomMap(id);
+    case "centre":
+      arrivalHint = "探查此地";
+      hide();
+      return send({ type: "MoveTo", ...anchor(p.locationId) });
+    case "walk":
+      if (close(s, id)) {
+        rememberList();
+        return act("npc:" + id);
+      }
+      return act("approach:" + id);
     case "map":
+      if (page !== "map") {
+        preview = "";
+        local = false;
+      }
       if (page === "relic") trail.length = 0;
       return showMap();
     case "pins":
@@ -1715,7 +1991,7 @@ async function act(action: string) {
       if (!r) return;
       if (distance2(p, r) > R.world.interactionRangeMm ** 2) {
         hide();
-        notify("走近後點「" + r.name + "」查看");
+        arrivalHint = "調查" + r.name;
         return send({ type: "MoveTo", ...point(r.xMm, r.zMm) });
       }
       rememberList();
@@ -1724,6 +2000,7 @@ async function act(action: string) {
     }
     case "travel": {
       hide();
+      collapsed = false;
       let to = id,
         t = siteAt(id);
       while (
@@ -1738,6 +2015,8 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: "travel." + to });
     }
     case "halt":
+      preview = "";
+      arrivalHint = "";
       return send({ type: "MoveTo", ...point(p.xMm, p.zMm) });
     case "locate":
       rememberList();
@@ -1746,12 +2025,14 @@ async function act(action: string) {
       if (close(s, id)) send({ type: "Interact", targetId: id });
       return;
     case "approach":
+      arrivalHint = "與" + s.actors[id].name + "交談";
       hide();
       return send({
         type: "MoveTo",
         ...point(s.actors[id].xMm - 1000, s.actors[id].zMm),
       });
     case "chest":
+      hide();
       return send(
         distance2(p, chest) > 2500 ** 2
           ? { type: "MoveTo", ...chest }
@@ -1780,6 +2061,7 @@ async function act(action: string) {
     case "bag":
       return character();
     case "tasks":
+      if (!page) taskTab = -1;
       return tasks();
     case "shop":
       return shop();
@@ -1899,12 +2181,11 @@ async function act(action: string) {
   }
 }
 document.onclick = (e) => {
-  const dest = (e.target as Element)
-    .closest("[data-dest]")
-    ?.getAttribute("data-dest");
-  if (dest && page === "map" && !busy && !failed) {
-    view.chime("travel");
-    void act("travel:" + dest).catch((err) => notify(err.message));
+  const mark = (e.target as Element)
+    .closest("[data-local]")
+    ?.getAttribute("data-local");
+  if (mark && !busy && page === "map") {
+    void act(mark).catch((e) => notify(e.message));
     return;
   }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
@@ -2128,6 +2409,10 @@ async function frame(now: number) {
               );
           }
         }
+        if (arrivalHint && !s.movement[s.player.id]) {
+          if (!errors.length) notify("已停步 · " + arrivalHint);
+          arrivalHint = "";
+        }
         if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);
         else if (
@@ -2164,6 +2449,16 @@ async function frame(now: number) {
             (old !== s.player.locationId || oldGoal !== s.book?.destination))
         )
           current();
+        if (
+          page === "tasks" &&
+          !errors.length &&
+          inputs.some(
+            (x) => x.type === "Interact" && x.targetId === "north.accept",
+          )
+        ) {
+          taskTab = 0;
+          tasks();
+        }
         const overflow = s.book?.letters.find((x) => x.startsWith("潛能已滿"));
         if (overflow && overflow !== priorOverflow) notify(overflow);
         else if (
@@ -2260,6 +2555,8 @@ async function boot() {
     const v = (pref.levels as Partial<typeof levels> | undefined)?.[k];
     if (typeof v === "number" && v >= 0 && v <= 100) levels[k] = v;
   }
+  if (typeof pref.trackedId === "string") trackedId = pref.trackedId;
+  collapsed = pref.collapsed !== false;
   if (typeof pref.zoom === "number" && pref.zoom >= 0.7 && pref.zoom <= 1.5)
     zoom = pref.zoom;
   if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 20)

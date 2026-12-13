@@ -29,6 +29,7 @@ try {
     const travel = async (id) => {
       await tap("map");
       await p.locator('[data-dest="' + id + '"] text').tap();
+      await tap("travel:" + id);
       await p.locator("#where").filter({ hasText: loc[id].name }).waitFor();
       await act("halt").waitFor({ state: "hidden" });
       await p.waitForTimeout(350);
@@ -53,6 +54,7 @@ try {
         if (t.stage === 0) {
           await tap("map");
           await shot("map-" + t.code);
+          await tap("chart:1");
           await tap("pins");
           await act("pins").filter({ hasText: "顯示" }).waitFor();
           await tap("pins");
@@ -71,6 +73,7 @@ try {
           }
           for (const r of t.relics) {
             await tap("map");
+            await tap("chart:1");
             await tap("find:" + r.id);
             if (
               !(await p

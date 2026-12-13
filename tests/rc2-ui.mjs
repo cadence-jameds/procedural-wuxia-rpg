@@ -42,7 +42,8 @@ try {
         ),
       );
       await p.screenshot({
-        path: "docs/p5/rc2/" + width + "-" + name + ".jpg",
+        path:
+          (process.env.PROOF ?? "docs/p5/rc3/") + width + "-" + name + ".jpg",
         quality: 90,
       });
     };
@@ -72,6 +73,7 @@ try {
         assert.equal(await p.locator(".roads path").count(), 19);
         await shot("atlas");
         await p.locator('[data-dest="loc.tidewild"] text').tap();
+        await tap("travel:loc.tidewild");
         await act("halt").waitFor();
         await act("map").tap();
         const gold = p.locator(".roads .chosen");
@@ -89,7 +91,9 @@ try {
           .waitFor({ timeout: 40000 });
         await gold.first().waitFor({ state: "detached" });
         assert.ok(
-          (await p.locator(".atlasKey").first().innerText()).includes("怒濤崖"),
+          (await p.locator(".mapAside .atlasKey").first().innerText()).includes(
+            "怒濤崖",
+          ),
         );
       }
       if (mode === "trial") {

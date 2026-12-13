@@ -25,3 +25,7 @@
 ## 私人驗收交接
 
 [Draft PR #2](https://github.com/cadence-jameds/procedural-wuxia-rpg/pull/2) 以 dev/p2-prototype 為目標。候選版程式與遊戲 ZIP 對應 76ea02ab49490417149138f00e99cf526966ef97。第一批 201cea28ae3e9238d205a1a8dcb1d59b285dcef7，第二批 92167a31e1545a1a919bc19b84f7d22ef2423a11。後續接手使用 `git switch feature/p5-first-gates`，依 03.md 重建及驗收。只在收到驗收回饋後繼續修正，未獲另行授權前不可部署或合併。
+
+## RC3
+
+接續 007a62e，改造輿圖、當地探索與委託追蹤。進度與證據見 [RC3](RC3.md)。僅供私人驗收。

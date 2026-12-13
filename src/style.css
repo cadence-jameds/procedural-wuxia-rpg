@@ -1657,3 +1657,180 @@ body[data-hour="night"] #scene:after {
     height: min(72%, calc(100% - 192px));
   }
 }
+/* RC3 scroll folios */
+#shade {
+  padding: max(10px, env(safe-area-inset-top))
+    max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+}
+#shade article {
+  width: min(530px, 100%);
+  scrollbar-width: thin;
+  border-radius: 2px;
+}
+#shade[data-page="map"] {
+  justify-items: center;
+}
+#shade[data-page="map"] article {
+  width: min(970px, 100%);
+}
+#shade[data-page="map"] #panel {
+  padding: 8px 12px 14px;
+}
+#panel button {
+  min-height: 44px;
+  min-width: 44px;
+}
+#panel .block {
+  border: none;
+  border-bottom: 1px solid #ab8c5e73;
+  background: none;
+  box-shadow: none;
+  padding: 10px 0;
+  margin: 3px 0;
+  border-radius: 0;
+}
+#panel .hint {
+  color: #625239;
+  line-height: 1.65;
+}
+.tabs,
+.mapTools,
+.marks {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+#panel .tabs button,
+#panel .mapTools button {
+  flex: 1;
+  padding: 4px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-size: 0.96em;
+  margin: 0;
+}
+#panel .tabs button:not(.primary) {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid #beab84;
+  box-shadow: none;
+}
+#panel .atlas,
+.nearby {
+  display: block;
+  width: 100%;
+  max-width: min(100%, 60vh);
+  margin: 0 auto;
+  touch-action: none;
+  background: #eee2c9;
+  user-select: none;
+}
+#panel .atlas {
+  font-size: 23px;
+}
+#panel .atlas text {
+  stroke: #f7e9ce;
+  stroke-width: 5px;
+}
+#panel .atlas .aim text {
+  font-weight: 900;
+  text-decoration: underline;
+  text-decoration-color: #af771e;
+}
+.nearby {
+  touch-action: pan-y;
+  background: #a3beb3;
+}
+.nearby text {
+  fill: white;
+  text-anchor: middle;
+  font-size: 20px;
+  pointer-events: none;
+}
+.nearby g {
+  cursor: pointer;
+}
+#panel .marks button {
+  flex: 1 1 42%;
+  margin: 0;
+}
+#route {
+  border-block: 1px solid #b39b70;
+  padding: 8px 0;
+}
+#route strong {
+  color: #942e1d;
+}
+#route p {
+  margin: 4px 0;
+}
+#panel .atlasKey {
+  margin: 5px auto;
+  font-size: 0.9em;
+}
+@media (min-width: 761px) {
+  .folio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 32%;
+    gap: 18px;
+  }
+  #panel .atlas {
+    max-width: min(100%, 63vh);
+    font-size: 20px;
+  }
+  .mapAside {
+    align-self: center;
+  }
+}
+#tracker {
+  position: absolute;
+  top: 124px;
+  left: 20px;
+  max-width: min(300px, 29vw);
+  color: #fff4d9;
+  background: #1d2925e8;
+  border-left: 3px solid #c39252;
+  font-size: 0.94rem;
+}
+#tracker button {
+  min-height: 44px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: #f6dc9f;
+  padding: 4px 10px;
+  letter-spacing: 0.02em;
+}
+#tracker div {
+  padding: 4px 10px;
+  max-height: 16vh;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  #tracker {
+    top: 96px;
+    left: 9px;
+    max-width: 65vw;
+    font-size: 14px;
+  }
+  #tracker div {
+    max-height: 11vh;
+  }
+  #actions button {
+    max-width: 42vw;
+    padding-inline: 6px;
+    white-space: normal;
+  }
+}
+@media (max-height: 540px) {
+  #tracker {
+    top: 78px;
+    left: 5px;
+    max-width: 29vw;
+  }
+  #tracker div {
+    max-height: 12vh;
+  }
+}
