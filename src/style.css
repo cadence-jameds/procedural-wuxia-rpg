@@ -1491,3 +1491,88 @@ body[data-hour="night"] #scene:after {
 .atlasKey i:last-child {
   border-top: 3px dashed #bc7806;
 }
+.slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 5px;
+}
+#panel .slots .slot {
+  min-width: 44px;
+  min-height: 44px;
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: #e3d0ad55;
+  box-shadow: inset 1px 2px 6px #684e3424;
+  border: 1px solid #86735169;
+}
+#panel .slots button.slot {
+  background: #fff7e4bc;
+  border-color: #93744c;
+}
+#panel .slots button.slot[aria-pressed="true"] {
+  outline: 2px solid #962e20;
+  outline-offset: -3px;
+  background: #f8e2ad;
+}
+#panel .slot svg {
+  width: 75%;
+  background: none;
+}
+.slot small,
+.slot b {
+  position: absolute;
+  line-height: 16px;
+  font: bold 13px/16px serif;
+  letter-spacing: 0;
+  padding: 0 3px;
+}
+.slot small {
+  right: 2px;
+  bottom: 1px;
+  color: #37261c;
+  background: #fff6ddde;
+}
+.slot b {
+  left: 2px;
+  top: 2px;
+  color: #fff2dc;
+  background: #922e20;
+  transform: rotate(-6deg);
+}
+#panel .picked {
+  border-top: 1px solid #93744c;
+  padding-top: 6px;
+}
+#panel .picked button {
+  float: right;
+  margin: 0 0 4px 6px;
+}
+@media (max-width: 760px) {
+  .slots {
+    grid-template-columns: repeat(5, minmax(44px, 1fr));
+  }
+}
+@media (max-width: 330px) {
+  .slots {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+}
+#shade[data-page="bag"] #panel {
+  gap: 8px;
+}
+#shade[data-page="bag"] h3 {
+  margin: 0;
+}
+#shade[data-page="bag"] .block {
+  padding-bottom: 5px;
+}
+@media (max-width: 760px) {
+  .slots {
+    width: min(100%, 300px);
+    justify-self: center;
+  }
+}

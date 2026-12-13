@@ -1,3 +1,5 @@
+import { bag } from "../src/core/math.ts";
+import { give } from "../src/sim/inventory.ts";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { traveler, arrive } from "./story-fixtures.mjs";
@@ -91,6 +93,78 @@ try {
         );
       }
       // modes
+      if (mode === "bag") {
+        if (width === 390) {
+          await load(s);
+          await tap("bag");
+          assert.equal(await p.locator(".slot").count(), 30);
+          assert.equal(await p.locator("button.slot").count(), 0);
+          await shot("empty");
+        }
+        s.player.arts["art.sword"] = { level: 1, xp: 0 };
+        const ids = ["herb", "sword", "coat", "jade", "sash", "sword"];
+        for (const id of ids) give(s, "item." + id, id === "herb" ? 21 : 1);
+        const items = bag(s).items;
+        items[6].instanceId = "inst.second:sword";
+        await load(s);
+        await tap("bag");
+        const cells = p.locator(".slots");
+        assert.equal(await cells.locator(".slot").count(), 30);
+        assert.equal(await cells.locator("button").count(), 7);
+        const layout = () =>
+          cells.evaluate((el) => [
+            getComputedStyle(el).gridTemplateColumns.split(" ").length,
+            el.firstChild.getBoundingClientRect().width,
+          ]);
+        const [cols, w] = await layout();
+        assert.equal(cols, width === 390 ? 5 : 6);
+        assert.ok(w >= 44);
+        await shot("bag");
+        const select = (i) => tap("slot:" + items[i].instanceId),
+          wear = (i) => tap("wear:" + items[i].instanceId);
+        await select(0);
+        assert.match(await p.locator(".picked").innerText(), /青葉草 × 20/);
+        await select(3);
+        await shot("selected");
+        await wear(3);
+        await select(2);
+        await wear(2);
+        await select(6);
+        await wear(6);
+        await act("slot:" + items[6].instanceId)
+          .locator("b")
+          .waitFor();
+        assert.equal(
+          await act("slot:" + items[2].instanceId)
+            .locator("b")
+            .count(),
+          0,
+        );
+        await shot("equipped");
+        await wear(6);
+        await tap("close");
+        await tap("npc:npc.villager");
+        await tap("shop");
+        await tap("buy:item.sword");
+        await tap("sell:" + items[6].instanceId);
+        await act("sell:" + items[6].instanceId).waitFor({ state: "hidden" });
+        await tap("close");
+        await tap("bag");
+        assert.equal(await cells.locator('[aria-pressed="true"]').count(), 0);
+        assert.equal(await cells.locator("button").count(), 7);
+        if (width === 390) {
+          while (bag(s).items.length < 30) give(s, "item.sword", 1);
+          await load(s);
+          await tap("bag");
+          assert.equal(await cells.locator("button").count(), 30);
+          await shot("full");
+          await p.setViewportSize({ width: 260, height: 640 });
+          await p.waitForTimeout(300);
+          const [count, size] = await layout();
+          assert.ok(count < 5 && size >= 44);
+          await shot("narrow");
+        }
+      }
       assert.deepEqual(errors, []);
       console.log("PASS", mode, width, height);
     } catch (e) {

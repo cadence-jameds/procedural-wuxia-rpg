@@ -8,6 +8,7 @@ import {
   upgrade,
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
+import { slots } from "./presentation/pouch.ts";
 import { diagram } from "./presentation/atlas.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
@@ -513,10 +514,29 @@ function summary() {
   );
 }
 const adviceSafe = () => esc(advice(s));
+// Undefined is a new pack. Once a selected instance disappears, don't
+// redirect its action to the stack that took its place.
+let picked: string | undefined;
+function clearMissing() {
+  if (picked && !bag(s).items.some((i) => i.instanceId === picked)) picked = "";
+}
 function character() {
   const p = s.player,
     d = stats(s),
     b = bag(s);
+  clearMissing();
+  if (picked === undefined && b.items.length)
+    picked = (b.items.find((i) => item[i.templateId].equipSlot) ?? b.items[0])
+      .instanceId;
+  const i = b.items.find((x) => x.instanceId === picked);
+  const worn = i && Object.values(p.equipped).includes(i.instanceId);
+  const details: Record<string, string> = {
+    "item.sword": "攻擊 +5 · 須習流雲劍法，裝卸時切換外功。",
+    "item.coat": "防禦 +7",
+    "item.jade": "命中 +8　攻擊 +3",
+    "item.sash": "身法移速 +0.55 m/s　閃避 +6",
+    "item.herb": "藥材 · 可售予村民或贈予北境友人。",
+  };
   show(
     "bag",
     "人物 · 行囊",
@@ -550,47 +570,33 @@ function character() {
           "</b>　" +
           (s.book?.teacher
             ? "師承 " + s.actors[s.book.teacher].name
-            : "尚未拜師") +
-          hint(adviceSafe()),
+            : "尚未拜師"),
       ) +
       "<h3>隨身物品　" +
       b.items.length +
-      "/30</h3>" +
-      (b.items
-        .map((i) => {
-          const worn = Object.values(p.equipped).includes(i.instanceId),
-            slot = item[i.templateId].equipSlot;
-          return block(
-            "<p>" +
-              item[i.templateId].name +
-              " × " +
-              i.quantity +
-              (worn ? " · 裝備中" : "") +
-              "</p>" +
-              (i.templateId === "item.sword"
-                ? hint("攻擊 +5，裝卸同步切換外功。須先學流雲劍法。") +
-                  btn(
-                    "equip:" + (worn ? "" : i.instanceId),
-                    worn ? "卸下" : "裝備",
-                  )
-                : slot
-                  ? hint(
-                      (
-                        {
-                          "item.coat": "防禦 +7",
-                          "item.jade": "命中 +8　攻擊 +3",
-                          "item.sash": "身法移速 +0.55 m/s　閃避 +6",
-                        } as Record<string, string>
-                      )[i.templateId],
-                    ) +
-                    btn(
-                      slot + ":" + (worn ? "" : i.instanceId),
-                      worn ? "卸下" : "裝備",
-                    )
-                  : "藥材 · 可售予村民或贈予北境友人"),
-          );
-        })
-        .join("") || hint("行囊尚空。可找青溪村民購買木劍。")),
+      "/" +
+      R.character.inventorySlots +
+      "</h3>" +
+      slots(s, picked ?? "") +
+      '<div class="picked" aria-live="polite">' +
+      (i
+        ? (item[i.templateId].equipSlot
+            ? btn("wear:" + i.instanceId, worn ? "卸下" : "裝備", "primary")
+            : "") +
+          "<b>" +
+          item[i.templateId].name +
+          " × " +
+          i.quantity +
+          (worn ? " · 裝備中" : "") +
+          "</b>" +
+          hint(details[i.templateId])
+        : hint(
+            b.items.length
+              ? "點選格子查看物品。"
+              : "行囊尚空。可找青溪村民購買木劍。",
+          )) +
+      "</div>" +
+      hint(adviceSafe()),
   );
 }
 function forecast(id: string) {
@@ -945,10 +951,12 @@ function shop() {
         .join("") +
       hint("賣出每次一件，已裝備物品請先卸下。") +
       bag(s)
-        .items.map((x) =>
+        .items.map((x, i) =>
           btn(
             "sell:" + x.instanceId,
-            "賣 " +
+            "賣 · 第" +
+              (i + 1) +
+              "格 " +
               item[x.templateId].name +
               " · " +
               Math.floor(price(st, x.templateId) * 0.7) +
@@ -1537,7 +1545,8 @@ file.onchange = async () => {
 };
 async function act(action: string) {
   if (action !== "log" && action !== "close") scrollFeed.close();
-  const [k, id] = action.split(":"),
+  const [k, ...args] = action.split(":"),
+    id = args.join(":"),
     p = s.player,
     shopId = shopHere();
   switch (k) {
@@ -1785,12 +1794,26 @@ async function act(action: string) {
         type: "SetLoadout",
         loadout: { ...p.loadout, external: id },
       });
-    case "armor":
-    case "accessory":
-    case "shoes":
-      return send({ type: "Equip", slot: k, instanceId: id || null });
-    case "equip":
-      return send({ type: "Equip", slot: "weapon", instanceId: id || null });
+    case "slot": {
+      check(
+        bag(s).items.some((i) => i.instanceId === id),
+        "物品已移出行囊",
+      );
+      picked = id;
+      character();
+      $("#panel .picked").scrollIntoView({ block: "nearest" });
+      return;
+    }
+    case "wear": {
+      const inst = bag(s).items.find((i) => i.instanceId === id),
+        slot = inst && item[inst.templateId].equipSlot;
+      check(id === picked && slot, "請重新選擇裝備");
+      return send({
+        type: "Equip",
+        slot,
+        instanceId: p.equipped[slot] === id ? null : id,
+      });
+    }
     case "inner":
       return send({
         type: "SetLoadout",
@@ -1958,6 +1981,7 @@ async function enter(next: GameSave, returning: boolean) {
     s = openStories(
       upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
     );
+    picked = undefined;
     await checkpoint(backup);
     if (backup) hasOriginal = true;
     view.reset();
@@ -2055,6 +2079,7 @@ async function frame(now: number) {
               );
           }
         }
+        if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);
         else if (
           inputs.some(
