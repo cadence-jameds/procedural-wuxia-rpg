@@ -1303,88 +1303,90 @@ body[data-hour="night"] #scene:after {
   #game.reading:not(.duel) :is(#pad, #actions) {
     display: none;
   }
-  #game.reading #log {
-    bottom: 0;
-    width: 100%;
-    height: var(--depth);
-    padding: 0 8px var(--lip);
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.32fr 1fr 1fr 1.34fr;
-    grid-template-rows: 44px minmax(0, 1fr);
-    gap: 0;
-    align-items: stretch;
-    background: linear-gradient(106deg, #202622fa, #151c1af7 65%, #1d211ff9);
-    border-top: 2px solid #b89865;
-    color: #f6ebd4;
-  }
-  #game.reading.enlarged {
-    --depth: 78%;
-  }
-  #game.reading #log button {
-    grid-row: 1;
-    border: 0;
-    letter-spacing: 0;
-    font-size: clamp(14px, 4vw, 16px);
-    padding: 0;
-    white-space: nowrap;
-  }
-  #game.reading #log [data-act="log"] {
-    grid-column: 1;
-    color: #f3ce8d;
-    font-weight: bold;
-  }
-  #game.reading #log .larger {
-    grid-column: 2;
-  }
-  #game.reading #log .more {
-    grid-column: 3;
-    color: #a7e7d3;
-    font-variant-numeric: tabular-nums;
-  }
-  #game.reading #log .more:disabled {
-    opacity: 0.42;
-  }
-  #game.reading #log .pace {
-    grid-column: 4;
-    color: #a7e7d3;
-  }
-  #game.reading #log .latest {
-    grid-column: 5;
-  }
-  #game.reading #log .fold {
-    grid-column: 6;
-    color: #f3ce8d;
-    font-weight: bold;
-  }
-  #game.reading #log div {
-    grid-column: 1/-1;
-    grid-row: 2;
-    max-height: none;
-    touch-action: pan-y;
-    overscroll-behavior: contain;
-    border-top: 1px solid #c5ae7a55;
-    scrollbar-width: thin;
-    position: relative;
-    overflow-anchor: none;
-    font-size: max(16px, 1em);
-    line-height: 1.6;
-    padding: 3px 0 8px;
-    white-space: normal;
-    color: #f6ebd4;
-  }
-  #game.reading #log p {
-    margin: 4px 0 5px;
-    padding: 0 3px;
-  }
-  #game.reading .cast {
-    color: #f5cd85;
-  }
-  #game.reading .wound {
-    color: #ffa187;
-  }
-  #game.reading .guard {
-    color: #97ddc9;
-  }
+}
+#game.reading #log {
+  bottom: 0;
+  width: 100%;
+  height: var(--depth);
+  padding: 0 8px var(--lip);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.32fr 1fr 1fr 1.34fr;
+  grid-template-rows: 44px minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
+  background: linear-gradient(106deg, #202622fa, #151c1af7 65%, #1d211ff9);
+  border-top: 2px solid #b89865;
+  color: #f6ebd4;
+}
+#game.reading.enlarged {
+  --depth: 78%;
+}
+#game.reading #log button {
+  grid-row: 1;
+  border: 0;
+  letter-spacing: 0;
+  font-size: clamp(14px, 4vw, 16px);
+  padding: 0;
+  white-space: nowrap;
+}
+#game.reading #log [data-act="log"] {
+  grid-column: 1;
+  color: #f3ce8d;
+  font-weight: bold;
+}
+#game.reading #log .larger {
+  grid-column: 2;
+}
+#game.reading #log .more {
+  grid-column: 3;
+  color: #a7e7d3;
+  font-variant-numeric: tabular-nums;
+}
+#game.reading #log .more:disabled {
+  opacity: 0.42;
+}
+#game.reading #log .pace {
+  grid-column: 4;
+  color: #a7e7d3;
+}
+#game.reading #log .latest {
+  grid-column: 5;
+}
+#game.reading #log .fold {
+  grid-column: 6;
+  color: #f3ce8d;
+  font-weight: bold;
+}
+#game.reading #log div {
+  grid-column: 1/-1;
+  grid-row: 2;
+  max-height: none;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  border-top: 1px solid #c5ae7a55;
+  scrollbar-width: thin;
+  position: relative;
+  overflow-anchor: none;
+  font-size: max(16px, 1em);
+  line-height: 1.6;
+  padding: 3px 0 8px;
+  white-space: normal;
+  color: #f6ebd4;
+}
+#game.reading #log p {
+  margin: 4px 0 5px;
+  padding: 0 3px;
+}
+#game.reading .cast {
+  color: #f5cd85;
+}
+#game.reading .wound {
+  color: #ffa187;
+}
+#game.reading .guard {
+  color: #97ddc9;
+}
+@media (max-width: 760px), (max-height: 540px) and (max-width: 1024px) {
   #game.reading.duel #actions {
     z-index: 1;
     bottom: calc(var(--depth) - 46px);
@@ -1597,4 +1599,61 @@ body[data-hour="night"] #scene:after {
 }
 .soundmix input {
   min-width: 0;
+}
+
+/* Desktop keeps the field above the scroll. Reserve the last column for retreat. */
+@media (min-width: 761px) and (min-height: 541px), (min-width: 1025px) {
+  #game.reading {
+    --depth: 36%;
+    --lip: 8px;
+    --scroll-width: min(1120px, calc(100% - 48px), 80vw);
+    --inset: clamp(14px, 2vw, 32px);
+  }
+  #game.reading.enlarged {
+    --depth: 72%;
+  }
+  #game.reading.enlarged ~ #toast {
+    top: 10px;
+  }
+  #game.reading.duel nav {
+    display: none;
+  }
+  #game.reading #log {
+    width: var(--scroll-width);
+    padding-inline: var(--inset);
+    grid-template-rows: 52px minmax(0, 1fr);
+    border-inline: 1px solid #b89865;
+    box-shadow: 0 -4px 24px #11292533;
+  }
+  #game.reading #log div {
+    font-size: clamp(18px, max(1.125rem, 1.3vw), 24px);
+    line-height: 1.65;
+    padding: 6px 8px 12px;
+    user-select: text;
+  }
+  #game.reading #log p {
+    margin: 0 0 0.27em;
+  }
+  #game.reading #log button {
+    font-size: max(17px, 1rem);
+    letter-spacing: 0.08em;
+  }
+  #game.reading.duel #actions {
+    z-index: 1;
+    right: calc((100% - var(--scroll-width)) / 2 + var(--inset));
+    bottom: calc(var(--depth) - 49px);
+  }
+  #game.reading.duel #actions button {
+    min-width: 0;
+    width: clamp(88px, 10vw, 152px);
+    height: 42px;
+    padding: 0;
+  }
+  #game.reading:not(.duel) #log {
+    bottom: 108px;
+    width: min(1120px, calc(100% - 340px));
+  }
+  #game.reading:not(.duel).enlarged #log {
+    height: min(72%, calc(100% - 192px));
+  }
 }

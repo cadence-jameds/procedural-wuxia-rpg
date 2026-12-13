@@ -237,7 +237,7 @@ export function scene(root: HTMLElement) {
     // Keep the southern seal clear of the journal on wider displays.
     const journal = (H / dpi <= 540 ? 115 : W / dpi <= 760 ? 150 : 190) * dpi;
     centerY = enemy
-      ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.6)
+      ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.44)
       : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
     compassView(s, facing);
 
