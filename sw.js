@@ -1,5 +1,5 @@
 
-const name="qingxi-pages-procedural-wuxia-rpg-cb8e5c2249edfb81",files=["/procedural-wuxia-rpg/index.html","/procedural-wuxia-rpg/assets/index-C-g0CkTZ.js","/procedural-wuxia-rpg/assets/index-ClJXDvTb.css"]
+const name="qingxi-pages-procedural-wuxia-rpg-ab1efe94fc707eae",files=["/procedural-wuxia-rpg/index.html","/procedural-wuxia-rpg/assets/index-9lWznEgg.css","/procedural-wuxia-rpg/assets/index-BvVpskDS.js"]
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('qingxi-pages-procedural-wuxia-rpg-')&&k!==name)await caches.delete(k)
