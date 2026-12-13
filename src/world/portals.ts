@@ -1,4 +1,5 @@
-import { areas } from "./regions.ts";
+import { sites, siteAt } from "../content/gates.ts";
+import { atlas as areas } from "./regions.ts";
 import { oldLoc, wanderers } from "../content/north.ts";
 import { loc, check } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
@@ -29,11 +30,30 @@ function link(from: string, to: string, x: number, z: number) {
   const id = "loc." + from,
     home = loc[id],
     exits = network.get(id) ?? [];
+  let d = 0;
+  if (x && z) {
+    const a = areas[id];
+    for (let n = 1; n <= a.depth / 2; n++) {
+      const [left, right] = a.rows[a.depth / 2 + z * n];
+      if (x * n < left || x * n > right) break;
+      d = n - 2;
+    }
+  }
   exits.push({
     id: "loc." + to,
-    xMm: home.anchorX + x * (areas[id].width / 2 - 2) * 1000,
-    zMm: home.anchorZ + z * (areas[id].depth / 2 - 2) * 1000,
-    direction: x ? (x > 0 ? "東" : "西") : z > 0 ? "南" : "北",
+    xMm: home.anchorX + x * (d || areas[id].width / 2 - 2) * 1000,
+    zMm: home.anchorZ + z * (d || areas[id].depth / 2 - 2) * 1000,
+    direction: d
+      ? x > 0
+        ? "東南"
+        : "西北"
+      : x
+        ? x > 0
+          ? "東"
+          : "西"
+        : z > 0
+          ? "南"
+          : "北",
   });
   network.set(id, exits);
 }
@@ -41,13 +61,23 @@ for (const [a, b, x, z] of pairs) {
   link(a, b, x, z);
   link(b, a, -x, -z);
 }
-export const portals = (id: string) => network.get(id) ?? [];
+// Preserve the nine-place network for the P4 simulation and golden fixtures.
+const original = new Map([...network].map(([k, v]) => [k, v.slice()]));
+export const portals = (id: string) => original.get(id) ?? [];
+for (const t of sites) {
+  const x = t.clan.id === "plum" ? -1 : 1,
+    z = t.clan.id === "reed" ? 1 : 0,
+    from = t.from.slice(4);
+  link(from, t.code, x, z);
+  link(t.code, from, -x, -z);
+}
+export const exits = (id: string) => network.get(id) ?? [];
 export function itinerary(from: string, to: string) {
   const queue: { id: string; via: Portal[] }[] = [{ id: from, via: [] }],
     seen = new Set([from]);
   for (const { id, via } of queue) {
     if (id === to) return via;
-    for (const gate of portals(id)) {
+    for (const gate of exits(id)) {
       if (seen.has(gate.id)) continue;
       seen.add(gate.id);
       queue.push({ id: gate.id, via: [...via, gate] });
@@ -75,7 +105,7 @@ export function advance(s: GameSave, a: ActorState, destination?: string) {
       : undefined,
   );
   if (!s.book) return false;
-  const gate = portals(a.locationId).find(
+  const gate = (s.book.gates ? exits : portals)(a.locationId).find(
     (g) =>
       distance2(g, a) <= reach ** 2 &&
       (!destination || (m.targetX === g.xMm && m.targetZ === g.zMm)),
@@ -106,7 +136,7 @@ export function settleLegacyRoutes(s: GameSave) {
   for (const a of [s.player, ...Object.values(s.actors)]) {
     const m = s.movement[a.id];
     // Old northern centres were just 48–54 m apart. Translate paths as a unit.
-    const prev = oldLoc[a.locationId],
+    const prev = oldLoc[a.locationId] ?? loc[a.locationId],
       home = loc[a.locationId];
     const dx = home.anchorX - prev.anchorX,
       dz = home.anchorZ - prev.anchorZ;

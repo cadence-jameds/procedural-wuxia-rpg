@@ -1,11 +1,13 @@
+import { court } from "./courts.ts";
+import { siteAt } from "../content/gates.ts";
 import { brushes, paper, type Paper } from "./ink.ts";
 import { seed, next } from "../core/math.ts";
 import { landmark } from "./landmarks.ts";
 import { landscape } from "./village.ts";
 import { riverbank } from "./bank.ts";
 
-import { areas } from "../world/regions.ts";
-import { portals } from "../world/portals.ts";
+import { atlas as areas } from "../world/regions.ts";
+import { exits as portals } from "../world/portals.ts";
 import { map, buildings, clearance, height, present } from "../world/world.ts";
 import { npc, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
@@ -218,7 +220,8 @@ export function field() {
           }
         }
       }
-    active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
+    const site = siteAt(place);
+    if (!site) active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
     const home = loc[place];
     g.beginPath();
     for (const [x, z] of areas[place].coast)
@@ -268,7 +271,8 @@ export function field() {
     }
     const hx = sx(home.anchorX / 1000),
       hy = sy(home.anchorZ / 1000 - 8.4);
-    if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
+    if (site) court(g, site, world, hx, sy(home.anchorZ / 1000), S);
+    else if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
       landmark(g, place, world, hx, hy, S);
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
@@ -355,6 +359,8 @@ export function compass(el: HTMLCanvasElement | null) {
       m?.targetX,
       m?.targetZ,
       s.worldDeltas.length,
+      s.book?.gates?.pins,
+      s.book?.gates?.found.length,
       floor(s.activeTick / 6),
     ].join();
     if (key === prev) return;
@@ -383,6 +389,10 @@ export function compass(el: HTMLCanvasElement | null) {
       g.fillStyle = "#806456";
       g.fillRect(x(q.xMm) - 4, z(q.zMm) - 3, 8, 6);
     }
+    if (s.book?.gates?.pins)
+      for (const r of siteAt(p.locationId)?.relics ?? [])
+        if (!s.book.gates.found.includes(r.id))
+          dot(x(r.xMm), z(r.zMm), 6, 6, "#bd3624");
     for (const gate of portals(p.locationId)) {
       const gx = x(gate.xMm),
         gz = z(gate.zMm);

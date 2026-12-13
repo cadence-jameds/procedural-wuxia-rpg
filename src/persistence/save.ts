@@ -1,3 +1,5 @@
+import { guests } from "../content/gates.ts";
+import { validateVisits } from "../sim/visits.ts";
 import { previousArea } from "../world/regions.ts";
 import { itinerary } from "../world/portals.ts";
 import {
@@ -110,6 +112,7 @@ export function migrateSave(raw: unknown, target = 1) {
       "舊存檔包含未支援的新內容",
     );
   }
+  validateVisits(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -163,7 +166,13 @@ export function migrateSave(raw: unknown, target = 1) {
           book.atlas === 3 ||
           book.atlas === 4) &&
         Object.keys(book)
-          .filter((k) => k !== "exam" && k !== "destination" && k !== "atlas")
+          .filter(
+            (k) =>
+              k !== "gates" &&
+              k !== "exam" &&
+              k !== "destination" &&
+              k !== "atlas",
+          )
           .sort()
           .join() ===
           "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
@@ -205,7 +214,11 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   const profiles = book
-    ? [...C.npcs, ...residents.map((id) => npc[id])]
+    ? [
+        ...C.npcs,
+        ...residents.map((id) => npc[id]),
+        ...(book.gates ? guests.map((id) => npc[id]) : []),
+      ]
     : C.npcs;
   const shops = book ? [...C.shops, bazaar] : C.shops;
   check(

@@ -1,5 +1,7 @@
 import { guideTo, advance } from "../world/portals.ts";
-import { allPlaces, wanderers } from "../content/north.ts";
+import { allPlaces, siteAt } from "../content/gates.ts";
+import { survey, discover } from "./visits.ts";
+import { wanderers } from "../content/north.ts";
 import { inspect, living, nextRealm } from "./chronicle.ts";
 import { C, R, art, item, check, quest, valid } from "../content/data.ts";
 import type { Command, GameSave, ActorState, Shop } from "../content/types.ts";
@@ -127,6 +129,14 @@ function execute(s: GameSave, c: Command) {
             (s.book || C.locations.some((l) => l.id === destination.id)),
           "無此地點",
         );
+        const site = siteAt(destination.id);
+        if (site)
+          check(
+            s.book?.gates &&
+              (site.from === p.locationId ||
+                s.book.gates.seen.includes(site.id)),
+            "初訪請先到前站，循旗入門",
+          );
         if (s.book) {
           if (p.locationId !== destination.id)
             return guideTo(s, p, destination.id);
@@ -139,6 +149,7 @@ function execute(s: GameSave, c: Command) {
         Object.assign(p, target, { locationId: destination.id });
         return;
       }
+      if (id.startsWith("p5.") && !s.actors[id]) return survey(s, id);
       if (id === "north.exam" && s.book) {
         const teacher = s.book.teacher;
         check(s.book.heir && teacher, "請先取得師門真傳");
@@ -366,8 +377,10 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     !battle &&
     !s.offlineActivity &&
     advance(s, s.player, s.book?.destination)
-  )
+  ) {
     talking = "travel." + s.player.locationId;
+    discover(s);
+  }
   if (s.book && !s.movement[s.player.id]) delete s.book.destination;
   schedule(s, talking);
   if (s.book) living(s, talking);

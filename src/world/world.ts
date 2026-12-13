@@ -1,5 +1,6 @@
 import { inside } from "./regions.ts";
-import { allPlaces, oldPlaces, paths, north } from "../content/north.ts";
+import { allPlaces } from "../content/gates.ts";
+import { oldPlaces, paths, north } from "../content/north.ts";
 import { C, R, loc, check, npc } from "../content/data.ts";
 import type { ActorState, GameSave } from "../content/types.ts";
 import { clamp, seed, stats, next } from "../core/math.ts";
@@ -121,7 +122,9 @@ export function generateChunk(
         (l) =>
           abs(a - l.anchorX) <= 63000 &&
           abs(b - l.anchorZ) <= 63000 &&
-          min(abs(a - l.anchorX), abs(b - l.anchorZ)) < 2500,
+          (min(abs(a - l.anchorX), abs(b - l.anchorZ)) < 2500 ||
+            ((l.id === "loc.market" || l.id.startsWith("loc.reed")) &&
+              abs(a - l.anchorX - (b - l.anchorZ)) < 4000)),
       )
     )
       continue;
@@ -275,7 +278,7 @@ export function worldMap(
     z = round(z / 1000);
     if (
       regions
-        ? x < -276 || z < -460 || x > 276 || z > 260
+        ? x < -860 || z < -460 || x > 860 || z > 444
         : x < -76 || z < -122 || x > 222 || z > 222
     )
       return false;

@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 import { gameVersion } from "../package.json";
-import { itinerary, portals } from "./world/portals.ts";
-import { areas } from "./world/regions.ts";
+import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
+import { openGates } from "./sim/visits.ts";
+import { itinerary, exits as portals } from "./world/portals.ts";
+import { atlas as areas } from "./world/regions.ts";
 import { guides } from "./presentation/street.ts";
 import {
   expand,
@@ -12,8 +14,6 @@ import {
 } from "./sim/chronicle.ts";
 import {
   north,
-  allPlaces,
-  oldLoc,
   residents,
   clans,
   realms,
@@ -137,21 +137,41 @@ function notify(msg: string) {
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (el.hidden = true), 2700);
 }
-// Only the two news lists can be parents. Never re-enter the game to go back.
-const trail: { page: "summary" | "news"; top: number; paused: boolean }[] = [];
+// Restore the originating list and scroll position without re-entering the game.
+const trail: {
+  page: "summary" | "news" | "map" | "log" | "tasks" | "visits";
+  top: number;
+  paused: boolean;
+}[] = [];
 function rememberList() {
-  if (page === "summary" || page === "news")
+  if (
+    page === "summary" ||
+    page === "news" ||
+    page === "map" ||
+    page === "tasks" ||
+    page === "log" ||
+    page === "visits"
+  )
     trail.push({ page, top: $("article").scrollTop, paused });
 }
 function returnLabel() {
-  return trail.at(-1)?.page === "summary" ? "返回歸來摘要" : "返回江湖紀事";
+  return {
+    summary: "返回歸來摘要",
+    news: "返回江湖紀事",
+    map: "返回輿圖",
+    tasks: "返回委託",
+    log: "返回行記",
+    visits: "返回訪門",
+  }[trail.at(-1)!.page];
 }
 function back() {
   const parent = trail.pop();
   if (!parent) return hide();
   paused = parent.paused;
   if (parent.page === "summary") summary();
-  else gazette();
+  else if (parent.page === "news") gazette();
+  else if (parent.page === "visits") visits();
+  else void act(parent.page);
   $("article").scrollTop = parent.top;
 }
 function hide() {
@@ -307,6 +327,12 @@ function hud() {
             distance2(p, anchor(p.locationId)) < 8500 ** 2
               ? btn("explore", "探查此地")
               : "") +
+            (siteAt(p.locationId)
+              ?.relics.filter(
+                (r) => distance2(r, p) <= R.world.interactionRangeMm ** 2,
+              )
+              .map((r) => btn("find:" + r.id, r.name, "chosen"))
+              .join("") ?? "") +
             nearby
               .map((n) => btn("npc:" + n.id, s.actors[n.id].name))
               .join("") +
@@ -314,7 +340,9 @@ function hud() {
               ? btn("chest", "溪邊木箱")
               : "") +
             (pendingDrop() ? btn("collect", "拾取遺落物") : "") +
-            btn("arts", "修練"),
+            (siteAt(p.locationId)
+              ? btn("visits", "訪門")
+              : btn("arts", "修練")),
   );
   const log = $("#log div");
   const caption = $("#log button"),
@@ -341,13 +369,15 @@ function hud() {
         ? s.book?.destination
           ? "前往" + loc[s.book.destination].name + " · 靠近傳送點自動換區"
           : "點地面可改道，靠近金色陣紋即可傳送"
-        : lines || advice(s);
+        : lines || gateHint(p.locationId) || advice(s);
   if (log.textContent !== line) {
     log.textContent = line;
     log.scrollTop = 0;
   }
 }
 function bulletin(id: string) {
+  const t = siteAt(id);
+  if (t) return t.view + "。" + record(t);
   const place = north.find((l) => l.id === id);
   if (place) {
     const a = s.actors[place.npcIds[0]];
@@ -654,6 +684,8 @@ function person(id: string) {
     d = stats(s, a),
     n = npc[id],
     closeBy = close(s, id);
+  const t = siteAt(a.locationId);
+  if (t) return gatePerson(t, id);
   const talk: Record<string, string> = {
     "npc.master": "劍起如雲，氣沉如泉。你想先學哪一門？",
     "npc.villager": "往南是雲松武館，往東是聽竹林。先備一把木劍再去拜師吧。",
@@ -904,50 +936,204 @@ panel.oninput = (e) => {
   else return;
   prefs();
 };
+function gateHint(id: string) {
+  const next = sites.find((t) => t.from === id);
+  if (next)
+    return (
+      next.clan.name +
+      "旗在" +
+      portals(id).find((q) => q.id === next.id)!.direction +
+      " · " +
+      next.name +
+      "　點輿圖引路"
+    );
+  return siteAt(id) ? "點朱印調查，訪門可查閱地誌。" : "";
+}
+function record(t: Site) {
+  const g = s.book!.gates!,
+    count = t.relics.filter((r) => g.found.includes(r.id)).length;
+  return (
+    (g.seen.includes(t.id) ? "初訪已記" : "尚未到訪") +
+    " · 已查 " +
+    count +
+    "/3" +
+    (count === 3 ? "　【全】<p>" + t.lore + "</p>" : "")
+  );
+}
+function visits() {
+  show(
+    "visits",
+    "訪門 · 三派地誌",
+    hint("初訪循門旗逐站入內，重遊可點地名直達。") + localGuide() + visitMenu(),
+  );
+}
+function visitMenu() {
+  const g = s.book!.gates!;
+  return clans
+    .map((c) => {
+      const list = sites.filter((t) => t.clan === c);
+      return block(
+        "<b>" +
+          c.name +
+          "</b>　足跡 " +
+          list.filter((t) => g.seen.includes(t.id)).length +
+          "/3 · 查物 " +
+          list.flatMap((t) => t.relics).filter((r) => g.found.includes(r.id))
+            .length +
+          "/9" +
+          list
+            .map(
+              (t) =>
+                "<p>" +
+                btn("travel:" + t.id, t.name) +
+                " " +
+                record(t) +
+                "</p>",
+            )
+            .join(""),
+      );
+    })
+    .join("");
+}
+function localGuide() {
+  const t = siteAt(s.player.locationId),
+    g = s.book!.gates!;
+  if (!t) return "";
+  return block(
+    "<b>" +
+      t.name +
+      "</b>　" +
+      record(t) +
+      "<p>" +
+      t.view +
+      "</p>" +
+      t.relics
+        .map((r) =>
+          btn(
+            "find:" + r.id,
+            (g.found.includes(r.id) ? "已查 · " : "") + r.name,
+          ),
+        )
+        .join("") +
+      btn("pins", g.pins ? "隱藏未查標記" : "顯示未查標記"),
+  );
+}
+let examined = "";
+function itemPanel(id: string) {
+  const t = siteAt(s.player.locationId)!,
+    r = t.relics.find((a) => a.id === id)!;
+  examined = id;
+  show(
+    "relic",
+    r.name,
+    block(r.text + "<p>" + record(t) + "</p>") + btn("map", "翻看地圖"),
+  );
+}
+function gatePerson(t: Site, id: string) {
+  const a = s.actors[id],
+    master = t.clan.teacher;
+  const intro =
+    id === t.npcIds[0]
+      ? t.view + "。來客不必投帖，先去看看" + t.relics[0].name + "吧。"
+      : "若要尋" + t.relics[1].name + "，先看地圖上的朱印。" + t.relics[1].text;
+  show(
+    "npc",
+    a.name,
+    !close(s, id)
+      ? block(
+          "離你還有 " +
+            Math.ceil(Math.sqrt(distance2(a, s.player)) / 1000) +
+            " 公尺。",
+        ) + btn("approach:" + id, "走近交談")
+      : block("「" + intro + "」") +
+          block(
+            (s.book!.teacher === master
+              ? "師父"
+              : "傳授" + t.clan.style + "的") +
+              s.actors[master].name +
+              "在" +
+              loc[t.clan.where].name +
+              "。" +
+              (!s.book!.teacher ? "想拜師，得親自去見他。" : "") +
+              btn("travel:" + t.clan.where, "去見" + s.actors[master].name),
+          ) +
+          localGuide(),
+  );
+}
+function diagram() {
+  const order = [
+    "cavern",
+    "summit",
+    "ridge",
+    "valley",
+    "market",
+    "ferry",
+    "school",
+    "qingxi",
+    "bamboo",
+    "plumhall",
+    "reedhall",
+    "tidehall",
+    "plumcourt",
+    "reedcourt",
+    "tidecourt",
+    "plumwild",
+    "reedwild",
+    "tidewild",
+  ];
+  const g = s.book!.gates!;
+  return (
+    '<svg viewBox="0 0 324 314" class="atlas">' +
+    order
+      .map((key, i) => {
+        const id = "loc." + key,
+          x = 54 + 108 * (i % 3),
+          y = 19 + 52 * Math.floor(i / 3),
+          t = siteAt(id),
+          known = !t || g.seen.includes(id);
+        return (
+          '<g data-dest="' +
+          id +
+          '"><polygon fill="#536e593b" stroke="#50665089" points="' +
+          areas[id].coast
+            .map(([u, v]) => [x + u * 0.26, y + v * 0.26].join(","))
+            .join(" ") +
+          '"/><rect x="' +
+          (x - 50) +
+          '" y="' +
+          (y - 16) +
+          '" width="100" height="48" fill="transparent"/><circle cx="' +
+          x +
+          '" cy="' +
+          y +
+          '" r="5" fill="' +
+          (s.player.locationId === id
+            ? "#bc3927"
+            : known
+              ? "#254f47"
+              : "#b6a582") +
+          '"/><text text-anchor="middle" x="' +
+          x +
+          '" y="' +
+          (y + 24) +
+          '">' +
+          loc[id].name +
+          (t && t.relics.every((r) => g.found.includes(r.id)) ? "印" : "") +
+          "</text></g>"
+        );
+      })
+      .join("") +
+    "</svg>"
+  );
+}
 function showMap() {
   const p = s.player,
-    places = s.book ? allPlaces : C.locations;
-  const ax = (v: number) =>
-    v <= 54000 ? 127 + v * (92 / 54000) : 219 + (v - 54000) * (50 / 146000);
-  const ay = (v: number) => (v < 0 ? 130 + v * 0.0011 : 130 + v * 0.000235);
+    places = allPlaces;
   show(
     "map",
     "青溪輿圖",
-    '<svg viewBox="0 0 320 212" class="atlas">' +
-      places
-        .map((l) => {
-          const x = ax(oldLoc[l.id].anchorX),
-            y = ay(oldLoc[l.id].anchorZ);
-          return (
-            '<g data-dest="' +
-            l.id +
-            '"><polygon fill="#536e593b" stroke="#50665089" stroke-width=".7" points="' +
-            areas[l.id].coast
-              .map(([u, v]) => [x + u * 0.25, y + v * 0.25].join(","))
-              .join(" ") +
-            '"/><rect x="' +
-            (x - 36) +
-            '" y="' +
-            (y - 12) +
-            '" width="72" height="42" fill="transparent"/><circle cx="' +
-            x +
-            '" cy="' +
-            y +
-            '" r="5" fill="#254f47"/><text x="' +
-            (x - l.name.length * 8) +
-            '" y="' +
-            (y + 21) +
-            '">' +
-            l.name +
-            "</text></g>"
-          );
-        })
-        .join("") +
-      '<circle pointer-events="none" r="7" cx="' +
-      ax(oldLoc[p.locationId].anchorX) +
-      '" cy="' +
-      ay(oldLoc[p.locationId].anchorZ) +
-      '" fill="#b24632"/></svg>' +
+    diagram() +
+      localGuide() +
       hint(
         loc[p.locationId].name +
           "　東西 " +
@@ -1010,6 +1196,9 @@ function send(input: Input) {
   pending.push(input);
 }
 function current() {
+  if (page === "visits") void act("visits");
+  if (page === "map") showMap();
+  if (page === "relic") itemPanel(examined);
   if (page === "npc") person(selected);
   if (page === "shop") shop();
   if (page === "arts") arts();
@@ -1100,7 +1289,8 @@ function tasks() {
   show(
     "tasks",
     "委託",
-    block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
+    btn("visits", "訪門 · 三派地誌") +
+      block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
       dispatch() +
       C.quests
         .map((q) => {
@@ -1279,13 +1469,41 @@ async function act(action: string) {
     case "north":
       return send({ type: "Interact", targetId: "north." + id });
     case "map":
+      if (page === "relic") trail.length = 0;
       return showMap();
-    case "travel":
+    case "pins":
+      return send({ type: "Interact", targetId: "p5.pins" });
+    case "find": {
+      const r = siteAt(p.locationId)?.relics.find((r) => r.id === id);
+      if (!r) return;
+      if (distance2(p, r) > R.world.interactionRangeMm ** 2) {
+        hide();
+        notify("走近後點「" + r.name + "」查看");
+        return send({ type: "MoveTo", ...point(r.xMm, r.zMm) });
+      }
+      rememberList();
+      itemPanel(id);
+      return send({ type: "Interact", targetId: id });
+    }
+    case "travel": {
       hide();
-      return send({ type: "Interact", targetId: "travel." + id });
+      let to = id,
+        t = siteAt(id);
+      while (
+        t &&
+        !s.book!.gates!.seen.includes(to) &&
+        t.from !== p.locationId
+      ) {
+        to = t.from;
+        t = siteAt(to);
+      }
+      if (to !== id) notify("先到" + loc[to].name + "，再循門旗前行");
+      return send({ type: "Interact", targetId: "travel." + to });
+    }
     case "halt":
       return send({ type: "MoveTo", ...point(p.xMm, p.zMm) });
     case "locate":
+      rememberList();
     case "npc":
       person(id);
       if (close(s, id)) send({ type: "Interact", targetId: id });
@@ -1356,18 +1574,22 @@ async function act(action: string) {
       await checkpoint();
       return;
     }
+    case "visits":
+      if (page !== "visits") rememberList();
+      return visits();
     case "log":
       show(
         "log",
         "行旅戰報",
-        block(
-          "<b>下一步</b><p>" +
-            adviceSafe() +
-            "</p>" +
-            hint(
-              "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名可自動前往。交手後會自動出招，也可按撤退。",
-            ),
-        ) +
+        btn("visits", "訪門 · 三派地誌", "primary") +
+          block(
+            "<b>下一步</b><p>" +
+              adviceSafe() +
+              "</p>" +
+              hint(
+                "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名可自動前往。交手後會自動出招，也可按撤退。",
+              ),
+          ) +
           hint("最近 200 筆 · 新至舊") +
           s.journal
             .slice()
@@ -1446,6 +1668,10 @@ document.onclick = (e) => {
 $("#scene").onclick = (e) => {
   if (!playing || paused || s.activeCombat) return;
   const hit = view.pick(e.clientX, e.clientY);
+  if (typeof hit === "string" && hit.startsWith("p5.") && !s.actors[hit]) {
+    void act("find:" + hit);
+    return;
+  }
   if (typeof hit === "string" && hit.startsWith("gate.")) {
     if (!s.offlineActivity) void act("travel:" + hit.slice(5));
     else notify("請先停止修練");
@@ -1541,7 +1767,7 @@ async function enter(next: GameSave, returning: boolean) {
   try {
     await writes;
     scrollFeed.reset();
-    s = expand(returning ? catchUp(next, wall()) : next);
+    s = openGates(expand(returning ? catchUp(next, wall()) : next));
     await checkpoint();
     view.reset();
     playing = true;
@@ -1629,7 +1855,11 @@ async function frame(now: number) {
           if (!s.activeCombat && !events.length) {
             view.chime("travel");
             if (!s.book?.destination)
-              notify("抵達" + loc[s.player.locationId].name);
+              notify(
+                "抵達" +
+                  loc[s.player.locationId].name +
+                  (siteAt(s.player.locationId) ? " · 地圖可尋物" : ""),
+              );
           }
         }
         if (errors.length) notify(errors[0]);

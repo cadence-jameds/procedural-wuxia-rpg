@@ -1,5 +1,6 @@
+import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
-import { portals } from "../world/portals.ts";
+import { exits as portals } from "../world/portals.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
 import { field, compass, pitch, lift, seal } from "./field.ts";
@@ -124,6 +125,28 @@ export function scene(root: HTMLElement) {
     drawField(g, s, X, Z, S, centerY, settings.low);
     if (!s.activeCombat) {
       const dpi = W / root.clientWidth;
+      for (const [i, r] of (
+        siteAt(s.player.locationId)?.relics ?? []
+      ).entries()) {
+        const [x, y] = project(r.xMm, r.zMm);
+        g.save();
+        g.translate(x, y);
+        g.fillStyle = "#1d2d2344";
+        g.beginPath();
+        g.ellipse(0, 0, 0.5 * S, 0.16 * S, 0, 0, 7);
+        g.fill();
+        g.fillStyle = s.book?.gates?.found.includes(r.id)
+          ? "#406557"
+          : "#a33a25";
+        g.fillRect(-13 * dpi, -27 * dpi, 26 * dpi, 26 * dpi);
+        g.strokeStyle = "#f3d9a6";
+        g.strokeRect(-11 * dpi, -25 * dpi, 22 * dpi, 22 * dpi);
+        g.fillStyle = "#fff3d2";
+        g.font = "bold " + 15 * dpi + "px serif";
+        g.textAlign = "center";
+        g.fillText("甲乙丙"[i], 0, -8 * dpi);
+        g.restore();
+      }
       for (const gate of portals(s.player.locationId)) {
         const [x, y] = project(
           gate.xMm,
@@ -138,7 +161,19 @@ export function scene(root: HTMLElement) {
         g.font = "bold " + round(14 * dpi) + "px serif";
         g.textAlign = "center";
         g.textBaseline = "middle";
-        const name = loc[gate.id].name;
+        const entry = siteAt(gate.id);
+        if (entry && entry.from === s.player.locationId) {
+          g.fillStyle = "#763f27";
+          g.fillRect(-0.95 * S + x, y - 1.8 * S, 3 * dpi, S * 1.8);
+          g.fillStyle = ["#17615d", "#91512f", "#544775"][
+            Math.floor(entry.i / 3)
+          ];
+          g.fillRect(-0.95 * S + x, y - 1.8 * S, 0.9 * S, 0.5 * S);
+        }
+        const name =
+          (entry && entry.from === s.player.locationId
+            ? entry.clan.name + " · "
+            : "") + loc[gate.id].name;
         const w = g.measureText(name).width / 2 + 12 * dpi;
         const cx = max(w + 4 * dpi, min(W - w - 4 * dpi, x)),
           cy = y - S * 0.63 - 12 * dpi;
@@ -270,6 +305,7 @@ export function scene(root: HTMLElement) {
       walking?.nextWaypoint,
       s.worldSeed,
       p.locationId,
+      s.book?.gates?.found.length,
       s.worldDeltas.length,
     ].join(":");
     if (key !== cache) {
@@ -364,6 +400,11 @@ export function scene(root: HTMLElement) {
           y: (y + 0.39 * S) / dpi,
           top: (y - 0.63 * S) / dpi - 12,
         });
+      }
+    if (!s.activeCombat)
+      for (const r of siteAt(p.locationId)?.relics ?? []) {
+        const [x, y] = project(r.xMm, r.zMm);
+        labels.push({ id: r.id, x: x / dpi, y: y / dpi, top: y / dpi - 28 });
       }
     const chest = project(-2500, 1500);
     if (
@@ -565,7 +606,7 @@ export function scene(root: HTMLElement) {
             ? 0x7e3022
             : a.id === "npc.master"
               ? 0x475579
-              : residents.includes(a.id)
+              : residents.includes(a.id) || a.id.startsWith("p5.")
                 ? [0x576c75, 0x26615b, 0x996245, 0x533958][
                     seed(s.worldSeed, a.id) % 4
                   ]
