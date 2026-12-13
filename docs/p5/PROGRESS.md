@@ -12,3 +12,7 @@
 ## 第三批
 
 由 92167a31e1545a1a919bc19b84f7d22ef2423a11 接續。[RC1 報告、圖錄與限制](03.md)。修改 main、sim/stories、game、combat、time、north、persistence、presentation 及打包檢查工具。完成委託、兩種奇遇選項、三試煉、稱號、滿級存檔修正及私人包。58 項 Node 測試、Python 16 項、JS 向量、建置、手機與桌面操作及快取升級通過。實體 Android 仍未測，超寬桌面效能見報告。後續僅待私人驗收。
+
+## 私人驗收交接
+
+[Draft PR #2](https://github.com/cadence-jameds/procedural-wuxia-rpg/pull/2) 以 dev/p2-prototype 為目標。候選版程式與遊戲 ZIP 對應 76ea02ab49490417149138f00e99cf526966ef97。第一批 201cea28ae3e9238d205a1a8dcb1d59b285dcef7，第二批 92167a31e1545a1a919bc19b84f7d22ef2423a11。後續接手使用 `git switch feature/p5-first-gates`，依 03.md 重建及驗收。只在收到驗收回饋後繼續修正，未獲另行授權前不可部署或合併。
