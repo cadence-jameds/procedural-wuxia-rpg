@@ -10,7 +10,16 @@ import type {
   Action,
   Move,
 } from "../content/types.ts";
-import { R, C, art, move, loc, npc, check, item } from "../content/data.ts";
+import {
+  R,
+  C,
+  art,
+  move,
+  allowsCombat,
+  npc,
+  check,
+  item,
+} from "../content/data.ts";
 import {
   bag,
   stats,
@@ -53,8 +62,7 @@ export function startBattle(
 ) {
   const p = s.player,
     e = s.actors[id],
-    t = s.activeTick,
-    allowed = loc[p.locationId].allowedCombatMode;
+    t = s.activeTick;
   check(
     !s.offlineActivity &&
       !s.activeCombat &&
@@ -75,7 +83,7 @@ export function startBattle(
       "請走近試煉者或弟子",
     );
   }
-  check(allowed === "both" || allowed === mode, "此地禁武或只許切磋");
+  check(allowsCombat(p.locationId, mode), "此地禁武或只許切磋");
   check(
     mode === "spar"
       ? p.hp > 1 && e.hp > 1

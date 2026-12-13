@@ -86,7 +86,13 @@ console.log(
   release,
   "upgrades, offline archive, 3 viewports, 36000 trials",
 );
-const report = log("size");
+const fix = (name) => log("combat/" + name);
+assert.match(fix("before"), /REPRO 回聲洞交手/);
+assert.match(fix("after"), /PASS 回聲洞戰中重開/);
+assert.match(fix("test"), /fail 0/);
+assert.match(fix("browser"), /PASS offline journey/);
+assert.match(fix("package"), /PASS cached play/);
+const report = fix("size");
 const current = (name) => text(candidate + name + ".txt");
 assert.equal(
   current("package").split(
@@ -254,7 +260,7 @@ for (const folder of [proof, scroll]) {
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = log("archive").trim().split(" ");
+  const [, size, hash] = fix("archive").trim().split(" ");
   assert.equal(zip.length, Number(size));
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }

@@ -17,6 +17,7 @@ import { portrait, orderCount } from "../sim/chronicle.ts";
 import {
   C,
   R,
+  allowsCombat,
   art,
   move,
   loc,
@@ -416,12 +417,8 @@ export function migrateSave(raw: unknown, target = 1) {
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
-        (b.mode === "spar"
-          ? e.hp > 1 &&
-            p.hp > 1 &&
-            ["both", "spar"].includes(loc[p.locationId].allowedCombatMode)
-          : npc[e.id].hostile &&
-            loc[p.locationId].allowedCombatMode === "both") &&
+        allowsCombat(p.locationId, b.mode) &&
+        (b.mode === "spar" ? e.hp > 1 && p.hp > 1 : npc[e.id].hostile) &&
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
         (b.stateByActor[p.id] !== "retreat" ||

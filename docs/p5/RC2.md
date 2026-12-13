@@ -2,6 +2,14 @@
 
 基準 bb47049d3966e75280055f42e9807507e17b998f，沿用 feature/p5-first-gates 與 Draft PR #2。依 [開發包](../p5-input/rc2/Codex_RC2.md) 實作，禁止合併、部署或更新 gh-pages。兩份附件規格逐位元組一致。對照檔置於 docs/p5-input/rc2，pace.csv 在 Git 內統一 LF。
 
+## RC2 修補一 · 回聲洞交手
+
+原 RC2 的開戰規則接受只准交手的地區，存檔驗證卻只接受同時准許切磋和交手的地區。按交手後第一個自動存檔即遭拒，畫面顯示「暫停寫入」。已讓兩處共用地區判定，保留敵對、血量、位置、獎勵與校驗碼檢查。影響洞中客、紅巾客、玄衣客。無須改存檔格式。
+
+以 Chromium 390×844 觸控模擬匯入同一測試角色。[修正前](rc2/combat/before.jpg) · [戰中讀檔](rc2/combat/resume.jpg) · [戰後輿圖](rc2/combat/after.jpg) · [再次讀檔查看聽泉玉](rc2/combat/reward.jpg)。使用 tests/rc2-cavern.mjs，原版加 --before。
+
+[對象測試](rc2/combat/targets.txt)涵蓋四名敵對者、程師父、三派師父、三位遊歷者及三派各一位弟子和試煉者，逐一驗證勝敗及成功撤退。另驗證戰鬥模式竄改與藥泉谷退路受阻後恢復切磋。退路受阻時仍遵循原規則，未拉開十公尺可能撤退失敗。[迴歸測試](rc2/combat/test.txt) · [瀏覽器](rc2/combat/browser.txt) · [離線包](rc2/combat/package.txt) · [容量](rc2/combat/size.txt) · [修補包雜湊](rc2/combat/archive.txt)。原 RC2 紀錄保留如下。
+
 ## 一、青溪輿圖
 
 [契約測試](rc2/python.txt)、[依賴](rc2/ci.txt)、[路網測試](rc2/map-unit.txt)、[瀏覽器](rc2/map-ui.txt)。以 portals.ts 的完整 exits（main 中別名 portals）去重，避免使用僅有九地的歷史函式。18 地、19 路、306 對尋路。繞過地名，青溪村至聽竹林中段斷開表示越線無站，未探支線隱去深處地名。選地後仍沿實際路網行走，途中再開「地圖」可追蹤剩餘站數、金線和方向，抵達後自動清除。瀏覽器用全訪測試檔從雪嶺古道點往怒濤崖，另驗未探狀態。
