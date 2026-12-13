@@ -2,6 +2,15 @@
 
 僅限 feature/p5-first-gates 及基底為 dev/p2-prototype 的草稿。禁止更新 Pages、合併或正式發布。以 git log -1 取得最新提交。每批 PROOF 需指定 docs/p5/批次號/，避免覆蓋舊驗收紀錄。npm_config_cache 設為 /tmp/qxnpm。
 
+## RC2 私人候選版
+
+- 34402d2937e27ffe11802e20cf563ec04a9ed22c 輿圖與引路
+- 47cabe622e67675774e20831d199a93d8d8cb00e 三十格行囊
+- 0aa5195afa938f3a90f54ee477b3dffe81d51439 深修倍率、考校及舊檔遷移
+- 068a45997c648cdbe5156a7127c90ef188f2b557 試煉與候選建置驗證
+
+四批已通過。下一步為私人驗收，等待回饋。勿部署或合併。詳見 [RC2 報告](RC2.md)。
+
 ## 第一批
 
 基準 2c678622b80675e210756383ea9a97801bd4deb3。[地圖驗收與紀錄](01.md)。修改 content、world、presentation、sim、persistence、main 及測試，新增九區程序景物與三門導引。接下來依 01_修煉.md 實作 B，再接第三批故事。尚未在實體手機驗證。

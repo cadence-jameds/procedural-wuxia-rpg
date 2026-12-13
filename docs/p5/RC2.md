@@ -84,3 +84,12 @@ Brotli |83428|85872
 [同時執行瀏覽器](rc2/size.txt)與[獨立重測](rc2/isolated.txt)各做百次 30 日補算。中位數分別為 1.354 和 0.943 毫秒，最大 20.665 和 2.115 毫秒。RC1 歷史中位數 1.002 毫秒。雲端負載會影響結果。未測實體裝置與其他瀏覽器核心。
 
 重現時使用 Node 24、Chromium，依序執行 npm ci、npm test、npm run build，另開 npm run preview。指定 PROOF=docs/p5/rc2/ 執行 npm run browser。node tests/rc2-ui.mjs 分別傳入 atlas、bag、pace、trial，node tests/rc2-trial.mjs 分別傳入 all、single、gear。舊客戶端另在 bb47049 副本與本版各自執行本機 build:pages，用 RC1_DIR 指向副本並執行 node tests/p5-upgrade.mjs RC1。所有報告僅供私人驗收。
+
+## RC2 私人候選版
+
+- 34402d2937e27ffe11802e20cf563ec04a9ed22c 輿圖與引路
+- 47cabe622e67675774e20831d199a93d8d8cb00e 三十格行囊
+- 0aa5195afa938f3a90f54ee477b3dffe81d51439 深修倍率、考校及舊檔遷移
+- 068a45997c648cdbe5156a7127c90ef188f2b557 試煉與候選建置驗證
+
+四批已通過。下一步為私人驗收，等待回饋。勿部署或合併。
