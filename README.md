@@ -3,7 +3,7 @@
 
 [直接在 GitHub Pages 遊玩](https://cadence-jameds.github.io/procedural-wuxia-rpg/)
 
-![青溪行記開卷](docs/rc8/title.jpg)
+![青溪行記開卷](docs/rc9/title.jpg)
 
 山脊、松針、石橋、斗笠行者與題字都由程式描繪。開卷沿用固定構圖，進入江湖後由世界種子決定九地景色。發布包僅帶 HTML、CSS、JavaScript 與離線快取程式。
 
@@ -11,7 +11,7 @@
 
 首頁右上角顯示目前載入的版號。回到遊戲時，「歸來 · 江湖消息」會列出最多三則消息。查看當地現況後，按「返回歸來摘要」或右上角箭頭，就能繼續看下一則。進入遊戲後也可以從「江湖」選「查看本次歸來摘要」。
 
-這是單機網頁遊戲的 P4 RC8，支援繁體中文與 WebGL 2。直接點上面的連結即可遊玩。自行架設時使用 Node.js 24 和近期的 Chromium 或 Chrome，請勿直接雙擊 HTML。
+這是單機網頁遊戲的 P4 RC9，支援繁體中文與 WebGL 2。直接點上面的連結即可遊玩。自行架設時使用 Node.js 24 和近期的 Chromium 或 Chrome，請勿直接雙擊 HTML。
 
 - 拿到玩家壓縮包時，先解壓，於解壓目錄執行 `node play.mjs`，再開啟 `http://127.0.0.1:4178/`。Windows 另附啟動批次檔。
 - 從原始碼啟動時，依序執行 `npm ci`、`npm run build` 和 `npm run preview`，開啟 `http://localhost:4173/`。開發可用 `npm run dev`。
@@ -23,12 +23,13 @@
 
 |青溪村東的傳送陣|手機交手與戰報|
 |---|---|
-|![行走](docs/rc8/portal-390-edge.jpg)|![手機戰報](docs/rc8/duel.jpg)|
+|![行走](docs/rc9/portal-390-edge.jpg)|![手機戰報](docs/rc9/duel.jpg)|
 
 ## 版本與工程驗收
 
 |可獨立檢出的標記|內容|證據|
 |---|---|---|
+|`p4-ink-rc9`|修正地圖上半部遠景疊影|[移動與換區對照](docs/P4_地圖疊影.md)|
 |`p4-ink-rc8`|邊界傳送、遊俠分居與輿圖尋人|[換區與尋人實測](docs/P4_邊界傳送.md)|
 |`p4-ink-rc7`|首頁版號、歸來消息逐層返回與已讀保存|[歸來消息實測](docs/P4_歸來消息.md)|
 |`p4-ink-rc6`|手機戰報、120 公尺異形地圖、聚落景物|[戰報與九地](docs/P4_戰報與九地.md)|

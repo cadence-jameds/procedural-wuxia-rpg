@@ -5,7 +5,7 @@ import { formId, pose, trail } from "./forms.ts";
 import { field, compass, pitch, lift, seal } from "./field.ts";
 import { residents } from "../content/north.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, npc, R, loc } from "../content/data.ts";
+import { move, npc, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed } from "../core/math.ts";
 import { point, present, height as terrainHeight } from "../world/world.ts";
@@ -270,7 +270,6 @@ export function scene(root: HTMLElement) {
       walking?.nextWaypoint,
       s.worldSeed,
       p.locationId,
-      s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
       s.worldDeltas.length,
     ].join(":");
     if (key !== cache) {

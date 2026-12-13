@@ -7,7 +7,7 @@ import { riverbank } from "./bank.ts";
 import { areas } from "../world/regions.ts";
 import { portals } from "../world/portals.ts";
 import { map, buildings, clearance, height, present } from "../world/world.ts";
-import { npc, R, loc } from "../content/data.ts";
+import { npc, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 
 const { abs, min, max, round, floor, ceil } = Math;
@@ -91,12 +91,10 @@ function meadow(world: string, index: number) {
 
 export function field() {
   // Retain only the last two sets of ink plates. Each plate verifies its
-  // own seed, dimensions and lighting before reuse after a return trip.
+  // own seed and habitat before reuse after a return trip.
   const plates = () => ({ place: "", land: landscape(), bank: riverbank() });
   let active = plates(),
     previous = plates();
-  const peaks = document.createElement("canvas");
-  let distant = "";
   const scroll = document.createElement("canvas"),
     ctx = scroll.getContext("2d")!;
   let fabric: HTMLCanvasElement[] = [];
@@ -306,8 +304,7 @@ export function field() {
   ) => {
     const w = g.canvas.width,
       h = g.canvas.height;
-    const place = s.player.locationId,
-      night = s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75;
+    const place = s.player.locationId;
     if (place !== active.place) {
       [active, previous] = [previous, active];
       active.place = place;
@@ -323,49 +320,20 @@ export function field() {
     ].join();
     const mx = X / 1000,
       mz = Z / 1000 + (h / 2 - cy) / (S * pitch);
-    // Hide the far edge in a receding strip of ink. Its slower displacement
-    // gives the mountains parallax while every walkable metre moves 1:1.
-    const farH = round(h * 0.51),
-      drift = round(w * 0.16);
-    const skyline = [w, h, s.worldSeed, place, night].join();
-    if (distant !== skyline) {
-      distant = skyline;
-      peaks.width = w + drift * 2;
-      peaks.height = farH;
-      const t = peaks.getContext("2d")!;
-      active.land.backdrop(
-        t,
-        peaks.width,
-        farH,
-        seed(s.worldSeed, "brush"),
-        place,
-        night,
-      );
-      t.globalCompositeOperation = "destination-in";
-      const veil = t.createLinearGradient(0, 0, 0, farH * 0.56);
-      veil.addColorStop(0, "#000");
-      veil.addColorStop(0.35, "#000c");
-      veil.addColorStop(1, "#0000");
-      t.fillStyle = veil;
-      t.fillRect(0, 0, peaks.width, farH);
-    }
     if (version !== key || abs(x0 - mx) > 3 || abs(z0 - mz) > 3) {
       key = version;
       x0 = mx;
       z0 = mz;
       scroll.width = w + ceil(6.4 * S);
       scroll.height = h + ceil(6.4 * S * pitch);
+      active.land.prepare(seed(s.worldSeed, "brush"), place);
       rebuild(s, S, low);
     }
     const x = (scroll.width - w) / 2 + (mx - x0) * S,
       z = (scroll.height - h) / 2 + (mz - z0) * S * pitch;
-    // Fade the distant banks into the ink without clipping the road.
+    // Keep all scenery in world space. A second screen-space landscape
+    // makes bridges and rooflines float over the playable terrain.
     g.drawImage(scroll, x, z, w, h, 0, 0, w, h);
-    g.drawImage(
-      peaks,
-      -drift - round(drift * Math.sin(mx / 42)),
-      round(-farH * 0.04 * (1 + Math.sin(mz / 25))),
-    );
   };
 }
 // North stays up on both the local compass and the world map.

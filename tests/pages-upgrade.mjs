@@ -10,12 +10,12 @@ import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
   roadTest = process.argv.includes("--road"),
   compactTest = process.argv.includes("--compact"),
-  from = roadTest ? "RC4" : compactTest ? "RC5" : "RC7",
+  from = roadTest ? "RC4" : compactTest ? "RC5" : "RC8",
   previous = roadTest
     ? "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3"
     : compactTest
       ? "d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d"
-      : "5d146932d7efad0d0fcdd68d038072c6b4523582";
+      : "cda9e90bdc0070ab09cd36bf8ca378f8d8bc73eb";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)

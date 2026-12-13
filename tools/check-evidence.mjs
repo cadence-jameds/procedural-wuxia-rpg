@@ -17,13 +17,23 @@ for (const path of [
 const proof = process.env.PROOF ?? "docs/p4/";
 // Keep historical RC1 journey and balance evidence separate from RC6.
 const scroll = process.env.PROCEDURAL_PROOF ?? "docs/rc6/";
-const latest = "docs/rc8/";
+const latest = "docs/rc9/";
+for (const stage of ["village", "walk", "market"]) {
+  assert.match(
+    text(latest + "after.txt"),
+    new RegExp(stage + " ground paints [1-9][0-9]* upper overlays 0$", "m"),
+  );
+  assert.match(
+    text(latest + "before.txt"),
+    new RegExp(stage + " ground paints [1-9][0-9]* upper overlays [1-9]", "m"),
+  );
+}
 assert.equal(text(latest + "portals.txt").match(/PASS portal/g)?.length, 3);
 assert.equal(
-  text(latest + "street.txt").match(/tap to NPC visible/g)?.length,
+  text("docs/rc8/street.txt").match(/tap to NPC visible/g)?.length,
   9,
 );
-assert.match(text(latest + "street.txt"), /PASS locate and approach crane/);
+assert.match(text("docs/rc8/street.txt"), /PASS locate and approach crane/);
 assert.match(text(latest + "handset.txt"), /first page held/);
 const version = JSON.parse(text("package.json")).gameVersion;
 const report = text(latest + "size.txt");
@@ -176,6 +186,6 @@ if (archive) {
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
 console.log(
-  "PASS RC8 edge portals, NPC approach, edition, news return, RC7 upgrade and historical checks for procedural painting, offline RC4/5 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+  "PASS RC9 single terrain layer, portals, edition, news return, RC8 upgrade and historical checks for procedural painting, offline RC4/5 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
     (archive ? ", ZIP hash" : ""),
 );
