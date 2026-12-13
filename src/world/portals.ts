@@ -1,4 +1,5 @@
-import { oldLoc } from "../content/north.ts";
+import { areas } from "./regions.ts";
+import { oldLoc, wanderers } from "../content/north.ts";
 import { loc, check } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 import { anchor, distance2, go, point, walk, map } from "./world.ts";
@@ -30,8 +31,8 @@ function link(from: string, to: string, x: number, z: number) {
     exits = network.get(id) ?? [];
   exits.push({
     id: "loc." + to,
-    xMm: home.anchorX + x * 4600,
-    zMm: home.anchorZ + z * 6400,
+    xMm: home.anchorX + x * (areas[id].width / 2 - 2) * 1000,
+    zMm: home.anchorZ + z * (areas[id].depth / 2 - 2) * 1000,
     direction: x ? (x > 0 ? "東" : "西") : z > 0 ? "南" : "北",
   });
   network.set(id, exits);
@@ -65,7 +66,14 @@ export function guideTo(s: GameSave, a: ActorState, destination: string) {
 export function advance(s: GameSave, a: ActorState, destination?: string) {
   const m = s.movement[a.id];
   if (!m) return false;
-  walk(s, a);
+  // Guided travel uses light steps along the real path. Free movement is unchanged.
+  walk(
+    s,
+    a,
+    destination && destination !== a.locationId && a === s.player
+      ? 40000
+      : undefined,
+  );
   if (!s.book) return false;
   const gate = portals(a.locationId).find(
     (g) =>
@@ -80,10 +88,19 @@ export function advance(s: GameSave, a: ActorState, destination?: string) {
   return true;
 }
 
+export function lodging(id: string, place: string) {
+  const [x, z] = [
+    [-22, 0],
+    [20, 0],
+    [0, 16],
+  ][wanderers.indexOf(id)];
+  return point(loc[place].anchorX + x * 1000, loc[place].anchorZ + z * 1000);
+}
 // Called after checksum verification. Older v2 snapshots may be mid-road.
 export function settleLegacyRoutes(s: GameSave) {
   const old = !s.book!.atlas;
-  s.book!.atlas = 2;
+  const relocate = s.book!.atlas !== 3;
+  s.book!.atlas = 3;
   const world = map(s);
   for (const a of [s.player, ...Object.values(s.actors)]) {
     const m = s.movement[a.id];
@@ -104,6 +121,32 @@ export function settleLegacyRoutes(s: GameSave) {
           pt.xMm += dx;
           pt.zMm += dz;
         }
+      }
+    }
+    if (relocate && !onRoad && world.walkable(a.xMm, a.zMm)) {
+      const dest =
+        a === s.player ? s.book!.destination : s.npcStates[a.id].goalId;
+      if (
+        m &&
+        dest &&
+        dest !== a.locationId &&
+        itinerary(a.locationId, dest).length
+      ) {
+        guideTo(s, a, dest);
+        continue;
+      }
+      if (
+        wanderers.includes(a.id) &&
+        !s.activeCombat?.actorIds.includes(a.id)
+      ) {
+        Object.assign(a, lodging(a.id, a.locationId));
+        delete s.movement[a.id];
+        continue;
+      }
+      if (a.id === "npc.merchant" && !s.activeCombat?.actorIds.includes(a.id)) {
+        Object.assign(a, point(-15000, 0));
+        delete s.movement[a.id];
+        continue;
       }
     }
     const stranded = onRoad || !world.walkable(a.xMm, a.zMm);

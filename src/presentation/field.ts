@@ -418,8 +418,8 @@ export function compass(el: HTMLCanvasElement | null) {
     for (const gate of portals(p.locationId)) {
       const gx = x(gate.xMm),
         gz = z(gate.zMm);
-      dot(gx, gz, 6, 6, "#0e665b");
-      dot(gx, gz, 3, 3, "#f9dc85");
+      dot(gx, gz, 10, 10, "#0e665b");
+      dot(gx, gz, 5, 5, "#f9dc85");
     }
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.fillStyle = "#bd842d";
@@ -457,10 +457,10 @@ export function compass(el: HTMLCanvasElement | null) {
     g.beginPath();
     g.arc(120, 120, 116, 0, 7);
     g.stroke();
-    dot(120, 19, 17, 17, "#332b22");
+    dot(86, 18, 15, 15, "#332b22");
     g.font = "bold 22px serif";
     g.textAlign = "center";
     g.fillStyle = "#fff4d9";
-    g.fillText("北", 120, 27);
+    g.fillText("北", 86, 26);
   };
 }

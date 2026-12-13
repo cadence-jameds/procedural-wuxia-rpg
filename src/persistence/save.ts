@@ -117,26 +117,30 @@ export function migrateSave(raw: unknown, target = 1) {
     const whole = (n: number, a: number, b: number) =>
       Number.isSafeInteger(n) && n >= a && n <= b;
     if (Object.hasOwn(book, "destination")) {
-      const gate =
+      const next =
           p.locationId === book.destination
             ? anchor(p.locationId)
             : itinerary(p.locationId, book.destination!)[0],
+        home = book.atlas ? loc[p.locationId] : oldLoc[p.locationId],
+        gate =
+          !next || book.atlas === 3
+            ? next
+            : {
+                xMm:
+                  home.anchorX +
+                  Math.sign(next.xMm - loc[p.locationId].anchorX) * 4600,
+                zMm:
+                  home.anchorZ +
+                  Math.sign(next.zMm - loc[p.locationId].anchorZ) * 6400,
+              },
         m = s.movement[p.id];
       check(
         !b &&
           !a &&
           gate &&
           m &&
-          m.targetX ===
-            gate.xMm +
-              (book.atlas
-                ? 0
-                : oldLoc[p.locationId].anchorX - loc[p.locationId].anchorX) &&
-          m.targetZ ===
-            gate.zMm +
-              (book.atlas
-                ? 0
-                : oldLoc[p.locationId].anchorZ - loc[p.locationId].anchorZ),
+          m.targetX === gate.xMm &&
+          m.targetZ === gate.zMm,
         "傳送目的地錯誤",
       );
     }
@@ -147,7 +151,9 @@ export function migrateSave(raw: unknown, target = 1) {
           b?.mode === "spar" &&
           b.actorIds[1] === book.teacher &&
           book.exam === b.battleId)) &&
-        (!Object.hasOwn(book, "atlas") || book.atlas === 2) &&
+        (!Object.hasOwn(book, "atlas") ||
+          book.atlas === 2 ||
+          book.atlas === 3) &&
         Object.keys(book)
           .filter((k) => k !== "exam" && k !== "destination" && k !== "atlas")
           .sort()

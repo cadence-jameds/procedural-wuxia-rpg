@@ -10,12 +10,12 @@ import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
   roadTest = process.argv.includes("--road"),
   compactTest = process.argv.includes("--compact"),
-  from = roadTest ? "RC4" : compactTest ? "RC5" : "RC6",
+  from = roadTest ? "RC4" : compactTest ? "RC5" : "RC7",
   previous = roadTest
     ? "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3"
     : compactTest
       ? "d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d"
-      : "9447de9ac071a63ef661342ec972e8a1606d30f8";
+      : "5d146932d7efad0d0fcdd68d038072c6b4523582";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -145,7 +145,7 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  assert.equal(landed.book.atlas, 2);
+  assert.equal(landed.book.atlas, 3);
   assert.equal(landed.player.zMm, roadTest ? 0 : -192000);
   assert.equal(
     landed.player.locationId,

@@ -1,0 +1,7 @@
+Chromium 156.0.8078.79 first menu visible 955 ms
+Service worker at http://127.0.0.1:4248/sw.js
+390 844 PASS five menu controls and offline edition P4 RC8
+820 1180 PASS five menu controls and offline edition P4 RC8
+800 360 PASS five menu controls and offline edition P4 RC8
+1280 800 PASS five menu controls and offline edition P4 RC8
+PASS cached play, allocation feedback, reopen, map, name

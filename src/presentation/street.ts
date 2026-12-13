@@ -38,8 +38,8 @@ export function street(s: GameSave) {
       "loc.valley",
       "loc.school",
     ].includes(l.id) ||
-    Math.abs(s.player.xMm - l.anchorX) > 11000 ||
-    Math.abs(s.player.zMm - l.anchorZ) > 14000
+    Math.abs(s.player.xMm - l.anchorX) > 35000 ||
+    Math.abs(s.player.zMm - l.anchorZ) > 31000
   )
     return [];
   const night = s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75;
@@ -56,11 +56,12 @@ export function street(s: GameSave) {
     const t = tick % period,
       dir = tick % (2 * period) < period ? 1 : -1;
     const x = (Math.min(1, t / length) - 0.5) * dir * 9000;
-    const z = [-3270, 3640, 2140][i];
+    const z = [-3270, 13000, 0][i];
+    const dx = i === 2 ? 30200 : 0;
     return [
       {
         ...g,
-        xMm: l.anchorX + x,
+        xMm: l.anchorX + x + dx,
         zMm: l.anchorZ + z,
         angle: dir === 1 ? 0 : Math.PI,
         waiting: t >= length,

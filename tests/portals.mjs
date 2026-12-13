@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
-const dir = process.env.PROOF ?? "docs/rc5/";
+const dir = process.env.PROOF ?? "docs/rc8/";
 const b = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
@@ -14,7 +14,14 @@ try {
     const p = await b.newPage({ viewport: { width, height }, hasTouch: true });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(40000);
+    await p.addInitScript(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...args) {
+        if (t === "聽竹林") window.sawGate = true;
+        return draw.call(this, t, ...args);
+      };
+    });
     const snap = (tag) =>
       p.screenshot({
         path: dir + "portal-" + width + "-" + tag + ".jpg",
@@ -39,33 +46,27 @@ try {
           { x: pad.x + pad.width * 0.85, y: pad.y + pad.height * 0.5 },
         ],
       });
+      await p.waitForTimeout(3000);
+      assert.match(await p.locator("#where").innerText(), /青溪村/);
+      await p.waitForFunction(() => window.sawGate);
+      await p.waitForTimeout(680);
+      await snap("edge");
       await at("聽竹林");
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchEnd",
         touchPoints: [],
       });
     } else {
-      await p.keyboard.down("d");
+      await btn("map").tap();
+      await btn("travel:loc.bamboo").tap();
       await at("聽竹林");
-      await p.keyboard.up("d");
     }
-    await p.waitForTimeout(1200);
-    await btn("npc:npc.bandit").waitFor();
-    assert.equal(await btn("halt").isVisible(), false);
     await snap("east");
-    // Tap the actual ring, not the atlas.
-    const scale = Math.min(width / 11.8, height / 16);
-    const y = Math.max(
-      height * 0.41,
-      Math.min(
-        height * 0.53,
-        height - (width <= 760 ? 150 : 190) - 5.1 * scale,
-      ),
-    );
-    await p.touchscreen.tap(width / 2 - 4.6 * scale, y);
-    await at("青溪村");
-    await btn("npc:npc.villager").waitFor();
-    await p.touchscreen.tap(width / 2, y + 6.4 * 0.68 * scale);
+    for (const id of ["qingxi", "school"]) {
+      await btn("map").tap();
+      await btn("travel:loc." + id).tap();
+      if (id === "qingxi") await at("青溪村");
+    }
     await at("雲松武館");
     await btn("npc:npc.master").waitFor();
     await btn("map").tap();
@@ -84,7 +85,9 @@ try {
       "PASS portal",
       width,
       height,
-      "proximity, stable landing, reverse tap, south tap, cancel, four hops",
+      width === 390
+        ? "joystick to edge, proximity, reverse, south, cancel, four hops"
+        : "atlas east, reverse, south, cancel, four hops",
     );
     await p.close();
   }

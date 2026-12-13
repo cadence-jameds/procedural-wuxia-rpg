@@ -954,7 +954,7 @@ function showMap() {
           areas[p.locationId].width +
           " 公尺 · 南北 " +
           areas[p.locationId].depth +
-          " 公尺。靠近陣紋傳送，點地名可自動前往。",
+          " 公尺。傳送陣位於地圖邊緣。點地名施展輕功前往。",
       ) +
       block(
         portals(p.locationId)
@@ -962,6 +962,22 @@ function showMap() {
             btn("travel:" + g.id, g.direction + " · " + loc[g.id].name),
           )
           .join(""),
+      ) +
+      block(
+        "<b>此地人物</b><p>" +
+          Object.values(s.actors)
+            .filter((a) => present(s, a.id) && a.locationId === p.locationId)
+            .map((a) =>
+              btn(
+                "locate:" + a.id,
+                a.name +
+                  " · " +
+                  Math.round(Math.sqrt(distance2(a, p)) / 1000) +
+                  " 公尺",
+              ),
+            )
+            .join("") +
+          "</p>",
       ) +
       places
         .map((l) =>
@@ -1269,6 +1285,7 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: "travel." + id });
     case "halt":
       return send({ type: "MoveTo", ...point(p.xMm, p.zMm) });
+    case "locate":
     case "npc":
       person(id);
       if (close(s, id)) send({ type: "Interact", targetId: id });

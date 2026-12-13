@@ -391,10 +391,9 @@ const circuits = {
     [2, 1],
   ],
   shop: [
-    [-1, 1],
-    [-2, 1],
-    [-2, 0],
-    [-1, 0],
+    [-15, 0],
+    [-20, 0],
+    [-18, 0],
   ],
 };
 export function schedule(s: GameSave, talking?: string) {

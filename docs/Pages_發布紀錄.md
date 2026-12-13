@@ -36,3 +36,7 @@ RC4 沿用同一子路徑。更新時請關閉所有遊戲分頁再重開，右�
 ## 更新
 
 在開發分支先執行 `npm test` 與 `npm run build:pages`。將 `dist-pages/procedural-wuxia-rpg/` 的五個檔案複製到 `gh-pages` 分支根目錄，移除上一版專用的雜湊檔，核對建置目錄和發布內容一致。提交並推送後，查看 GitHub Pages 的部署工作。保留原始 `.nojekyll`。切換舊存檔或發布新版本前先匯出備份。
+
+## P4 RC8
+
+版本標記 p4-ink-rc8。九地陣心移至邊界內兩公尺，街上人物分流。[傳送陣與人物操作](P4_邊界傳送.md) 及 [RC7 快取升級](rc8/upgrade.txt)。

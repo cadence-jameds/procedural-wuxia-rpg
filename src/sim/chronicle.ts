@@ -1,4 +1,9 @@
-import { guideTo, advance, settleLegacyRoutes } from "../world/portals.ts";
+import {
+  lodging,
+  guideTo,
+  advance,
+  settleLegacyRoutes,
+} from "../world/portals.ts";
 import { art, loc, npc, check, fresh, R } from "../content/data.ts";
 import {
   north,
@@ -60,7 +65,7 @@ export function expand(old: GameSave) {
   for (const c of clans) s.factions[c.id] = 0;
   for (const [i, id] of residents.entries()) {
     const { name, n, clan } = portrait(s.worldSeed, id),
-      place = i < 6 ? north[i] : north[0];
+      place = i < 6 ? north[i] : north[i - 6];
     const a = (s.actors[id] = structuredClone(base.actors["npc.master"]));
     const inv = "inventory." + id.slice(4);
     const at = anchor(place.id);
@@ -70,8 +75,8 @@ export function expand(old: GameSave) {
       inventoryId: inv,
       templateId: id,
       locationId: place.id,
-      xMm: at.xMm + (i < 6 ? 1300 : [-2700, -1300, -2000][i - 6]),
-      zMm: at.zMm + (i < 6 ? 0 : (i - 7) * 3100),
+      xMm: at.xMm + 1300,
+      zMm: at.zMm,
     });
     s.inventories[inv] = { id: inv, silver: 0, items: [] };
     s.npcStates[id] = {
@@ -157,9 +162,7 @@ export function living(s: GameSave, talking?: string) {
       state = s.npcStates[id];
     const dest = north.find((l) => l.id === state.goalId && l.safe)?.id;
     if (dest && advance(s, a, dest) && a.locationId === dest) {
-      const target = anchor(dest);
-      target.xMm -= (1 + wanderers.indexOf(id)) * 1000;
-      target.zMm += (wanderers.indexOf(id) - 1) * 2800;
+      const target = lodging(id, dest);
       state.goalId = null;
       go(s, a, target);
     } else if (!dest) walk(s, a);

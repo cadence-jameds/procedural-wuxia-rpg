@@ -60,6 +60,15 @@ try {
   await tap("travel:loc.school");
   await p.locator("#where").filter({ hasText: "雲松武館" }).waitFor();
   await p.locator('[data-act="npc:npc.master"]').waitFor();
+  await p.locator("#compass").tap();
+  await p.locator('[data-dest="loc.market"] text').tap();
+  await p.locator("#where").filter({ hasText: "白沙鎮" }).waitFor();
+  await p.locator("#compass").tap();
+  await snap("people");
+  await tap("locate:npc.crane");
+  await tap("approach:npc.crane");
+  await p.locator('[data-act="npc:npc.crane"]').waitFor();
+  console.log("PASS locate and approach crane");
   for (const l of allPlaces) {
     await p.locator("#compass").tap();
     const label = p.locator('[data-dest="' + l.id + '"] text');

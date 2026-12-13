@@ -125,7 +125,11 @@ export function scene(root: HTMLElement) {
     if (!s.activeCombat) {
       const dpi = W / root.clientWidth;
       for (const gate of portals(s.player.locationId)) {
-        const [x, y] = project(gate.xMm, gate.zMm);
+        const [x, y] = project(
+          gate.xMm,
+          gate.zMm,
+          height(world, gate.xMm, gate.zMm),
+        );
         if (x < -S || x > W + S || y < 0 || y > H + S) continue;
         const m = s.movement[s.player.id],
           chosen = m?.targetX === gate.xMm && m.targetZ === gate.zMm;
@@ -349,7 +353,11 @@ export function scene(root: HTMLElement) {
     const coords = [...visible.map(position), ...extras.map((a) => a.pt)];
     if (!s.activeCombat)
       for (const gate of portals(p.locationId)) {
-        const [x, y] = project(gate.xMm, gate.zMm);
+        const [x, y] = project(
+          gate.xMm,
+          gate.zMm,
+          height(world, gate.xMm, gate.zMm),
+        );
         if (x < 0 || x > W || y < 0 || y > H) continue;
         labels.push({
           id: "gate." + gate.id,

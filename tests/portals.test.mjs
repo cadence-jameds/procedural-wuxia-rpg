@@ -26,10 +26,13 @@ test("十對傳送點雙向靠近、穩定落地與區域隔離", () => {
       }
     for (const g of portals(from.id)) {
       count++;
+      const area = areas[from.id];
+      const half = (g.xMm === from.anchorX ? area.depth : area.width) * 500;
+      assert.equal(distance2(g, anchor(from.id)), (half - 2000) ** 2);
       assert.ok(portals(g.id).some((back) => back.id === from.id));
       Object.assign(s.player, anchor(from.id), { locationId: from.id });
       assert.deepEqual(send(s, { type: "MoveTo", xMm: g.xMm, zMm: g.zMm }), []);
-      for (let i = 0; i < 60 && s.player.locationId === from.id; i++) {
+      for (let i = 0; i < 500 && s.player.locationId === from.id; i++) {
         assert.ok(distance2(s.player, g) > reach ** 2);
         step(s);
       }
@@ -99,6 +102,14 @@ function compactAtlas(s) {
       dz = old.anchorZ - home.zMm;
     a.xMm += dx;
     a.zMm += dz;
+    if (
+      ["npc.crane", "npc.sparrow", "npc.heron", "npc.merchant"].includes(a.id)
+    ) {
+      a.xMm = old.anchorX - 1000;
+      a.zMm = old.anchorZ;
+      delete v.movement[a.id];
+      continue;
+    }
     const m = v.movement[a.id];
     if (m) {
       m.targetX += dx;
@@ -115,12 +126,21 @@ test("舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑",
   const s = start();
   travel(s, "loc.ridge");
   while (s.player.locationId === "loc.qingxi") step(s);
-  for (let i = 0; i < 4; i++) step(s);
+  // Recreate the former 4.6 m east gate instead of writing a new gate into an old save.
+  const m = s.movement[s.player.id];
+  const previous = point(4600, s.player.zMm);
+  m.targetX = previous.xMm;
+  m.path = route(s, s.player, previous);
+  step(s);
   assert.equal(s.player.locationId, "loc.market");
   const old = await pack(compactAtlas(s));
   const moved = expand(await unpack(old));
-  assert.deepEqual(moved, s);
-  assert.deepEqual(expand(await unpack(await pack(moved))), s);
+  assert.deepEqual(moved.player, s.player);
+  assert.deepEqual(moved.actors, s.actors);
+  assert.equal(moved.movement[s.player.id].targetX, 58000);
+  assert.deepEqual(expand(await unpack(await pack(moved))), moved);
+  for (let i = 0; i < 100; i++) step(moved);
+  assert.equal(moved.player.locationId, "loc.ridge");
 });
 test("九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離", async () => {
   assert.equal(
@@ -172,4 +192,24 @@ test("九區從長軸兩端引路回中心，行至半途重載，經過其他�
       assert.equal(s.book.destination, undefined);
     }
   }
+});
+test("北境三名遊俠分住不同聚落，舊檔同地也分散", async () => {
+  const s = start();
+  const people = ["npc.crane", "npc.sparrow", "npc.heron"].map(
+    (id) => s.actors[id],
+  );
+  assert.equal(new Set(people.map((a) => a.locationId)).size, 3);
+  for (const a of people) {
+    assert.ok(distance2(a, anchor(a.locationId)) >= 16000 ** 2);
+    Object.assign(a, anchor("loc.market"), { locationId: "loc.market" });
+    s.npcStates[a.id].logicLocationId = "loc.market";
+  }
+  s.book.atlas = 2;
+  const moved = expand(await unpack(await pack(s)));
+  for (const a of people)
+    for (const b of people)
+      if (a !== b)
+        assert.ok(
+          distance2(moved.actors[a.id], moved.actors[b.id]) > 20000 ** 2,
+        );
 });
