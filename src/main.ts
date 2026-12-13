@@ -8,6 +8,7 @@ import {
   upgrade,
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
+import { diagram } from "./presentation/atlas.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -1284,79 +1285,15 @@ function gatePerson(t: Site, id: string) {
           localGuide(),
   );
 }
-function diagram() {
-  const order = [
-    "cavern",
-    "summit",
-    "ridge",
-    "valley",
-    "market",
-    "ferry",
-    "school",
-    "qingxi",
-    "bamboo",
-    "plumhall",
-    "reedhall",
-    "tidehall",
-    "plumcourt",
-    "reedcourt",
-    "tidecourt",
-    "plumwild",
-    "reedwild",
-    "tidewild",
-  ];
-  const g = s.book!.gates!;
-  return (
-    '<svg viewBox="0 0 324 314" class="atlas">' +
-    order
-      .map((key, i) => {
-        const id = "loc." + key,
-          x = 54 + 108 * (i % 3),
-          y = 19 + 52 * Math.floor(i / 3),
-          t = siteAt(id),
-          known = !t || g.seen.includes(id);
-        return (
-          '<g data-dest="' +
-          id +
-          '"><polygon fill="#536e593b" stroke="#50665089" points="' +
-          areas[id].coast
-            .map(([u, v]) => [x + u * 0.26, y + v * 0.26].join(","))
-            .join(" ") +
-          '"/><rect x="' +
-          (x - 50) +
-          '" y="' +
-          (y - 16) +
-          '" width="100" height="48" fill="transparent"/><circle cx="' +
-          x +
-          '" cy="' +
-          y +
-          '" r="5" fill="' +
-          (s.player.locationId === id
-            ? "#bc3927"
-            : known
-              ? "#254f47"
-              : "#b6a582") +
-          '"/><text text-anchor="middle" x="' +
-          x +
-          '" y="' +
-          (y + 24) +
-          '">' +
-          loc[id].name +
-          (t && t.relics.every((r) => g.found.includes(r.id)) ? "印" : "") +
-          "</text></g>"
-        );
-      })
-      .join("") +
-    "</svg>"
-  );
-}
 function showMap() {
   const p = s.player,
-    places = allPlaces;
+    places = allPlaces.filter(
+      (l) => !siteAt(l.id) || s.book!.gates!.seen.includes(l.id),
+    );
   show(
     "map",
     "青溪輿圖",
-    diagram() +
+    diagram(s) +
       localGuide() +
       hint(
         loc[p.locationId].name +
@@ -1903,7 +1840,7 @@ document.onclick = (e) => {
   }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
-  if (busy && id !== "retreat" && id !== "halt") {
+  if (busy && id !== "retreat" && id !== "halt" && !(playing && id === "map")) {
     notify("存檔中，請稍候");
     return;
   }
@@ -2085,6 +2022,7 @@ async function frame(now: number) {
         const inputs = pending.splice(0, 32),
           old = s.player.locationId,
           priorOverflow = s.book?.letters.find((x) => x.startsWith("潛能已滿")),
+          oldGoal = s.book?.destination,
           activity = !!s.offlineActivity;
         const { events, errors } = step(
           s,
@@ -2146,7 +2084,12 @@ async function frame(now: number) {
               ? "習得新武學，已記入武學譜。"
               : "已保存",
           );
-        if (inputs.length) current();
+        if (
+          inputs.length ||
+          (page === "map" &&
+            (old !== s.player.locationId || oldGoal !== s.book?.destination))
+        )
+          current();
         const overflow = s.book?.letters.find((x) => x.startsWith("潛能已滿"));
         if (overflow && overflow !== priorOverflow) notify(overflow);
         else if (

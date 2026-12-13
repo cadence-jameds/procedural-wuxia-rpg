@@ -1446,3 +1446,48 @@ body[data-hour="night"] #scene:after {
   letter-spacing: 0.1em;
   text-shadow: 0 0 4px #fff6e2;
 }
+#panel .atlas {
+  display: block;
+  max-width: 480px;
+  margin: 4px auto;
+  font-size: 17px;
+  font-weight: 600;
+}
+.roads path {
+  fill: none;
+  stroke: #423e31;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.roads .unknown {
+  stroke: #988769;
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+.roads .chosen {
+  stroke: #ce8a09;
+  stroke-width: 4;
+  stroke-dasharray: 8 4;
+  marker-end: url(#arrow);
+  filter: drop-shadow(0 1px 0 #724410);
+}
+.atlasKey {
+  text-align: center;
+  font-size: 0.94em;
+}
+.atlasKey b {
+  color: var(--red);
+}
+.atlasKey i {
+  display: inline-block;
+  width: 23px;
+  margin: 0 6px 4px 0;
+  border-top: 2px dashed #423e31;
+}
+.atlasKey i:nth-child(2) {
+  border-top: 2px dotted #988769;
+}
+.atlasKey i:last-child {
+  border-top: 3px dashed #bc7806;
+}
