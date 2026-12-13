@@ -142,7 +142,21 @@ export function field() {
       "loc.ridge": "#9b50454d",
       "loc.summit": "#cee9f3aa",
     };
-    if (wash[place]) {
+    const tint = siteAt(place);
+    if (tint) {
+      g.fillStyle = [
+        "#1856584a",
+        "#52999360",
+        "#27394069",
+        "#c9a7654b",
+        "#6b888f44",
+        "#ba962757",
+        "#e7eefbc4",
+        "#f1e1dbab",
+        "#aec4d5c0",
+      ][tint.i];
+      g.fillRect(x0 - rx, z0 - rz, rx * 2, rz * 2);
+    } else if (wash[place]) {
       g.fillStyle = wash[place];
       g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     } else if (stone || bamboo) {
@@ -271,7 +285,8 @@ export function field() {
     }
     const hx = sx(home.anchorX / 1000),
       hy = sy(home.anchorZ / 1000 - 8.4);
-    if (site) court(g, site, world, hx, sy(home.anchorZ / 1000), S);
+    if (site)
+      court(g, site, world, hx, sy(home.anchorZ / 1000), S, active.land);
     else if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
       landmark(g, place, world, hx, hy, S);
     for (const p of buildings) {

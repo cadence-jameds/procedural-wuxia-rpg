@@ -1,3 +1,4 @@
+import { story } from "./stories.ts";
 import { teach, potential, upgrade } from "./study.ts";
 import { guideTo, advance } from "../world/portals.ts";
 import { allPlaces, siteAt } from "../content/gates.ts";
@@ -152,7 +153,10 @@ function execute(s: GameSave, c: Command) {
         Object.assign(p, target, { locationId: destination.id });
         return;
       }
-      if (id.startsWith("p5.") && !s.actors[id]) return survey(s, id);
+      if (id.startsWith("p5.") && !s.actors[id]) {
+        if (/\.(accept|report|left|right)$/.test(id)) return story(s, id);
+        return survey(s, id);
+      }
       if (id === "north.exam" && s.book) {
         const teacher = s.book.teacher;
         check(s.book.heir && teacher, "請先取得師門真傳");
@@ -160,7 +164,7 @@ function execute(s: GameSave, c: Command) {
         check(
           (s.book.study?.examDay ?? s.book.sparDay) !==
             Math.floor(s.activeTick / R.world.dayTicks),
-          "今日切磋已有所得，明日再來",
+          "今日已通過考校，明日再來",
         );
         check(
           s.actors[teacher].hp === stats(s, s.actors[teacher]).hp,
@@ -221,6 +225,7 @@ function execute(s: GameSave, c: Command) {
         return;
       }
       near(id);
+      if (s.book?.stories && id.endsWith(".guest")) story(s, id);
       delete s.movement[p.id];
       if (s.book && !wanderers.includes(id)) {
         delete s.movement[id];

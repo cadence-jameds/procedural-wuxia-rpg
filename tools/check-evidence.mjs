@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 const text = (file) => readFileSync(file, "utf8");
 for (const path of [
   "README.md",
+  ...["01", "02", "03", "PROGRESS"].map((f) => "docs/p5/" + f + ".md"),
   ...readdirSync("docs")
     .filter((f) => f.endsWith(".md"))
     .map((f) => "docs/" + f),
@@ -39,8 +40,36 @@ assert.equal(
 );
 assert.match(text(latest + "street.txt"), /PASS locate and approach crane/);
 assert.match(text(latest + "handset.txt"), /first page held/);
-const version = JSON.parse(text("package.json")).gameVersion;
-const report = text(latest + "size.txt");
+// Old Pages records must still agree with the RC10 edition they shipped.
+const version = "P4 RC10";
+const candidate = "docs/p5/3/";
+const edition = JSON.parse(text("package.json")).gameVersion;
+const report = text(candidate + "size.txt");
+const current = (name) => text(candidate + name + ".txt");
+assert.equal(
+  current("package").split(
+    "PASS five menu controls and offline edition " + edition,
+  ).length - 1,
+  4,
+);
+assert.match(current("package"), /PASS cached play/);
+for (const rc of ["RC6", "RC7"])
+  assert.ok(current(rc).includes("to " + edition + " retained character"));
+for (const name of ["scenes", "desktop-scenes", "gallery"])
+  assert.equal(current(name).match(/^PASS /gm)?.length, 9);
+for (const name of ["trip", "desktop"])
+  assert.equal(current(name).match(/^PASS return/gm)?.length, 3);
+assert.equal(current("defeats").match(/^PASS /gm)?.length, 6);
+assert.match(current("test"), /fail 0/);
+assert.match(current("browser"), /PASS offline journey/);
+assert.equal(current("street").match(/PASS dimensions/g)?.length, 9);
+assert.match(current("pace"), /PASS timed reading/);
+assert.match(current("return"), /PASS reopened via 江湖/);
+console.log(
+  "PASS",
+  edition,
+  "local archive, upgrades, 18 locations, 9 commissions, two paths and trials",
+);
 for (const name of ["pages", "package"]) {
   const result = text(latest + name + ".txt");
   assert.equal(
@@ -183,7 +212,7 @@ for (const folder of [proof, scroll]) {
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = text(latest + "archive.txt")
+  const [, size, hash] = text(candidate + "archive.txt")
     .trim()
     .split(" ");
   assert.equal(zip.length, Number(size));

@@ -1,0 +1,9 @@
+PASS 1440 p5.tidehall quest { 'p5.tidehall': 2 } 5
+PASS 1440 p5.tidecourt quest { 'p5.tidecourt': 2 } 5
+PASS 1440 p5.tidewild quest {} 13
+PASS 1440 p5.reedhall quest { 'p5.reedhall': 2 } 5
+PASS 1440 p5.reedcourt quest { 'p5.reedcourt': 2 } 5
+PASS 1440 p5.reedwild quest {} 13
+PASS 1440 p5.plumhall quest { 'p5.plumhall': 2 } 5
+PASS 1440 p5.plumcourt quest { 'p5.plumcourt': 2 } 5
+PASS 1440 p5.plumwild quest {} 13

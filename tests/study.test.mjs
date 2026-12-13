@@ -29,7 +29,7 @@ function legacy(locationId = "loc.valley") {
 const result = (s) => [
   s.player.arts[palm].level,
   s.player.arts[palm].xp,
-  s.book.study.fractions[palm],
+  s.book.study.fractions[palm] ?? 0,
 ];
 test("B 逐列核對開發包 99 組門檻、速率、請教", () => {
   const s = upgrade(legacy());
@@ -81,6 +81,7 @@ test("滿級、分數邊界、升級前使用舊時計", async () => {
   startActivity(b, palm);
   settle(b, h);
   assert.deepEqual(result(b), [100, 0, 0]);
+  migrateSave(b);
   assert.throws(() => startActivity(b, palm));
 });
 test("近身請教、潛能不足不扣及上限", () => {

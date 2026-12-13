@@ -191,7 +191,8 @@ export function settle(s: GameSave, delta: number, summary?: CatchUpSummary) {
           q = training(s, id, ms);
         skill.level = q.level;
         skill.xp = q.xp;
-        s.book.study.fractions[id] = q.fraction;
+        if (q.fraction) s.book.study.fractions[id] = q.fraction;
+        else delete s.book.study.fractions[id];
         a.elapsedEligibleMs += q.used;
         a.rateMilliPerSec = rate(s, id);
         const stopReason =

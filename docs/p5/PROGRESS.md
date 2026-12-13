@@ -8,3 +8,7 @@
 
 ## 第二批
 從 201cea28ae3e9238d205a1a8dcb1d59b285dcef7 接續。[修煉與舊檔報告](02.md)。修改 core、sim、main、persistence、north、schema、report 及測試。通過 50 項、兩版舊檔及 Chromium 兩種視窗。下一批依 maps.csv 接九委託、六奇遇、三試煉，追加整合測試、離線包和草稿。仍未驗實體手機。
+
+## 第三批
+
+由 92167a31e1545a1a919bc19b84f7d22ef2423a11 接續。[RC1 報告、圖錄與限制](03.md)。修改 main、sim/stories、game、combat、time、north、persistence、presentation 及打包檢查工具。完成委託、兩種奇遇選項、三試煉、稱號、滿級存檔修正及私人包。58 項 Node 測試、Python 16 項、JS 向量、建置、手機與桌面操作及快取升級通過。實體 Android 仍未測，超寬桌面效能見報告。後續僅待私人驗收。

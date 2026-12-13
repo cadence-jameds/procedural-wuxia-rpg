@@ -1,3 +1,5 @@
+import { finishVisit } from "./stories.ts";
+import { siteAt } from "../content/gates.ts";
 import { snapshot, settleBattle } from "./study.ts";
 import { foes, clans, assessment } from "../content/north.ts";
 import { letter } from "./chronicle.ts";
@@ -61,6 +63,18 @@ export function startBattle(
       p.locationId === e.locationId,
     "無法交手",
   );
+  if (id.startsWith("p5.")) {
+    const t = siteAt(p.locationId);
+    check(
+      s.book?.stories &&
+        s.book.study &&
+        t?.stage &&
+        t.npcIds[1] === id &&
+        mode === "spar" &&
+        distance2(p, e) <= R.world.interactionRangeMm ** 2,
+      "請走近試煉者或弟子",
+    );
+  }
   check(allowed === "both" || allowed === mode, "此地禁武或只許切磋");
   check(
     mode === "spar"
@@ -296,7 +310,8 @@ export function fight(s: GameSave): FightEvent[] {
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
-    if (s.book?.study) settleBattle(s, outcome);
+    if (finishVisit(s, outcome)) delete s.book!.study!.match;
+    else if (s.book?.study) settleBattle(s, outcome);
     else if (
       s.book &&
       outcome === "sparWin" &&

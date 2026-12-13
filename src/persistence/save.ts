@@ -1,3 +1,4 @@
+import { validateStories } from "../sim/stories.ts";
 import { cost, validateStudy } from "../sim/study.ts";
 import { guests } from "../content/gates.ts";
 import { validateVisits } from "../sim/visits.ts";
@@ -115,6 +116,7 @@ export function migrateSave(raw: unknown, target = 1) {
   }
   validateVisits(s);
   validateStudy(s);
+  validateStories(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -171,6 +173,7 @@ export function migrateSave(raw: unknown, target = 1) {
           .filter(
             (k) =>
               k !== "gates" &&
+              k !== "stories" &&
               k !== "study" &&
               k !== "exam" &&
               k !== "destination" &&

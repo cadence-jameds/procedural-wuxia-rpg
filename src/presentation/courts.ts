@@ -9,6 +9,7 @@ export function court(
   x: number,
   y: number,
   S: number,
+  { tree: stamp, hall }: ReturnType<typeof import("./village.ts").landscape>,
 ) {
   const { dot, line, at, path, wash, r } = brushes(
     g,
@@ -22,6 +23,18 @@ export function court(
     gold = "#dbb672",
     snow = "#f2f4e8",
     red = "#a43426";
+  // Same dry-brush stamps as the base terrain. Each courtyard catches
+  // light at a different angle, fixed to the world as the camera moves.
+  const side = t.i % 2 ? -1 : 1;
+  const stone = (x: number, y: number, k: number) =>
+    stamp(g, x, y, k, Math.floor(r(0, 2)), false, true);
+  const glow = (x: number, y: number, radius: number, color: string) => {
+    const light = g.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, color);
+    light.addColorStop(1, "#fff2c300");
+    g.fillStyle = light;
+    g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+  };
   const stroke = (d: string, c: string, w: number) => {
     g.strokeStyle = c;
     g.lineWidth = w;
@@ -40,7 +53,21 @@ export function court(
     g.beginPath();
     g.ellipse(0, y, w, h, 0, 0, 7);
     g.fill();
-    for (let j = 0; j < 150; j++) {
+    for (let j = 0; j < 200; j++) {
+      const a = r(0, 6.28),
+        u = w * Math.cos(a),
+        v = y + h * Math.sin(a);
+      dot(
+        u,
+        v,
+        r(12, 65),
+        r(4, 16),
+        j % 3 ? "#273f3b35" : "#ebe7ce45",
+        Math.atan2(-h * Math.cos(a), w * Math.sin(a)),
+      );
+      if (j % 9 === 0) stone(u, v, r(18, 50));
+    }
+    for (let j = 0; j < 300; j++) {
       const a = r(0, 6.28),
         d = r(0.1, 0.95),
         u = w * Math.cos(a) * d,
@@ -50,11 +77,15 @@ export function court(
   };
   const roof = (x: number, y: number, k = 1) =>
     at(x, y, k, () => {
-      dot(0, 2, 210, 23, "#2b201d42");
+      dot(side * 53, 18, 214, 31, "#2b201d42", 0.1 * side);
+      for (let j = 0; j < 18; j++)
+        line(-143 + j * 16, -145, -144 + j * 16, -103, 10, "#513828");
+      line(-162, -101, 162, -101, 7, ink);
       for (const a of [-140, 140]) {
         line(a, 0, a, -185, 16, wood);
         line(a, 2, a, -16, 22, ink);
-        dot(a * 0.8, -124, 13, 21, red);
+        glow(a * 0.8, -112, 92, "#ffbe4377");
+        dot(a * 0.8, -113, 13, 21, red);
         line(a * 0.8, -103, a * 0.8, -87, 3, gold);
       }
       line(-172, -140, 172, -140, 18, wood);
@@ -130,6 +161,30 @@ export function court(
     g.fillStyle = wash(-1600, 1600, "#f3f6ffda", "#dce6ede0", "#adc2c977");
     g.fillRect(-6000, -4000, 12000, 8000);
   }
+  for (const d of [-1, 1]) {
+    const edge = 530 + 36 * t.stage;
+    for (let i = 0; i < 9; i++) {
+      const a = d * r(edge, 1400),
+        b = r(-645, 534);
+      stone(a, b, r(33, 114));
+      if (i % 3 === 0) stamp(g, a, b, 74, i, t.clan.id === "reed", false);
+    }
+  }
+  if (t.i !== 2 && t.i !== 5) {
+    for (const d of [-1, 1]) {
+      const a = d * (310 + 50 * t.stage),
+        b = t.i === 0 ? -718 : -528;
+      stamp(
+        g,
+        a,
+        b,
+        t.i === 6 ? 77 : 106,
+        t.i + (d + 1) / 2,
+        t.clan.id === "reed",
+        false,
+      );
+    }
+  }
   switch (t.i) {
     case 0:
       pool(-443, 2200, 310);
@@ -156,19 +211,21 @@ export function court(
       break;
     case 2:
       road("M-2200 0Q-800 700 0 0T2100 0");
-      for (let j = 0; j < 72; j++)
-        dot(
-          r(-890, 890),
-          -600,
-          r(30, 140),
-          r(140, 360),
-          j % 3 ? "#484f49" : "#74796e",
-          0.16,
-        );
+      for (let j = 0; j < 32; j++)
+        stone(r(-890, 890), r(-622, -380), r(160, 375));
+      stone(0, -605, 470);
+      for (const d of [-1, 1])
+        stamp(g, d * 347, -535, 85, d === 1 ? 0 : 1, false, false);
       pool(-293, 530, 122);
       for (let i = 0; i < 154; i++) {
-        const a = r(-118, 118);
-        line(a, -850, a * 1.42, -300, 5, "#e0f8f764");
+        const a = r(-96, 96),
+          lip = -645 + 22 * Math.cos(a * 0.07) + r(-12, 8);
+        g.strokeStyle = i % 5 ? "#e0f8f765" : "#597d8446";
+        g.lineWidth = r(2, 8);
+        g.beginPath();
+        g.moveTo(a + 29, lip);
+        g.bezierCurveTo(a - 38, lip + 35, a * 1.23, -414, a * 1.41, -303);
+        g.stroke();
         dot(a * 1.6, -300, 46, r(4, 28), "#f7fff839");
       }
       bridge(0, -157, 1.35);
@@ -178,7 +235,7 @@ export function court(
       for (const d of [-1, 1]) {
         g.fillStyle = "#cec1a4";
         g.fillRect(d * 460 - 225, -552, 450, 336);
-        roof(d * 450, -405, 0.94);
+        hall(g, d * 450, -522, 106, d === 1);
       }
       roof(0, -252, 1.24);
       break;
@@ -203,15 +260,20 @@ export function court(
         line(a, b, a + 35, b - h, 3, "#52602bb5");
         dot(a + 35, b - h, 5, 24, "#fff4cfbf", 0.4);
       }
-      boat(0, -410);
+      pool(-706, 405, 127);
+      boat(0, -670);
       break;
     case 6:
       road("M-2400 0H2400");
       for (const d of [-1, 1]) {
-        for (let j = 1; j < 6; j++) roof(d * 256 * j, -328, 0.69);
+        for (let j = 1; j < 5; j++)
+          hall(g, d * (217 + j * 293), -412, 71, d === 1);
         tree(d * 348, -132, false);
       }
+      hall(g, 0, -463, 146, false);
       roof(0, -260, 1.14);
+      g.fillStyle = "#eee0b9";
+      g.fillRect(-64, -364, 128, 58);
       g.fillStyle = wood;
       g.font = "bold 38px serif";
       g.fillText("藥房", -39, -316);
@@ -238,7 +300,28 @@ export function court(
       line(-212, -492, 212, -492, 21, snow);
       break;
   }
-  for (let j = 0; j < 520; j++)
+  glow(
+    side * (310 - 90 * t.stage),
+    -280,
+    780,
+    [
+      "#ffd88641",
+      "#fffbd656",
+      "#c8faff39",
+      "#fbc27a4a",
+      "#74cef64a",
+      "#ffdf8d4f",
+      "#ffbd6c59",
+      "#ffcfbc64",
+      "#edffff59",
+    ][t.i],
+  );
+  for (let j = 0; j < 31; j++) {
+    const u = r(-910, 910),
+      v = r(-910, -633);
+    dot(u, v, r(100, 415), r(18, 60), "#f8f5e416", r(-0.17, 0.1));
+  }
+  for (let j = 0; j < 960; j++)
     dot(
       r(-1200, 1200),
       r(-990, 950),

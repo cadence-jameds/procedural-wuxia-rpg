@@ -7,6 +7,7 @@ import {
   foundation,
   upgrade,
 } from "./sim/study.ts";
+import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -77,6 +78,7 @@ const view = scene($("#scene")),
   shade = $("#shade"),
   cover = $("#cover"),
   game = $("#game");
+let hasOriginal = false;
 let store: Awaited<ReturnType<typeof openStore>>,
   s = fresh(),
   revision = 0,
@@ -219,7 +221,7 @@ function home() {
   cover.innerHTML =
     '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
     esc(gameVersion) +
-    '</small><div class="front"><div class="chapter">山雨初晴</div>' +
+    '</small><div class="front"><div class="chapter">初入門庭</div>' +
     actions.join("") +
     "</div>";
   paintCover();
@@ -261,7 +263,9 @@ function vital(a: ActorState) {
           ? realms[a.realm]
           : npc[a.id].hostile
             ? "敵手"
-            : "切磋") +
+            : siteAt(a.locationId)?.stage === 2
+              ? "試煉"
+              : "切磋") +
     "</small></b>" +
     line("氣血", "hp") +
     line("內力", "mp")
@@ -596,7 +600,8 @@ function forecast(id: string) {
   if (!loc[s.player.locationId].safe) return hint(f.name + " · 此地不宜閉關");
   const ms =
     R.training.capMs - (a?.targetArtId === id ? a.elapsedEligibleMs : 0);
-  const q = training(s, id, ms);
+  const q = training(s, id, ms),
+    seconds = Math.ceil(q.eta / 1000);
   return hint(
     f.name +
       "取自" +
@@ -609,13 +614,17 @@ function forecast(id: string) {
       (v.level >= art[id].levelGate
         ? "已達修煉門檻"
         : q.level === v.level
-          ? "本輪無法升級，尚差 " +
+          ? "升至 " +
+            (v.level + 1) +
+            " 級約需 " +
+            Math.ceil(seconds / 60) +
+            " 分。本輪無法升級，尚差 " +
             (cost(v.level) - q.xp - q.fraction / 1e8).toFixed(5) +
             " 點"
           : "約 " +
-            Math.floor(q.eta / 60000) +
+            Math.floor(seconds / 60) +
             " 分 " +
-            Math.ceil((q.eta % 60000) / 1000) +
+            (seconds % 60) +
             " 秒升至 " +
             (v.level + 1) +
             " 級") +
@@ -838,7 +847,7 @@ function person(id: string) {
                             ) +
                             ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)
-                              ? hint("今日已領切磋所得。")
+                              ? hint("今日已通過考校。")
                               : btn("exam", "師門考校", "primary"))
                           : hint("完成兩封急信後回來。") +
                             btn("north:inherit", "求授真傳")
@@ -980,7 +989,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
-        btn("original", "匯出升級前存檔"),
+        hasOriginal ? btn("original", "匯出升級前存檔") : "",
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
       hint(
@@ -1068,7 +1077,8 @@ function visitMenu() {
   const g = s.book!.gates!;
   return clans
     .map((c) => {
-      const list = sites.filter((t) => t.clan === c);
+      const list = sites.filter((t) => t.clan === c),
+        v = completion(s, list);
       return block(
         "<b>" +
           c.name +
@@ -1078,6 +1088,15 @@ function visitMenu() {
           list.flatMap((t) => t.relics).filter((r) => g.found.includes(r.id))
             .length +
           "/9" +
+          hint(
+            "委託 " +
+              v.jobs +
+              "/3 · 奇遇 " +
+              v.notes +
+              "/2 · 試煉" +
+              (v.won ? "已過" : "未過") +
+              (v.title ? "　【" + v.title + "】" : ""),
+          ) +
           list
             .map(
               (t) =>
@@ -1085,6 +1104,19 @@ function visitMenu() {
                 btn("travel:" + t.id, t.name) +
                 " " +
                 record(t) +
+                hint(
+                  jobs[t.i][0] +
+                    " · " +
+                    jobHint(t) +
+                    (status(s, t).note
+                      ? "<br>《" +
+                        status(s, t).note![1] +
+                        "》" +
+                        status(s, t).note![2]
+                      : status(s, t).event
+                        ? "<br>奇遇待決 · " + t.relics[2].name
+                        : ""),
+                ) +
                 "</p>",
             )
             .join(""),
@@ -1123,7 +1155,102 @@ function itemPanel(id: string) {
   show(
     "relic",
     r.name,
-    block(r.text + "<p>" + record(t) + "</p>") + btn("map", "翻看地圖"),
+    block(r.text + "<p>" + record(t) + "</p>") +
+      (id === t.relics[2].id ? episode(t) : "") +
+      btn("map", "翻看地圖"),
+  );
+}
+function jobHint(t: Site) {
+  const a = status(s, t),
+    e = s.actors[t.npcIds[1]].name,
+    h = s.actors[t.npcIds[0]].name;
+  if (a.done) return "已交付";
+  if (!a.accepted) return "找" + h + "接取";
+  if (a.ready) return "回報" + h;
+  return (
+    (!a.surveyed
+      ? (t.stage === 2
+          ? "調查任一物件"
+          : "查明" + t.relics[0].name + "、" + t.relics[1].name) + "。"
+      : "") +
+    (a.proof
+      ? ""
+      : !t.stage
+        ? "詢問" + e
+        : t.stage === 1
+          ? "與" + e + "切磋，不論勝負"
+          : "勝過" + e)
+  );
+}
+function episode(t: Site) {
+  const a = status(s, t),
+    v = a.event;
+  if (!v) return "";
+  if (a.note)
+    return block("行記 · 《" + a.note[1] + "》<p>" + a.note[2] + "</p>");
+  return block(
+    "<b>奇遇</b><p>" +
+      v[0] +
+      "</p>" +
+      row(
+        btn("story:" + a.k + ".left", v[1][0]),
+        btn("story:" + a.k + ".right", v[2][0]),
+      ) +
+      hint("擇一記入行記，也可日後再來。"),
+  );
+}
+function exchange(t: Site, id: string, intro: string) {
+  const a = status(s, t),
+    [name, request, reply] = jobs[t.i];
+  if (id === t.npcIds[0]) {
+    const next = sites[t.i + (t.stage === 2 ? -2 : 1)];
+    if (a.done)
+      return block(
+        "「多謝相助。" +
+          (t.stage === 2
+            ? "回" +
+              next.name +
+              "，替我向" +
+              s.actors[next.npcIds[0]].name +
+              "問好。"
+            : "往" +
+              next.name +
+              "走，" +
+              s.actors[next.npcIds[0]].name +
+              "正等著你。") +
+          "」" +
+          hint(name + " · 已交付") +
+          btn("travel:" + next.id, "往" + next.name),
+      );
+    return block(
+      "「" +
+        request +
+        "」<p><b>" +
+        name +
+        "</b> · 潛能 5</p>" +
+        (!a.accepted
+          ? btn("story:" + a.k + ".accept", "接下委託", "primary")
+          : a.ready
+            ? btn("story:" + a.k + ".report", "交付委託", "primary")
+            : hint(jobHint(t))),
+    );
+  }
+  return block(
+    "「" +
+      (a.proof ? reply : intro) +
+      "」" +
+      (a.note ? hint("「" + a.note[2] + "」") : "") +
+      (t.stage === 2
+        ? hint(
+            t.clan.style +
+              " · " +
+              t.clan.finish +
+              "。點到為止，" +
+              (a.proof ? "再戰無獎。" : "首勝得 8 潛能。"),
+          ) + btn("battle:spar", "挑戰試煉", "red")
+        : t.stage
+          ? btn("battle:spar", "友好切磋")
+          : ""),
   );
 }
 function gatePerson(t: Site, id: string) {
@@ -1142,7 +1269,7 @@ function gatePerson(t: Site, id: string) {
             Math.ceil(Math.sqrt(distance2(a, s.player)) / 1000) +
             " 公尺。",
         ) + btn("approach:" + id, "走近交談")
-      : block("「" + intro + "」") +
+      : exchange(t, id, intro) +
           block(
             (s.book!.teacher === master
               ? "師父"
@@ -1388,6 +1515,18 @@ function tasks() {
     "委託",
     btn("visits", "訪門 · 三派地誌") +
       block("<b>行路指引</b><p>" + adviceSafe() + "</p>") +
+      sites
+        .filter((t) => status(s, t).accepted && !status(s, t).done)
+        .map((t) =>
+          block(
+            "<b>" +
+              jobs[t.i][0] +
+              "</b>" +
+              hint(jobHint(t)) +
+              btn("travel:" + t.id, t.name),
+          ),
+        )
+        .join("") +
       dispatch() +
       C.quests
         .map((q) => {
@@ -1551,6 +1690,8 @@ async function act(action: string) {
       settings();
       notify("已保存");
       return;
+    case "story":
+      return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
     case "original": {
@@ -1877,8 +2018,11 @@ async function enter(next: GameSave, returning: boolean) {
       (!next.book?.gates || !(await store.read("preP5")))
         ? structuredClone(next)
         : undefined;
-    s = upgrade(openGates(expand(returning ? catchUp(next, wall()) : next)));
+    s = openStories(
+      upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
+    );
     await checkpoint(backup);
+    if (backup) hasOriginal = true;
     view.reset();
     playing = true;
     cover.hidden = true;
@@ -1940,6 +2084,7 @@ async function frame(now: number) {
         control();
         const inputs = pending.splice(0, 32),
           old = s.player.locationId,
+          priorOverflow = s.book?.letters.find((x) => x.startsWith("潛能已滿")),
           activity = !!s.offlineActivity;
         const { events, errors } = step(
           s,
@@ -2002,13 +2147,23 @@ async function frame(now: number) {
               : "已保存",
           );
         if (inputs.length) current();
+        const overflow = s.book?.letters.find((x) => x.startsWith("潛能已滿"));
+        if (overflow && overflow !== priorOverflow) notify(overflow);
+        else if (
+          !errors.length &&
+          inputs.some(
+            (x) => x.type === "Interact" && x.targetId.startsWith("lesson."),
+          )
+        )
+          notify(s.book!.letters[0]);
         if (events.length) {
           view.receive(events);
           if (
             events.some(
               (v) => v.type === "CombatEnded" && v.outcome === "sparWin",
             ) &&
-            s.book?.letters[0]?.startsWith("師門考校")
+            s.book?.letters[0] &&
+            /^(師門考校|試煉初勝|潛能已滿)/.test(s.book.letters[0])
           )
             notify(s.book.letters[0]);
         }
@@ -2061,6 +2216,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  hasOriginal = !!(await store.read("preP5"));
   const entry = await store.read();
   if (entry) {
     s = await unpack(entry);

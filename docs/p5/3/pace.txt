@@ -1,0 +1,2 @@
+PASS timed reading, hold and resume 34 90
+PASS post-battle reading and jump to final result

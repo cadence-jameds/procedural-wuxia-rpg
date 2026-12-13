@@ -1,3 +1,4 @@
+import { openStories } from "../src/sim/stories.ts";
 import { openGates } from "../src/sim/visits.ts";
 import { upgrade } from "../src/sim/study.ts";
 import { expand } from "../src/sim/chronicle.ts";
@@ -97,7 +98,7 @@ async function measure(s, name) {
     s.eventJournal.length,
   );
 }
-let s = upgrade(openGates(expand(fresh())));
+let s = openStories(upgrade(openGates(expand(fresh()))));
 await measure(s, "initial");
 startActivity(s, "art.palm");
 for (let i = 0; i < 20 * 36000; i++) step(s);
