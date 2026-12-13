@@ -17,7 +17,28 @@ for (const path of [
 const proof = process.env.PROOF ?? "docs/p4/";
 // Keep historical RC1 journey and balance evidence separate from RC6.
 const scroll = process.env.PROCEDURAL_PROOF ?? "docs/rc6/";
-const report = text(scroll + "size.txt");
+const latest = "docs/rc7/";
+const version = JSON.parse(text("package.json")).gameVersion;
+const report = text(latest + "size.txt");
+for (const name of ["pages", "package"]) {
+  const result = text(latest + name + ".txt");
+  assert.equal(
+    result.split("PASS five menu controls and offline edition " + version)
+      .length - 1,
+    4,
+  );
+  assert.match(result, /PASS cached play/);
+}
+assert.ok(
+  text(latest + "upgrade.txt").includes(
+    "to " + version + " retained character",
+  ),
+);
+assert.match(text(latest + "return.txt"), /PASS reopened via 江湖/);
+assert.match(text(latest + "tests.txt"), /fail 0/);
+assert.match(text(latest + "lifecycle.txt"), /PASS T24/);
+assert.match(text(latest + "browser.txt"), /PASS offline journey/);
+
 for (const [, file, hash] of report.matchAll(
   /^(dist\/\S+) \d+ \d+ \d+ ([a-f0-9]{64})$/gm,
 )) {
@@ -141,13 +162,13 @@ for (const folder of [proof, scroll]) {
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = text(scroll + "archive.txt")
+  const [, size, hash] = text(latest + "archive.txt")
     .trim()
     .split(" ");
   assert.equal(zip.length, Number(size));
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }
 console.log(
-  "PASS procedural painting, offline RC4/5 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
+  "PASS RC7 edition, news return, RC6 upgrade and historical checks for procedural painting, offline RC4/5 upgrade, report links, build hashes, 25 indexed rows, both journeys, unique rewards, four viewports, 11 moves, simulation and profiles" +
     (archive ? ", ZIP hash" : ""),
 );

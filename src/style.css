@@ -1426,3 +1426,15 @@ body[data-hour="night"] #scene:after {
     grid-row: 1;
   }
 }
+
+#cover .edition {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  color: #75402f;
+  font:
+    600 clamp(14px, 1.7vh, 20px) / 1.4 Georgia,
+    serif;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 4px #fff6e2;
+}

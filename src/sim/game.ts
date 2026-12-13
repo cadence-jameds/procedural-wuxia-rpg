@@ -66,14 +66,19 @@ export function loadout(p: ActorState, v: ActorState["loadout"]) {
   );
   p.loadout = { ...v };
 }
+// Reading is also available while the return summary has frozen the game clock.
+export function readNews(s: GameSave, id: string) {
+  const event = s.eventJournal.find((e) => e.eventId === id);
+  check(event, "查無此消息");
+  event.read = true;
+  return event;
+}
 function execute(s: GameSave, c: Command) {
   const p = s.player,
     b = bag(s),
     near = (id: string) => check(close(s, id), "請先走近對方");
   if (c.type === "ReadNews") {
-    const e = s.eventJournal.find((x) => x.eventId === c.eventId);
-    check(e, "查無此消息");
-    e.read = true;
+    readNews(s, c.eventId);
     return;
   }
   if (c.type === "Retreat") return retreat(s);

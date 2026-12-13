@@ -1,5 +1,6 @@
 // Run after build:pages with the previous gh-pages commit available locally.
 import { chromium } from "playwright-core";
+import meta from "../package.json" with { type: "json" };
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -8,9 +9,13 @@ import { once } from "node:events";
 import { extname } from "node:path";
 const base = "/procedural-wuxia-rpg/",
   roadTest = process.argv.includes("--road"),
+  compactTest = process.argv.includes("--compact"),
+  from = roadTest ? "RC4" : compactTest ? "RC5" : "RC6",
   previous = roadTest
     ? "50cd72e17df8cca07f4a6f6a1d9f1ad10ab123c3"
-    : "d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d";
+    : compactTest
+      ? "d5716e53f3bad2ccd4287f0ff19a0e2e2b64995d"
+      : "9447de9ac071a63ef661342ec972e8a1606d30f8";
 const git = (...args) => execFileSync("git", args);
 const before = new Map(
   git("ls-tree", "-r", "--name-only", previous)
@@ -117,8 +122,8 @@ try {
     console.log("RC4 saved on former road at", road.player.zMm, "mm");
   } else {
     assert.equal(road.player.locationId, "loc.market");
-    assert.equal(road.player.zMm, -48000);
-    console.log("RC5 saved at market", road.player.zMm);
+    assert.equal(road.player.zMm, compactTest ? -48000 : -192000);
+    console.log(from, "saved at market", road.player.zMm);
   }
   files = after;
   await p.evaluate(async () => {
@@ -131,6 +136,10 @@ try {
   p = await ctx.newPage();
   await ctx.setOffline(true);
   assert((await p.goto(url)).fromServiceWorker());
+  assert.equal(
+    await p.locator("#cover .edition").innerText(),
+    meta.gameVersion,
+  );
   await act("continue");
   await p.getByText(/離開/).first().waitFor();
   await act("close");
@@ -144,7 +153,7 @@ try {
   );
   assert.deepEqual(landed.inventories, road.inventories);
   console.log(
-    "RC6",
+    meta.gameVersion,
     landed.player.locationId,
     landed.player.zMm,
     "inventory unchanged",
@@ -162,9 +171,12 @@ try {
   });
   assert.deepEqual(art, [1, 0]);
   console.log(
-    roadTest ? "PASS Pages RC4" : "PASS Pages RC5",
+    "PASS Pages",
+    from,
     previous,
-    "to RC6, retained character, offline 臂力, 1 cache, 0 images",
+    "to",
+    meta.gameVersion,
+    "retained character, offline version and 臂力, 1 cache, 0 images",
   );
 } finally {
   await browser.close();

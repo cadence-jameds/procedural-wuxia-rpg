@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { gameVersion } from "../package.json";
 import { itinerary, portals } from "./world/portals.ts";
 import { areas } from "./world/regions.ts";
 import { guides } from "./presentation/street.ts";
@@ -35,7 +36,7 @@ import {
 } from "./content/data.ts";
 import type { ActorState, GameSave } from "./content/types.ts";
 import { bag, create, stats, need } from "./core/math.ts";
-import { step, command, close, chest, price } from "./sim/game.ts";
+import { step, command, close, chest, price, readNews } from "./sim/game.ts";
 import type { Input } from "./sim/game.ts";
 import { rate, catchUp } from "./sim/time.ts";
 import { distance2, anchor, present, point } from "./world/world.ts";
@@ -136,7 +137,25 @@ function notify(msg: string) {
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => (el.hidden = true), 2700);
 }
+// Only the two news lists can be parents. Never re-enter the game to go back.
+const trail: { page: "summary" | "news"; top: number; paused: boolean }[] = [];
+function rememberList() {
+  if (page === "summary" || page === "news")
+    trail.push({ page, top: $("article").scrollTop, paused });
+}
+function returnLabel() {
+  return trail.at(-1)?.page === "summary" ? "返回歸來摘要" : "返回江湖紀事";
+}
+function back() {
+  const parent = trail.pop();
+  if (!parent) return hide();
+  paused = parent.paused;
+  if (parent.page === "summary") summary();
+  else gazette();
+  $("article").scrollTop = parent.top;
+}
 function hide() {
+  trail.length = 0;
   shade.hidden = true;
   page = "";
   paused = false;
@@ -150,7 +169,10 @@ function show(name: string, title: string, html: string, locked = false) {
   shade.dataset.page = name;
   shade.hidden = false;
   $("#bar h2").textContent = title;
-  $("#bar button").hidden = locked;
+  const dismiss = $("#bar button");
+  dismiss.hidden = locked;
+  dismiss.textContent = trail.length ? "←" : "×";
+  dismiss.setAttribute("aria-label", trail.length ? returnLabel() : "關閉");
   panel.innerHTML = html;
   $("article").scrollTop = top;
 }
@@ -167,7 +189,9 @@ function home() {
     btn("settings", "遊戲設定"),
   ];
   cover.innerHTML =
-    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><div class="front"><div class="chapter">山雨初晴</div>' +
+    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
+    esc(gameVersion) +
+    '</small><div class="front"><div class="chapter">山雨初晴</div>' +
     actions.join("") +
     "</div>";
   paintCover();
@@ -363,7 +387,8 @@ function newsList(latest = false) {
       .map((e) =>
         block(
           hint(
-            (e.status === "history" ? "史料" : e.read ? "已讀" : "未讀") +
+            (e.status === "history" ? "史料 · " : "") +
+              (e.read ? "已讀" : "未讀") +
               " · " +
               loc[e.locationId].name +
               " · 第 " +
@@ -435,9 +460,13 @@ function summary() {
         ),
     ) +
       newsList(true) +
-      (q.eventIds.length > 3 ? btn("news", "查閱全部紀事") : "") +
-      btn("close", s.activeCombat ? "繼續交手" : "繼續行旅", "primary"),
-    true,
+      (trail.length
+        ? btn("close", returnLabel(), "primary")
+        : (q.eventIds.length > R.jianghu.summaryLimit
+            ? btn("news", "查閱全部紀事")
+            : "") +
+          btn("close", s.activeCombat ? "繼續交手" : "繼續行旅", "primary")),
+    !trail.length,
   );
 }
 const adviceSafe = () => esc(advice(s));
@@ -1027,17 +1056,25 @@ function gazette() {
   show(
     "news",
     "江湖紀事",
-    block(
-      "<b>北境足跡 " +
-        b.visited.length +
-        " / 6　試煉 " +
-        b.victories.length +
-        " / 3</b>" +
-        hint(clans.map((c) => c.name + " " + s.factions[c.id]).join("　")) +
-        (b.teacher
-          ? "師承 · " + s.actors[b.teacher].name + "　交情 " + pFavor(b.teacher)
-          : "白沙鎮、石渡與藥泉谷均有師父授藝。"),
-    ) +
+    (trail.length
+      ? btn("close", returnLabel())
+      : s.lastSummary
+        ? btn("recap", "查看本次歸來摘要")
+        : "") +
+      block(
+        "<b>北境足跡 " +
+          b.visited.length +
+          " / 6　試煉 " +
+          b.victories.length +
+          " / 3</b>" +
+          hint(clans.map((c) => c.name + " " + s.factions[c.id]).join("　")) +
+          (b.teacher
+            ? "師承 · " +
+              s.actors[b.teacher].name +
+              "　交情 " +
+              pFavor(b.teacher)
+            : "白沙鎮、石渡與藥泉谷均有師父授藝。"),
+      ) +
       newsList() +
       "<h3>江湖快報</h3>" +
       b.letters.map((l) => block(esc(l))).join(""),
@@ -1188,7 +1225,7 @@ async function act(action: string) {
       return;
     }
     case "close":
-      hide();
+      back();
       return;
     case "pause":
       paused = true;
@@ -1274,18 +1311,32 @@ async function act(action: string) {
       return tasks();
     case "shop":
       return shop();
+    case "recap":
+      rememberList();
+      summary();
+      return;
     case "news":
+      rememberList();
       gazette();
       return;
     case "read": {
-      const e = s.eventJournal.find((x) => x.eventId === id)!;
-      send({ type: "ReadNews", eventId: id });
+      const e = readNews(s, id);
+      rememberList();
       show(
         "detail",
         loc[e.locationId].name,
-        block(bulletin(e.locationId)) +
-          btn("close", paused ? "繼續行旅" : "知道了"),
+        block(
+          hint(
+            "第 " + e.slot + " 期" + (e.status === "history" ? " · 史料" : ""),
+          ) +
+            "<p>" +
+            esc(news(e)) +
+            "</p>",
+        ) +
+          block("<b>當地現況</b><p>" + esc(bulletin(e.locationId)) + "</p>") +
+          btn("close", returnLabel(), "primary"),
       );
+      await checkpoint();
       return;
     }
     case "log":
@@ -1428,7 +1479,7 @@ pad.onlostpointercapture = () => {
 };
 window.onkeydown = (e) => {
   if (e.key === "Escape" && !failed) {
-    if (page) hide();
+    if (page) back();
     else if (playing) void act("pause");
     return;
   }

@@ -1,6 +1,7 @@
 """Bundle an already-verified dist with a local-only launcher."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+from json import loads
 from sys import argv
 from hashlib import sha256
 
@@ -8,7 +9,9 @@ root = Path(__file__).resolve().parents[1]
 players = sorted(x for x in (root / "dist").rglob("*") if x.is_file())
 assert len(players) == 4
 target = Path(argv[1])
-info = """青溪行記　P4 RC6
+version = loads((root / "package.json").read_text(encoding="utf-8"))["gameVersion"]
+assert any(version.encode() in src.read_bytes() for src in players if src.suffix == ".js"), "請先建置目前版號"
+info = f"""青溪行記　{version}
 
 解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器。
 其他系統請在解壓資料夾開啟終端機，執行 node play.mjs。

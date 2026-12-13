@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import meta from "../package.json" with { type: "json" };
 import assert from "node:assert/strict";
 const b = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -25,6 +26,8 @@ try {
   const start = performance.now();
   await p.goto(url);
   await act("new").waitFor();
+  const edition = p.locator("#cover .edition");
+  assert.equal(await edition.innerText(), meta.gameVersion);
   console.log(
     "Chromium",
     b.version(),
@@ -59,6 +62,15 @@ try {
   ]) {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(420);
+    assert.equal(await edition.innerText(), meta.gameVersion);
+    const stamp = await edition.boundingBox();
+    assert.ok(
+      stamp &&
+        stamp.x >= 0 &&
+        stamp.y >= 0 &&
+        stamp.x + stamp.width <= width &&
+        stamp.y + stamp.height <= height,
+    );
     for (const id of ["continue", "new", "import", "export", "settings"]) {
       const el = act(id);
       await el.scrollIntoViewIfNeeded();
@@ -72,7 +84,12 @@ try {
           box.y + box.height <= height + 1,
       );
     }
-    console.log(width, height, "PASS five menu controls after resize");
+    console.log(
+      width,
+      height,
+      "PASS five menu controls and offline edition",
+      meta.gameVersion,
+    );
   }
   await tap("continue");
   await p.getByText(/離開/).first().waitFor();

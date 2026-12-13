@@ -69,7 +69,9 @@ for (const f of source.filter((f) => f.endsWith(".ts"))) {
   for (const [, id] of code.matchAll(/from\s+["']([^"']+)["']/g))
     assert.ok(
       id.startsWith(".") &&
-        (/\.ts$/.test(id) || data.some((x) => id.endsWith("/" + x))),
+        (id === "../package.json" ||
+          /\.ts$/.test(id) ||
+          data.some((x) => id.endsWith("/" + x))),
       id,
     );
 }

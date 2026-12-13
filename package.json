@@ -1,5 +1,6 @@
 {
   "name": "qingxi",
+  "gameVersion": "P4 RC7",
   "private": true,
   "type": "module",
   "engines": {
