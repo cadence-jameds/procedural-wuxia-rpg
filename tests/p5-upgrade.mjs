@@ -14,6 +14,7 @@ const base = "/procedural-wuxia-rpg/",
     RC7: "5d14693",
     RC10: "cf5ad3d",
     RC1: "bb47049",
+    RC2: "be83a61",
   }[from];
 const rc1 = from === "RC1";
 const historical = process.env.RC1_DIR + "/dist-pages" + base;
@@ -172,7 +173,10 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  assert.deepEqual(await read(rc1 ? "preRC2" : "preP5"), road);
+  if (from === "RC2") {
+    assert.deepEqual(landed.player.arts, road.player.arts);
+    assert.deepEqual(landed.book.study, road.book.study);
+  } else assert.deepEqual(await read(rc1 ? "preRC2" : "preP5"), road);
   assert.equal(landed.rulesVersion, 5);
   assert.equal(landed.book.study.edition, 2);
   if (rc1) {

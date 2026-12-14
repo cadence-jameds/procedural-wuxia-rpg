@@ -72,6 +72,15 @@ async function person(id) {
     ),
   );
 }
+async function checkResult(code, label) {
+  await tap("log");
+  assert.match(await p.locator("#bar").innerText(), new RegExp(label));
+  assert.match(await p.locator("#panel").innerText(), /最高傷害/);
+  await shot(code + "-" + label);
+  await p.locator("#panel summary").tap();
+  assert.ok((await p.locator("details p").count()) > 0);
+  await tap("close");
+}
 try {
   for (const t of sites) {
     const k = "p5." + t.code,
@@ -109,7 +118,8 @@ try {
         await p.waitForTimeout(950);
         if (t.stage === 2) await shot("battle-" + t.code);
         await act("retreat").waitFor({ state: "hidden", timeout: 45000 });
-        if (width === 390) await p.locator("#log .fold").tap();
+        await checkResult(t.code, "勝利");
+        await p.locator("#log .fold").tap();
       } else await tap("close");
       assert.ok((await read()).book.stories.proof.includes(k));
       await person(host);
@@ -143,6 +153,7 @@ try {
         if (mode === "retreat") await tap("retreat");
         await act("retreat").waitFor({ state: "hidden", timeout: 45000 });
         await p.waitForTimeout(420);
+        await checkResult(t.code, mode === "loss" ? "敗北" : "撤退");
         const result = await read();
         assert.equal(result.book.study.potential, 0);
         assert.ok(result.player.hp > 0);

@@ -64,6 +64,7 @@ import type { Input } from "./sim/game.ts";
 import { rate, catchUp } from "./sim/time.ts";
 import { distance2, anchor, present, point } from "./world/world.ts";
 import { scene } from "./presentation/scene.ts";
+import { ledger } from "./presentation/recap.ts";
 import { battleScroll } from "./presentation/scroll.ts";
 import { news } from "./presentation/log.ts";
 import { openStore, unpack, readFile } from "./persistence/save.ts";
@@ -316,6 +317,7 @@ function pendingDrop() {
       ]?.locationId === s.player.locationId,
   );
 }
+const duel = ledger();
 const scrollFeed = battleScroll(game);
 function hud() {
   const p = s.player,
@@ -381,7 +383,11 @@ function hud() {
   trackHUD();
   const log = $("#log div");
   const caption = $("#log button"),
-    captionText = b || game.classList.contains("reading") ? "戰報" : "行記";
+    captionText = b
+      ? "戰報"
+      : game.classList.contains("reading")
+        ? "戰果"
+        : "行記";
   if (caption.textContent !== captionText) caption.textContent = captionText;
   const period = ["dawn", "day", "dusk", "night"][
     Math.floor((s.activeTick % R.world.dayTicks) / (R.world.dayTicks / 4))
@@ -1311,7 +1317,7 @@ function visitMenu() {
     })
     .join("");
 }
-function localGuide() {
+function localGuide(withButtons = true) {
   const t = siteAt(s.player.locationId),
     g = s.book!.gates!;
   if (!t) return "";
@@ -1323,7 +1329,7 @@ function localGuide() {
       "<p>" +
       t.view +
       "</p>" +
-      t.relics
+      (withButtons ? t.relics : [])
         .map((r) =>
           btn(
             "find:" + r.id,
@@ -1583,7 +1589,7 @@ function localMap() {
       return `<path d="M${u} ${v}L${x} ${y}" stroke="#65472c"/><circle cx="${u}" cy="${v}" r="4" fill="#4a3622"/><g transform="translate(${x} ${y})" data-local="${m.action}"><circle r="25" fill="transparent"/><circle r="17" fill="${m.action.startsWith("travel") ? "#956119" : m.name.includes("已查") ? "#777362" : "#235247"}"/><text y="7">${i + 1}</text></g>`;
     })
     .join("");
-  return `<svg class="nearby" viewBox="0 0 400 400"><polygon points="${a.coast.map(([x, y]) => [200 + x * k, 200 + y * k].join(",")).join(" ")}" fill="#e6d5af" stroke="#765932"/>${pins}<g transform="translate(${pos(p)})"><circle r="16" fill="#a23420"/><text y="7">我</text></g></svg>${hint("朱砂為所在 · 金色為傳送陣 · ◆ 委託目標")}<div class="marks">${marks.map((m, i) => btn(m.action, i + 1 + "　" + m.name)).join("")}</div>${localGuide()}`;
+  return `<svg class="nearby" viewBox="0 0 400 400"><polygon points="${a.coast.map(([x, y]) => [200 + x * k, 200 + y * k].join(",")).join(" ")}" fill="#e6d5af" stroke="#765932"/>${pins}<g transform="translate(${pos(p)})"><circle r="16" fill="#a23420"/><text y="7">我</text></g></svg>${hint("朱砂為所在 · 金色為傳送陣 · ◆ 委託目標")}<div class="marks">${marks.map((m, i) => btn(m.action, i + 1 + "　" + m.name)).join("")}</div>${localGuide(false)}`;
 }
 function showMap() {
   const p = s.player,
@@ -2311,11 +2317,31 @@ async function act(action: string) {
     case "visits":
       if (page !== "visits") rememberList();
       return visits();
-    case "log":
+    case "result":
+    case "log": {
+      const result = duel.result;
+      if (result && (k === "result" || game.classList.contains("reading"))) {
+        if (k === "result") rememberList();
+        return show(
+          "result",
+          "交手結算 · " + result.title,
+          result.rows
+            .map((x, i) =>
+              i === 0 || i === 3 || x.startsWith("熟練度")
+                ? "<h3>" + esc(x) + "</h3>"
+                : "<div>" + esc(x) + "</div>",
+            )
+            .join("") +
+            '<details class="folio"><summary>展開完整戰報</summary>' +
+            result.lines.map((t) => "<p>" + esc(t) + "</p>").join("") +
+            "</details>",
+        );
+      }
       show(
         "log",
         "行旅戰報",
-        btn("visits", "訪門 · 三派地誌", "primary") +
+        (result ? btn("result", "上回交手 · " + result.title, "red") : "") +
+          btn("visits", "訪門 · 三派地誌", "primary") +
           block(
             "<b>下一步</b><p>" +
               adviceSafe() +
@@ -2332,6 +2358,7 @@ async function act(action: string) {
             .join(""),
       );
       return;
+    }
     case "style":
       return send({
         type: "SetLoadout",
@@ -2514,6 +2541,7 @@ async function enter(next: GameSave, returning: boolean) {
   try {
     await writes;
     scrollFeed.reset();
+    duel.resume(next);
     const backup =
       returning &&
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
@@ -2593,10 +2621,13 @@ async function frame(now: number) {
           priorOverflow = s.book?.letters.find((x) => x.startsWith("潛能已滿")),
           oldGoal = s.book?.destination,
           activity = !!s.offlineActivity;
+        const enemy = s.activeCombat && s.actors[s.activeCombat.actorIds[1]];
+        const before = enemy ? { hp: enemy.hp, mp: enemy.mp } : undefined;
         const { events, errors } = step(
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
+        duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||
           events.length ||
