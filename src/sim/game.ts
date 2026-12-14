@@ -416,7 +416,8 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
   for (const q of Object.values(s.quests))
     if (q.state === "accepted" && q.acceptedTick !== s.activeTick)
       q.state = "inProgress";
-  const battle = s.activeCombat;
+  const battle = s.activeCombat,
+    challenge = s.book?.river?.duel?.mode;
   if (
     !battle &&
     !s.offlineActivity &&
@@ -433,6 +434,23 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
   const events = battle ? fight(s) : [];
   for (const e of events) {
     remember(s, e);
+    if (challenge && e.type === "CombatEnded" && s.book?.river?.notice) {
+      const action = (
+        {
+          field: "野外交手",
+          death: "死鬥",
+          wager: "決鬥",
+          settle: "迎戰",
+          spar: "切磋",
+        } as Record<string, string>
+      )[challenge];
+      s.journal.at(-1)!.params.text =
+        "【" +
+        action +
+        (e.outcome === "sparWin" ? "得勝" : "惜敗") +
+        "】" +
+        s.book.river.notice;
+    }
     if (e.type === "CombatEnded" && e.outcome === "victory")
       objective(s, battle!.actorIds[1]);
   }

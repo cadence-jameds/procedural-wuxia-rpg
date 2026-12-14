@@ -1,3 +1,4 @@
+import { openRiver } from "../src/sim/river.ts";
 import { activateRC2 } from "../src/sim/revision.ts";
 import { openStories } from "../src/sim/stories.ts";
 import { openGates } from "../src/sim/visits.ts";
@@ -99,7 +100,9 @@ async function measure(s, name) {
     s.eventJournal.length,
   );
 }
-let s = activateRC2(openStories(upgrade(openGates(expand(fresh())))));
+let s = openRiver(
+  activateRC2(openStories(upgrade(openGates(expand(fresh()))))),
+);
 await measure(s, "initial");
 startActivity(s, "art.palm");
 for (let i = 0; i < 20 * 36000; i++) step(s);

@@ -6,7 +6,7 @@
 
 |上游位置與呼叫|本作取捨|
 |---|---|
-|feature/skill.c、attribute.c，enable → map_skill，perform → query_skill_mapped，技能的 valid_enable、valid_learn、query_action|分開已學與裝配，依條件選招，保留本作六屬性、帧序與招式模板|
+|feature/skill.c、attribute.c，enable → map_skill，perform → query_skill_mapped，技能的 valid_enable、valid_learn、query_action|分開已學與裝配，依條件選招，保留本作六屬性、幀序與招式模板|
 |feature/apprentice.c，apprentice → recruit_apprentice → assign_apprentice，learn → can_learn_from、query_skill，practice → auto_lian|師承與已學技能分開。learn.c 第125行師父等級扣 betrayer/times × 2。扣除最多十級與贖罪是本作設定|
 |expell → skill_expell_penalty，multi_family_master 記錄學習及家族欄位|採單一現役籍貫，離門保留所學，不搬用原版處罰|
 |fight_ob 與 kill_ob，combat_do_attack、do_damage、skill_power、combat_hatred|區分切磋與死鬥，單機加入雙方同意的賭約。保留本作五次亂數判定|

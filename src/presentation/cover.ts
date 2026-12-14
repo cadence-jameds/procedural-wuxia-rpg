@@ -1,4 +1,4 @@
-import { issue } from "../content/chapters.ts";
+import { issue } from "../chapters.ts";
 import { brushes, paper } from "./ink.ts";
 import { traveller } from "./traveller.ts";
 import { bleed, mountains, pine } from "./shanshui.ts";

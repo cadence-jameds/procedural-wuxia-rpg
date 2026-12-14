@@ -351,3 +351,31 @@ test("所有散傳與外派可從書肆研讀並配置，裝備逐件試穿", as
   }
   await unpack(await pack(s));
 });
+import { npc } from "../src/content/data.ts";
+test("全名冊切磋、街頭三人與商人職務", async () => {
+  const world = fresh();
+  for (let i = 1; !world.regionEvents.visitor && i <= 32; i++) {
+    const next = catchUp(world, i * 7200000);
+    Object.assign(world, next);
+  }
+  assert.ok(world.regionEvents.visitor);
+  for (const id of Object.keys(world.actors).filter((id) => !npc[id].hostile)) {
+    const s = structuredClone(world);
+    visit(s, id);
+    act(s, "spar:" + id);
+    await unpack(await pack(s));
+    assert.equal(s.activeCombat.actorIds[1], id);
+    act(s, { type: "Retreat" });
+    for (let n = 0; n < 250 && s.activeCombat; n++) step(s);
+    assert.equal(s.book.river.duel, null);
+  }
+  for (const id of ["guide.porter", "guide.herbalist", "guide.ferryman"]) {
+    const s = fresh();
+    if (id === "guide.ferryman") visit(s, "npc.reed");
+    act(s, "meet:" + id);
+    act(s, "spar:" + id);
+    await unpack(await pack(s));
+  }
+  await bout(world, "npc.merchant", "death", true);
+  assert.match(world.actors["npc.merchant"].name, /繼任/);
+});

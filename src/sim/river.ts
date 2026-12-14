@@ -1,6 +1,7 @@
 import { life, lifeAction, validateLife } from "./life.ts";
 import { foes51, texts, wild, wildAction } from "./wild.ts";
-import { honor, request } from "./honor.ts";
+import { street, guides } from "../presentation/street.ts";
+import { honor, request, visitor } from "./honor.ts";
 import { social, socialize } from "./bonds.ts";
 import { term, establish, school } from "./school.ts";
 import { check, art, moves51 as move, R } from "../content/data.ts";
@@ -156,6 +157,11 @@ export function operate(s: GameSave, input: string) {
   );
   j.serial++;
   j.notice = "已記入行冊";
+  if (key === "meet") {
+    check(street(s).some((v) => v.id === x) && !s.actors[x], "過路人已走遠");
+    visitor(s, x, 4 + guides.findIndex((v) => v.id === x) * 3);
+    return;
+  }
   if (key === "set") {
     check(Object.hasOwn(kinds, x) && y, "欄位不符");
     loadout(p, { ...p.loadout, [x]: y === "none" ? null : y });

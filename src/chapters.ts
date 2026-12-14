@@ -1,4 +1,4 @@
-import { gameVersion } from "../../package.json" with { type: "json" };
+import { gameVersion } from "../package.json" with { type: "json" };
 export const chapters = [
   {
     version: gameVersion,

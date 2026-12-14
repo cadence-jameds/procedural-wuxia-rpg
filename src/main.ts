@@ -19,7 +19,7 @@ import {
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
 import { diagram, controls, surveyPaper } from "./presentation/atlas.ts";
-import { issue, flag, paper } from "./content/chapters.ts";
+import { issue, flag, paper } from "./chapters.ts";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
 import { itinerary, exits as portals } from "./world/portals.ts";
@@ -1749,6 +1749,8 @@ function send(input: Input) {
 }
 function current() {
   if (page === "guide" && s.activeCombat) hide();
+  else if (page === "guide" && s.actors[selected]?.id.startsWith("guide."))
+    person(selected);
   if (page === "river") {
     if (s.activeCombat) hide();
     else riverPage();
@@ -2176,7 +2178,17 @@ async function act(action: string) {
       const label = Array.from(panel.querySelectorAll("button")).find(
         (el) => el.dataset.act === action,
       )?.textContent;
-      if (!(await decision("確定要" + label + "？此事無法撤銷。", "確定")))
+      if (
+        !(await decision(
+          "確定要" +
+            label +
+            "？" +
+            (args[0] === "death"
+              ? "落敗折銀一成半、潛能一成、參戰熟練度半成，重傷五分鐘。勝者遭通緝，傷同門會被逐。"
+              : "此事無法撤銷。"),
+          "確定",
+        ))
+      )
         return;
       return act("do:" + id);
     }
@@ -2657,13 +2669,21 @@ $("#scene").onclick = (e) => {
     return;
   }
   if (typeof hit === "string" && hit.startsWith("guide.")) {
+    if (s.actors[hit]) {
+      person(hit);
+      return;
+    }
     const guide = guides.find((g) => g.id === hit);
+    selected = hit;
     if (guide)
       show(
         "guide",
         guide.name,
         block("「" + guide.line + "」") +
-          (s.book?.river ? btn("do:spar:" + guide.id, "邀請切磋") : "") +
+          (s.book?.river
+            ? btn("do:meet:" + guide.id, "請留步 · 江湖往來") +
+              btn("do:spar:" + guide.id, "邀請切磋")
+            : "") +
           btn(
             "travel:" + guide.where,
             "前往" + loc[guide.where].name,

@@ -103,7 +103,7 @@ function contest(s: GameSave, i: number, enter: boolean) {
       ? p.arts[p.loadout.external!].level
       : 25 + list.indexOf(id) * 5) +
     (seed(s.worldSeed, id, day(s), f.service) % 36);
-  f.champ = list.sort((a, b) => score(b) - score(a))[0];
+  f.champ = [...list].sort((a, b) => score(b) - score(a))[0];
   f.season = day(s) + tuning.contest;
   if (grade(f) === 9 && f.champ !== p.id) {
     f.support = Math.max(0, f.support - 16);

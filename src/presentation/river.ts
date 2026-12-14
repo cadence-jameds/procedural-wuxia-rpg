@@ -352,15 +352,10 @@ function duels(s: GameSave, id: string) {
     op("spar:" + id, "切磋") +
     op("wager:" + id + ":0", "決鬥") +
     op("wager:" + id + ":5", "賭銀五兩") +
-    (id.startsWith("guide.")
-      ? "過客不受死鬥"
-      : warn(
-          "death:" + id,
-          "與" +
-            (clans[c]?.name ?? "江湖人士") +
-            s.actors[id].name +
-            "死鬥，可能身亡、折損銀兩潛能與熟練度，或遭通緝逐出師門",
-        )) +
+    warn(
+      "death:" + id,
+      "與" + (clans[c]?.name ?? "江湖人士") + s.actors[id].name + "死鬥",
+    ) +
     "<br>"
   );
 }

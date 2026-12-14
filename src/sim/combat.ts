@@ -446,6 +446,8 @@ export function fight(s: GameSave): FightEvent[] {
     );
     if (distance2(p, e) >= r.retreatRangeMm ** 2) return end("retreat");
     if (t >= b.retreatDeadlineByActor[p.id]) {
+      // An invited spar can be conceded even against the edge of the scene.
+      if (s.book?.river?.duel?.mode === "spar") return end("retreat");
       b.stateByActor[p.id] = "ready";
       delete b.retreatDeadlineByActor[p.id];
       for (const id of b.actorIds)

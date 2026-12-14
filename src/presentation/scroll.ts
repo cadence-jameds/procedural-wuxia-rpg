@@ -199,7 +199,11 @@ export function battleScroll(game: HTMLElement) {
         s.player.name +
           "與" +
           s.actors[b.actorIds[1]].name +
-          (b.mode === "spar" ? "抱拳拆招。" : "短兵相接！"),
+          (s.book?.river?.duel && s.book.river.duel.mode !== "spar"
+            ? "相對而立，衣袂無風自動。"
+            : b.mode === "spar"
+              ? "抱拳拆招。"
+              : "短兵相接！"),
       );
     }
     if (!reading) return false;

@@ -78,7 +78,7 @@ export function visitor(
 export function request(s: GameSave, mode: string, id: string, bet: string) {
   const j = s.book!.river!,
     p = s.player;
-  if (id.startsWith("guide.")) {
+  if (id.startsWith("guide.") && !s.actors[id]) {
     check(
       street(s).some((x) => x.id === id),
       "過路人已走遠",
@@ -105,8 +105,7 @@ export function request(s: GameSave, mode: string, id: string, bet: string) {
     );
     check(!stake || j.bouts[id] !== day(s), "今日與此人已有賭約");
   }
-  if (mode === "death")
-    check(!id.startsWith("guide."), "過客沒有固定職務，不能死鬥");
+
   j.duel = { id, mode, stake };
   startBattle(s, id, "spar", false);
   if (stake) j.bouts[id] = day(s);
@@ -121,6 +120,7 @@ export function result(s: GameSave, outcome: string) {
     loss = outcome === "sparLoss",
     inv = bag(s);
   j.duel = null;
+  j.notice = "";
   if (mode === "field") {
     delete b.study!.match;
     return wildResult(s, id, win);
@@ -168,6 +168,8 @@ export function result(s: GameSave, outcome: string) {
   j.fallen.splice(64);
   j.generations[id] = (j.generations[id] ?? 0) + 1;
   a.name = successor(s, id);
+  if (j.halls.some((f) => f.challenger === id))
+    for (const f of j.halls) if (f.challenger === id) f.challenger = "";
   delete j.bonds[id];
   p.relationships[id] = 0;
   a.hp = stats(s, a).hp;
