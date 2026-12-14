@@ -431,6 +431,10 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
   if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.
   settle(s, 1000 / R.tickHz);
+  const focus = s.player.loadout.external!,
+    old = s.player.arts[focus],
+    prev = old?.xp,
+    lv = old?.level;
   const events = battle ? fight(s) : [];
   for (const e of events) {
     remember(s, e);
@@ -447,10 +451,22 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       s.journal.at(-1)!.params.text =
         "【" +
         action +
-        (e.outcome === "sparWin" ? "得勝" : "惜敗") +
+        (e.outcome === "retreat"
+          ? "撤退"
+          : e.outcome === "sparWin"
+            ? "得勝"
+            : "惜敗") +
         "】" +
         s.book.river.notice;
     }
+    if (
+      e.type === "CombatEnded" &&
+      s.book?.river?.change &&
+      old &&
+      (old.xp !== prev || old.level !== lv)
+    )
+      s.journal.at(-1)!.params.text +=
+        " 主修 " + old.level + " 級，熟練 " + old.xp + "。";
     if (e.type === "CombatEnded" && e.outcome === "victory")
       objective(s, battle!.actorIds[1]);
   }

@@ -1,3 +1,11 @@
+import { repertoire, family } from "../content/scrolls.ts";
+import {
+  stance,
+  posture,
+  policy as tactics,
+  change,
+  momentum,
+} from "./momentum.ts";
 import { result as honorResult } from "./honor.ts";
 import { extraMoves } from "../content/jiang.ts";
 import { finishVisit } from "./stories.ts";
@@ -124,6 +132,8 @@ export function startBattle(
     rewardStatus: mode === "fight" ? "pending" : "none",
     practiceGainByActor: { [p.id]: 0, [id]: 0 },
   };
+  if (s.book?.river?.change)
+    s.book.river.change.flow = { [p.id]: posture(), [id]: posture() };
   snapshot(s);
 }
 export function retreat(s: GameSave) {
@@ -156,7 +166,11 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     );
   };
   const weights = a === s.player ? s.book?.river?.weights : undefined;
-  const options = art[a.loadout.external!].moveIds
+  const options = (
+    s.book?.river?.change
+      ? repertoire[a.loadout.external!]
+      : art[a.loadout.external!].moveIds
+  )
     .map((id) => move[id])
     .filter(
       (m) =>
@@ -168,7 +182,8 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     )
     .sort(
       (x, y) =>
-        score(y) * (weights?.[y.id] ?? 1) - score(x) * (weights?.[x.id] ?? 1) ||
+        tactics(s, a, y) * score(y) * (weights?.[y.id] ?? 1) -
+          tactics(s, a, x) * score(x) * (weights?.[x.id] ?? 1) ||
         (x.id < y.id ? -1 : 1),
     );
   return (
@@ -200,6 +215,7 @@ export function fight(s: GameSave): FightEvent[] {
       target = actor(s, targetId),
       hpBefore = target.hp;
     let result: Impact["result"] = cancel ? "cancel" : "miss";
+    let detail = "";
     if (!cancel && distance2(a, target) <= m.rangeMm ** 2) {
       const d = stats(s, a),
         f = stats(s, target),
@@ -209,7 +225,17 @@ export function fight(s: GameSave): FightEvent[] {
         clamp(
           r.hitBaseBp +
             Math.floor(((d.accuracy - f.evasion) * 10000) / 300) +
-            m.hitBonusBp,
+            m.hitBonusBp +
+            ((stance(s, a)?.flow ?? 0) > t ? 900 : 0) -
+            ((stance(s, target)?.ward ?? 0) > t ? 1200 : 0) -
+            (stance(s, target)
+              ? target.loadout.lightness === "art.j23"
+                ? 450
+                : target.loadout.lightness === "art.j33" &&
+                    target.hp * 2 <= f.hp
+                  ? 750
+                  : 0
+              : 0),
           r.hitMinBp,
           r.hitMaxBp,
         ),
@@ -239,9 +265,12 @@ export function fight(s: GameSave): FightEvent[] {
           : 100;
       const h = hit({
         atk: d.atk,
-        defense: f.defense,
+        defense:
+          f.defense +
+          (stance(s, target) && target.loadout.external === "art.j00" ? 3 : 0),
         power: Math.floor(
           ((m.powerBpByHit[i] +
+            momentum(s, a, m) +
             (extraMoves[m.id]?.includes("反擊") && a.hp * 2 <= d.hp
               ? 3500
               : 0)) *
@@ -255,6 +284,7 @@ export function fight(s: GameSave): FightEvent[] {
       });
       result = h.result;
       target.hp = h.hpAfter;
+      detail = change(s, a, target, m, result, h.appliedDamage);
       if (h.appliedDamage && extraMoves[m.id]?.includes("回氣"))
         a.mp = Math.min(d.mp, a.mp + 6);
       const match = s.book?.study?.match;
@@ -274,6 +304,7 @@ export function fight(s: GameSave): FightEvent[] {
     }
     events.push({
       ...header(),
+      ...(detail ? { detail } : {}),
       type: "HitResolved",
       actorId,
       targetId,
@@ -447,7 +478,11 @@ export function fight(s: GameSave): FightEvent[] {
     if (distance2(p, e) >= r.retreatRangeMm ** 2) return end("retreat");
     if (t >= b.retreatDeadlineByActor[p.id]) {
       // An invited spar can be conceded even against the edge of the scene.
-      if (s.book?.river?.duel?.mode === "spar") return end("retreat");
+      if (
+        s.book?.river?.duel?.mode === "spar" ||
+        s.book?.river?.duel?.mode === "death"
+      )
+        return end("retreat");
       b.stateByActor[p.id] = "ready";
       delete b.retreatDeadlineByActor[p.id];
       for (const id of b.actorIds)
@@ -459,6 +494,12 @@ export function fight(s: GameSave): FightEvent[] {
       target = a === p ? e : p;
     if ((fleeing && a === p) || b.actionQueue.some((q) => q.actorId === id))
       continue;
+    const v = stance(s, a);
+    if (v && v.freeze > t) continue;
+    if (v?.n && family(a.loadout.external!) === 1 && t - v.last > 55) {
+      v.last = t;
+      v.n--;
+    }
     const m = choose(s, a, target);
     if (!m) {
       if (fleeing) continue;
@@ -469,7 +510,15 @@ export function fight(s: GameSave): FightEvent[] {
       continue;
     }
     delete s.movement[id];
-    a.mp -= m.mpCost;
+    const refund =
+      v &&
+      m.mpCost &&
+      ((a.loadout.internal === "art.j12" && m.impactOffsetsTicks.length > 1) ||
+        a.loadout.internal === "art.j32")
+        ? Math.min(2, m.mpCost)
+        : 0;
+    a.mp -= m.mpCost - refund;
+    if (v) v.used += m.mpCost - refund;
     b.cooldowns[id][m.id] = t + m.cooldownTicks;
     b.stateByActor[id] = "windup";
     const actionSeq = ++b.actionSeq,
@@ -498,7 +547,7 @@ export function fight(s: GameSave): FightEvent[] {
       ...ids,
       type: "CastStarted",
       presentationId: m.vfxId,
-      mpCost: m.mpCost,
+      mpCost: m.mpCost - refund,
     });
   }
   for (const q of b.actionQueue.sort((a, b) => a.actionSeq - b.actionSeq)) {

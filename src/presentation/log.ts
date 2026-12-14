@@ -53,7 +53,8 @@ export function describe(s: GameSave, e: FightEvent) {
       target +
       "使出「" +
       title(m.id) +
-      "」！"
+      "」！" +
+      (s.book?.river?.change && e.mpCost ? " 內力 −" + e.mpCost : "")
     );
   }
   const params: Record<string, string> = {
@@ -81,7 +82,7 @@ export function remember(s: GameSave, e: FightEvent) {
     activeTick: e.tick,
     eventClockMs: null,
     templateId: "log.combat",
-    params: { text: describe(s, e) },
+    params: { text: describe(s, e) + ("detail" in e ? " " + e.detail : "") },
     read: false,
     createdAtMs: null,
   });

@@ -1,5 +1,13 @@
 import { advancement, dutiesPage } from "./duties.ts";
 import { required } from "../sim/duties.ts";
+import {
+  repertoire,
+  techniques,
+  strategies,
+  schools,
+  family,
+} from "../content/scrolls.ts";
+import { stats } from "../core/math.ts";
 import { estimate, standing } from "../sim/peers.ts";
 import { lesson } from "../sim/progression.ts";
 import { art, moves51 as move } from "../content/data.ts";
@@ -46,21 +54,33 @@ export function render(s: GameSave, path: string) {
   if (k === "jobs" && house(s) === +x) return dutiesPage(s, +x);
   if (k === "hall") return roster(s, +x);
   if (k === "sets")
-    return rows(
-      j.sets.map((v, i) =>
-        line(
-          v?.name ?? "空位 " + (i + 1),
-          v
-            ? Object.values(v.skills)
-                .map((a) => (a ? info(a) : "未配置"))
-                .join("／") +
-                `<input id="set${i}" maxlength="12" value="${safe(v.name)}">` +
-                button("rename:" + i, "更名") +
-                op("apply:" + i, "套用") +
-                warn("preset:" + i, "覆蓋此譜")
-            : op("preset:" + i, "保存目前配置"),
+    return (
+      (j.change
+        ? strategies
+            .map((a, t) =>
+              op("strategy:" + t, a, j.change?.style === t ? "primary" : ""),
+            )
+            .join("") + op("default", "恢復預設權重")
+        : "") +
+      rows(
+        j.sets.map((v, i) =>
+          line(
+            v?.name ?? "空位 " + (i + 1),
+            v
+              ? compare(s, v.skills) +
+                  strategies[v.style ?? 0] +
+                  " · " +
+                  Object.values(v.skills)
+                    .map((a) => (a ? info(a) : "未配置"))
+                    .join("／") +
+                  `<input id="set${i}" maxlength="12" value="${safe(v.name)}">` +
+                  button("rename:" + i, "更名") +
+                  op("apply:" + i, "套用") +
+                  warn("preset:" + i, "覆蓋此譜")
+              : op("preset:" + i, "保存目前配置"),
+          ),
         ),
-      ),
+      )
     );
   if (k === "slot")
     return (
@@ -77,11 +97,12 @@ export function render(s: GameSave, path: string) {
                 a.weaponTypes.includes(p.equipped.weapon ? "sword" : "unarmed");
             return line(
               info(id),
-              (x === "external"
-                ? a.weaponTypes.includes("sword")
-                  ? "佩劍"
-                  : "徒手"
-                : "不拘兵器") +
+              compare(s, { ...p.loadout, [x]: id }) +
+                (x === "external"
+                  ? a.weaponTypes.includes("sword")
+                    ? "佩劍"
+                    : "徒手"
+                  : "不拘兵器") +
                 " · " +
                 (manuals[id] ??
                   {
@@ -104,19 +125,22 @@ export function render(s: GameSave, path: string) {
     );
   if (k === "moves")
     return (
+      schools[family(x)] +
+      op("default", "重設權重") +
       "<p>偏好越高，越常選用。全數停用仍保留平擊。</p>" +
       rows(
-        art[x].moveIds.map((id) => {
+        (j.change ? repertoire[x] : art[x].moveIds).map((id) => {
           const m = move[id];
           return line(
             m.name + " · " + m.requiredLevel + " 級",
-            (extraMoves[id] ??
+            (techniques[id]?.effect ??
+              extraMoves[id] ??
               (m.effects.length
                 ? "破勢"
                 : m.impactOffsetsTicks.length > 1
                   ? "連擊"
                   : "直擊")) +
-              ` · 內力 ${m.mpCost} · ${m.rangeMm / 1000} 公尺 · 冷卻 ${m.cooldownTicks / 20} 秒<br>` +
+              ` · 命中修正 ${m.hitBonusBp / 100}% · 內力 ${m.mpCost} · ${m.rangeMm / 1000} 公尺 · 冷卻 ${m.cooldownTicks / 20} 秒<br>` +
               (p.arts[x].level < m.requiredLevel
                 ? "尚未領悟"
                 : rows(
@@ -567,5 +591,31 @@ function market(s: GameSave, k: string, x: string) {
         ),
       )
       .join("")
+  );
+}
+function compare(s: GameSave, skills: GameSave["player"]["loadout"]) {
+  if (
+    !art[skills.external!].weaponTypes.includes(
+      s.player.equipped.weapon ? "sword" : "unarmed",
+    )
+  )
+    return "兵器不符 · ";
+  const a = stats(s),
+    b = stats(s, { ...s.player, loadout: skills }),
+    names = [
+      "氣血",
+      "內力",
+      "攻擊",
+      "防禦",
+      "命中",
+      "閃避",
+      "移速",
+      "招架",
+      "格擋",
+    ];
+  return (
+    (Object.keys(a) as (keyof typeof a)[])
+      .map((k, i) => (a[k] === b[k] ? "" : names[i] + a[k] + "→" + b[k] + " "))
+      .join("") + "<br>"
   );
 }

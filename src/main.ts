@@ -2,6 +2,7 @@
 import { filters, category } from "./content/goods.ts";
 import { useItem } from "./presentation/river.ts";
 import { render, safe } from "./presentation/river.ts";
+import { repertoire } from "./content/scrolls.ts";
 import { rc2, lesson } from "./sim/progression.ts";
 import { openRiver } from "./sim/river.ts";
 import { manuals } from "./content/jiang.ts";
@@ -1010,7 +1011,7 @@ function arts() {
                 : manuals[id]
                   ? "江湖散傳"
                   : "雲松武館";
-            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id] ?? notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
+            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id] ?? notes[id.slice(4)])}${progress(id)}${(repertoire[id] ?? art[id].moveIds).map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
           })
           .join(""),
       )

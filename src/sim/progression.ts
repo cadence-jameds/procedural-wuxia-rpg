@@ -37,6 +37,7 @@ export const changes = () => ({
   spar: 0,
   season: -1,
   peers: {} as Record<string, ReturnType<typeof member>>,
+  flow: {} as Record<string, import("./momentum.ts").Posture>,
   style: 0,
   memories: [] as string[],
 });

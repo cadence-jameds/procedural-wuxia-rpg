@@ -1,3 +1,4 @@
+import { techniques } from "../content/scrolls.ts";
 import { extraMoves } from "../content/jiang.ts";
 // Keyframes in model space. The simulation is the sole source of impact times.
 // step, elevation, sink, lean, turn (rad), front knee, hand x/y, blade pitch,
@@ -340,4 +341,9 @@ for (const [id, effect] of Object.entries(extraMoves)) {
         sword ? "回鋒藏在肘後，劍影驟長" : "墊步鑽進空門，斜肩撞去",
       ][family] + (effect.includes("連擊") ? "，後招緊隨" : ""),
   };
+}
+
+for (const [id, t] of Object.entries(techniques)) {
+  traces[id] = t.trace;
+  forms[id] = { ...forms[t.trace], verse: t.verse };
 }

@@ -26,7 +26,12 @@ export function initialRiver() {
     serial: 0,
     notice: "",
     memory: {} as Record<string, string>,
-    sets: [null, null, null] as ({ name: string; skills: SetUp } | null)[],
+    sets: [null, null, null] as ({
+      name: string;
+      weights?: Record<string, number>;
+      style?: number;
+      skills: SetUp;
+    } | null)[],
     weights: {} as Record<string, number>,
   };
 }
@@ -165,7 +170,12 @@ export function operate(s: GameSave, input: string) {
     visitor(s, x, 4 + guides.findIndex((v) => v.id === x) * 3);
     return;
   }
-  if (key === "set") {
+  if (key === "strategy" && j.change) {
+    check([0, 1, 2, 3, 4].includes(+x), "戰法不明");
+    j.change.style = +x;
+  } else if (key === "default") {
+    j.weights = {};
+  } else if (key === "set") {
     check(Object.hasOwn(kinds, x) && y, "欄位不符");
     loadout(p, { ...p.loadout, [x]: y === "none" ? null : y });
   } else if (key === "weight") {
@@ -184,6 +194,9 @@ export function operate(s: GameSave, input: string) {
     if (key === "preset")
       j.sets[n] = {
         name: v?.name ?? "第" + (n + 1) + "式",
+        ...(j.change
+          ? { style: j.change.style, weights: { ...j.weights } }
+          : {}),
         skills: { ...p.loadout },
       };
     else {
@@ -194,7 +207,13 @@ export function operate(s: GameSave, input: string) {
           .trim();
         check(text.length > 0 && text.length <= 24, "名稱過長或空白");
         v.name = text;
-      } else loadout(p, { ...v.skills });
+      } else {
+        loadout(p, { ...v.skills });
+        if (j.change) {
+          j.weights = { ...v.weights };
+          j.change.style = v.style ?? 0;
+        }
+      }
     }
   } else if (
     [

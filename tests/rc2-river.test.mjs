@@ -83,3 +83,34 @@ test("同世界成長可重現，師門持續爭席", async () => {
   assert.ok(s.book.river.change.peers["npc.tide"].credit > 7001);
   await unpack(await pack(s));
 });
+import { techniques, repertoire } from "../src/content/scrolls.ts";
+import { moves51, art } from "../src/content/data.ts";
+import { give } from "../src/sim/inventory.ts";
+import { bag } from "../src/core/math.ts";
+import { startBattle, fight } from "../src/sim/combat.ts";
+test("新招逐式結算及交手中重讀", async () => {
+  assert.ok(Object.values(repertoire).flat().length >= 70);
+  for (const id in techniques) {
+    const s = current(),
+      p = s.player,
+      a = moves51[id].artId;
+    p.arts[a] = { level: 90, xp: 0 };
+    if (art[a].weaponTypes.includes("sword")) {
+      give(s, "item.sword", 1);
+      p.equipped.weapon = bag(s).items[0].instanceId;
+    }
+    p.loadout.external = a;
+    for (const m of repertoire[a]) s.book.river.weights[m] = m === id ? 3 : 0;
+    visit(s, "npc.ridge");
+    startBattle(s, "npc.ridge", "fight", false);
+    let hit = false;
+    for (let k = 0; k < 12; k++) {
+      s.activeTick++;
+      const events = fight(s);
+      if (!k) await unpack(await pack(s));
+      if (events.some((e) => e.type === "HitResolved" && e.moveId === id))
+        hit = true;
+    }
+    assert.ok(hit, id);
+  }
+});
