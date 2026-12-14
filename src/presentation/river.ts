@@ -1,3 +1,5 @@
+import { advancement, dutiesPage } from "./duties.ts";
+import { required } from "../sim/duties.ts";
 import { lesson } from "../sim/progression.ts";
 import { art, moves51 as move } from "../content/data.ts";
 import { manuals, kinds, extraMoves } from "../content/jiang.ts";
@@ -40,6 +42,7 @@ export function render(s: GameSave, path: string) {
   if (k === "leave") return leave(s);
   if (k === "person") return person(s, x);
   if (k === "relations") return relations(s);
+  if (k === "jobs" && house(s) === +x) return dutiesPage(s, +x);
   if (k === "hall") return roster(s, +x);
   if (k === "sets")
     return rows(
@@ -160,6 +163,7 @@ function roster(s: GameSave, i: number) {
         name(f.champ) +
         (own
           ? `<p>${ranks[r]}　師承 ${name(list[f.tutor])}<br>貢獻 ${f.total} · 可用 ${f.credit} · 支持 ${f.support}<br>輪值 ${f.service} 次 · 下站 ${name(duty)}（${loc[s.actors[duty].locationId].name}）</p>` +
+            (f.path ? advancement(s, i) : "") +
             button("travel:" + s.actors[duty].locationId, "引路") +
             op(
               "serve",
@@ -179,8 +183,8 @@ function roster(s: GameSave, i: number) {
               ? line(
                   "親拜掌門後可接任",
                   op("lead:duel", "大比首席") +
-                    op("lead:vote", "推舉 · 支持85") +
-                    op("lead:will", "指定 · 輪值36次") +
+                    op("lead:vote", "失德推舉 · 平事三次並解紛") +
+                    op("lead:will", "指定 · 平事兩次、再守山門") +
                     (f.heir ? op("lead:inherit", "繼承遺命") : ""),
                 )
               : "") +
@@ -192,6 +196,17 @@ function roster(s: GameSave, i: number) {
       ? line(
           "掌門令 · 繼承人 " + name(f.nominee),
           "可當面招攬遊俠與村民。" +
+            (f.path
+              ? "門產 " +
+                f.path.fund +
+                " · 每道令耗二。" +
+                op(
+                  "train",
+                  "弟子主修 · " +
+                    ["外功", "心法", "身法", "招架"][f.path.direction],
+                ) +
+                (f.path.dispute ? op("mediate", "調解糾紛") : "")
+              : "") +
             op("edict", "發布雙賞巡值") +
             op("permit", f.open ? "收緊傳授" : "開放藏書") +
             (f.challenger
@@ -222,7 +237,12 @@ function roster(s: GameSave, i: number) {
             (own && t === f.tutor + 1
               ? op(
                   "mentor:" + id,
-                  "拜師 · " + ranks[gates[t]] + "、巡值" + t + "次",
+                  "拜師 · " +
+                    ranks[gates[t]] +
+                    "、辦差" +
+                    required[t] +
+                    "次" +
+                    (f.path?.fast ? " · 可破格一階" : ""),
                 )
               : "") +
             (chief ? op("heir:" + id, "指定繼承") : "") +

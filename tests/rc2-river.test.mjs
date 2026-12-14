@@ -32,3 +32,38 @@ test("師授照預估扣點，武館與外派同限，重讀不刷新", async ()
   assert.equal(insight(s, "npc.tide", 1, false), 0);
   assert.ok(patrol(s, 0) < 150);
 });
+import { duties, job, promote } from "../src/sim/duties.ts";
+import { school, grade, faculty } from "../src/sim/school.ts";
+import { clans } from "../src/content/north.ts";
+import { siteAt } from "../src/content/gates.ts";
+import { arrive } from "./story-fixtures.mjs";
+export function visit(s, id) {
+  const a = s.actors[id],
+    t = siteAt(a.locationId);
+  if (t) arrive(s, t);
+  Object.assign(s.player, { xMm: a.xMm, zMm: a.zMm, locationId: a.locationId });
+}
+for (const [i, c] of clans.entries())
+  test(c.name + "差事不可重交，巡值不再傳位", async () => {
+    const s = current(),
+      f = s.book.river.halls[i];
+    s.book.teacher = c.teacher;
+    s.player.relationships[c.teacher] = 40;
+    duties(s, "take", "0");
+    const a = job(s, i, 0);
+    visit(s, a.who);
+    duties(s, "deliver", "");
+    assert.throws(() => duties(s, "deliver", ""));
+    assert.ok(f.total > 0 && f.total < 1800);
+    s.activeTick += 6000;
+    duties(s, "take", "3");
+    duties(s, "cancelJob", "");
+    assert.equal(f.path.work, null);
+    f.total = 60001;
+    f.service = 36;
+    f.tutor = 5;
+    promote(s, i);
+    assert.ok(grade(f) < 8);
+    assert.throws(() => school(s, "lead", "will", ""));
+    assert.equal((await unpack(await pack(s))).book.river.halls[i].service, 36);
+  });

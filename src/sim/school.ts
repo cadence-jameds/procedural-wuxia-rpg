@@ -1,3 +1,4 @@
+import { achieve, qualifications, required } from "./duties.ts";
 import { instruct, patrol, ledger } from "./progression.ts";
 import { give } from "./inventory.ts";
 import { feeling, rememberBond } from "./bonds.ts";
@@ -136,6 +137,34 @@ export function school(s: GameSave, key: string, x: string, y: string) {
     t = list.indexOf(x),
     rank = grade(f),
     me = p.id;
+  const v = f.path;
+  if (
+    v &&
+    rank === 9 &&
+    [
+      "edict",
+      "permit",
+      "train",
+      "mediate",
+      "office",
+      "heir",
+      "enlist",
+      "contest",
+    ].includes(key)
+  ) {
+    check(v.fund >= 2, "門中資產不足，先辦差");
+    v.fund -= 2;
+    if (key === "train") {
+      v.direction = (v.direction + 1) % 4;
+      return;
+    }
+    if (key === "mediate") {
+      check(v.dispute, "暫無糾紛");
+      v.dispute = false;
+      f.support = Math.min(100, f.support + 8);
+      return;
+    }
+  }
   if (key === "serve") {
     const id = list[f.service % 6];
     check(
@@ -164,10 +193,13 @@ export function school(s: GameSave, key: string, x: string, y: string) {
       feeling(s, x).hate < 30 &&
         close(s, x) &&
         t === f.tutor + 1 &&
-        rank >= gates[t] &&
-        f.service >= t,
-      "須依次引薦、完成巡值並達職位",
+        (v
+          ? v.missions >= required[t] &&
+            (rank >= gates[t] || (v.fast && rank + 1 >= gates[t]))
+          : rank >= gates[t] && f.service >= t),
+      "須依次引薦並達委託與職位要求",
     );
+    if (v) v.fast = false;
     f.tutor = t;
     rememberBond(s, x, "正式收徒", 10);
     log(s, "經" + s.actors[list[t - 1]].name + "引薦，改拜" + s.actors[x].name);
@@ -203,16 +235,19 @@ export function school(s: GameSave, key: string, x: string, y: string) {
     );
     f.hosted = day(s);
     contest(s, i, true);
+    achieve(s, 6);
   } else if (key === "lead") {
     check(
       rank === 8 &&
+        (!v || qualifications(s, i, true).every(([, a, b]) => a >= b)) &&
         f.tutor === 5 &&
         ((x === "duel" && f.champ === me) ||
-          (x === "vote" && f.support >= 85) ||
-          (x === "will" && f.service >= 36) ||
+          (x === "vote" && f.support >= 85 && (!v || v.scandal)) ||
+          (x === "will" && (v ? v.mandate : f.service >= 36)) ||
           (x === "inherit" && f.heir)),
       "尚未獲得傳位資格",
     );
+    if (v) v.mandate = v.scandal = false;
     f.leader = me;
     f.heir = false;
     log(s, "你接過" + clans[i].name + "掌門信印。");

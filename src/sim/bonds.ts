@@ -80,6 +80,7 @@ export function depart(s: GameSave, reason: string) {
     j.pursuit = mentor;
     f.support = 0;
   }
+  if (f.path) f.path.work = null;
   f.strikes = 0;
   f.passed = false;
   f.tutor = 0;

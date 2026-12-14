@@ -1,3 +1,4 @@
+import { achieve } from "./duties.ts";
 import { insight } from "./progression.ts";
 import { art, loc, item, check, npc } from "../content/data.ts";
 import { syllabus } from "../content/jiang.ts";
@@ -194,6 +195,8 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
     j = s.book!.river!;
   j.cool[id] = s.activeTick + (a.elite ? 2400 : 600);
   if (!win) return log(s, "暫避鋒芒，稍後再來。");
+  if (a.place === regions[4 + house(s)] && house(s) >= 0)
+    achieve(s, a.elite ? 10 : 7);
   const n = (j.kills[id] = Math.min(999999, (j.kills[id] ?? 0) + 1)),
     inv = bag(s);
   const full = seed(s.worldSeed, id, n) % 100 < a.rate;

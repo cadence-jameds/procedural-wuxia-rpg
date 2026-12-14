@@ -1,3 +1,4 @@
+import { achieve } from "./duties.ts";
 import { instruct, insight } from "./progression.ts";
 import { levelCap } from "./school.ts";
 import { groups as newGroups } from "../content/jiang.ts";
@@ -289,6 +290,7 @@ export function settleBattle(s: GameSave, outcome: string) {
           true;
       if (day === v.examDay) return;
       v.examDay = day;
+      achieve(s, 5);
       const rates = v.edition === 2 ? assessmentRC2 : assessment;
       give(0, rates.externalPercent);
       give(3, rates.innerPercent);

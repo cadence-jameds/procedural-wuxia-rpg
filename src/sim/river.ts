@@ -1,3 +1,4 @@
+import { duties } from "./duties.ts";
 import { life, lifeAction, validateLife } from "./life.ts";
 import { foes51, texts, wild, wildAction } from "./wild.ts";
 import { street, guides } from "../presentation/street.ts";
@@ -220,5 +221,7 @@ export function operate(s: GameSave, input: string) {
     ["friend", "help", "present", "rescue", "atone", "leave"].includes(key)
   )
     socialize(s, key, x);
+  else if (["take", "deliver", "witness", "cancelJob"].includes(key))
+    duties(s, key, x);
   else school(s, key, x, y);
 }
