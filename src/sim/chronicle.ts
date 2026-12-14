@@ -5,6 +5,8 @@ import {
   advance,
   settleLegacyRoutes,
 } from "../world/portals.ts";
+import { rememberBond } from "./bonds.ts";
+import { log } from "./school.ts";
 import { art, loc, npc, check, fresh, R } from "../content/data.ts";
 import {
   north,
@@ -287,9 +289,13 @@ export function inspect(s: GameSave, code: string) {
       c = clans.find((x) => x.teacher === id);
     check(c && !b.teacher, "已有師承");
     nearby(id);
-    check(!b.river?.halls[clans.indexOf(c)].hostile,"先在恩怨簿中賑濟贖罪")
+    check(!b.river?.halls[clans.indexOf(c)].hostile, "先在恩怨簿中賑濟贖罪");
     b.teacher = id;
-    p.relationships[id] = 10;
+    p.relationships[id] = Math.max(10, p.relationships[id] ?? 0);
+    if (b.river) {
+      rememberBond(s, id, "入門", 2);
+      log(s, "拜入" + c.name + "，師承" + s.actors[id].name);
+    }
     if (!p.arts["art.breath"]) p.arts["art.breath"] = { level: 1, xp: 0 };
     if (c.weapon && !p.arts["art.sword"])
       p.arts["art.sword"] = { level: 1, xp: 0 };

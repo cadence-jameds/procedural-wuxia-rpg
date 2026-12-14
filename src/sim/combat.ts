@@ -1,5 +1,5 @@
-import {result as honorResult} from "./honor.ts"
-import {extraMoves} from "../content/jiang.ts"
+import { result as honorResult } from "./honor.ts";
+import { extraMoves } from "../content/jiang.ts";
 import { finishVisit } from "./stories.ts";
 import { siteAt } from "../content/gates.ts";
 import { snapshot, settleBattle } from "./study.ts";
@@ -73,7 +73,9 @@ export function startBattle(
       p.locationId === e.locationId,
     "無法交手",
   );
-  const arranged=s.book?.river?.duel?.id===id;check((s.book?.river?.injury??0)<=t,"重傷調息中");if (!arranged&&id.startsWith("p5.")) {
+  const arranged = s.book?.river?.duel?.id === id;
+  check((s.book?.river?.injury ?? 0) <= t, "重傷調息中");
+  if (!arranged && id.startsWith("p5.")) {
     const t = siteAt(p.locationId);
     check(
       s.book?.stories &&
@@ -85,7 +87,7 @@ export function startBattle(
       "請走近試煉者或弟子",
     );
   }
-  check(arranged||allowsCombat(p.locationId, mode), "此地禁武或只許切磋");
+  check(arranged || allowsCombat(p.locationId, mode), "此地禁武或只許切磋");
   check(
     mode === "spar"
       ? p.hp > 1 && e.hp > 1
@@ -153,8 +155,8 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
       { steady: 20, offense: 5, defense: 50 }[policy] * m.mpCost
     );
   };
-  const weights=a===s.player?s.book?.river?.weights:undefined
-  const options=art[a.loadout.external!].moveIds
+  const weights = a === s.player ? s.book?.river?.weights : undefined;
+  const options = art[a.loadout.external!].moveIds
     .map((id) => move[id])
     .filter(
       (m) =>
@@ -164,8 +166,15 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
         (b.cooldowns[a.id][m.id] ?? 0) <= s.activeTick &&
         (!m.mpCost || (a.mp - m.mpCost) * 10000 >= d.mp * r.reserveBp[policy]),
     )
-    .sort((x,y)=>score(y)*(weights?.[y.id]??1)-score(x)*(weights?.[x.id]??1)||(x.id<y.id?-1:1))
- return options.find(m=>weights?.[m.id]!==0)??options.find(m=>!m.mpCost&&!m.cooldownTicks);
+    .sort(
+      (x, y) =>
+        score(y) * (weights?.[y.id] ?? 1) - score(x) * (weights?.[x.id] ?? 1) ||
+        (x.id < y.id ? -1 : 1),
+    );
+  return (
+    options.find((m) => weights?.[m.id] !== 0) ??
+    options.find((m) => !m.mpCost && !m.cooldownTicks)
+  );
 }
 export function fight(s: GameSave): FightEvent[] {
   const b = s.activeCombat!,
@@ -231,7 +240,14 @@ export function fight(s: GameSave): FightEvent[] {
       const h = hit({
         atk: d.atk,
         defense: f.defense,
-        power: Math.floor(((m.powerBpByHit[i]+(extraMoves[m.id]?.includes("反擊")&&a.hp*2<=d.hp?3500:0)) * factor) / 100),
+        power: Math.floor(
+          ((m.powerBpByHit[i] +
+            (extraMoves[m.id]?.includes("反擊") && a.hp * 2 <= d.hp
+              ? 3500
+              : 0)) *
+            factor) /
+            100,
+        ),
         threshold,
         draws: roll.draws,
         hp: hpBefore,
@@ -239,7 +255,8 @@ export function fight(s: GameSave): FightEvent[] {
       });
       result = h.result;
       target.hp = h.hpAfter;
- if(h.appliedDamage&&extraMoves[m.id]?.includes("回氣"))a.mp=Math.min(d.mp,a.mp+6)
+      if (h.appliedDamage && extraMoves[m.id]?.includes("回氣"))
+        a.mp = Math.min(d.mp, a.mp + 6);
       const match = s.book?.study?.match;
       if (match) {
         if (a.id === p.id && h.appliedDamage) match.damage = true;
@@ -323,7 +340,8 @@ export function fight(s: GameSave): FightEvent[] {
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
-    if(s.book?.river?.duel)honorResult(s,outcome);else if (finishVisit(s, outcome)) delete s.book!.study!.match;
+    if (s.book?.river?.duel) honorResult(s, outcome);
+    else if (finishVisit(s, outcome)) delete s.book!.study!.match;
     else if (s.book?.study) settleBattle(s, outcome);
     else if (
       s.book &&

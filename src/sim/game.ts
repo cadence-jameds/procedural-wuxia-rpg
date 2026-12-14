@@ -1,5 +1,6 @@
-import {seasons} from "./school.ts"
-import {operate} from "./river.ts"
+import { rememberBond } from "./bonds.ts";
+import { seasons } from "./school.ts";
+import { operate } from "./river.ts";
 import { activateRC2 } from "./revision.ts";
 import { story } from "./stories.ts";
 import { teach, potential, upgrade } from "./study.ts";
@@ -99,14 +100,23 @@ export function equip(
   check(
     slot === "weapon" &&
       (!instanceId ||
-        (inst&&item[inst.templateId].weaponType==="sword" && p.arts["art.sword"])),
+        (inst &&
+          item[inst.templateId].weaponType === "sword" &&
+          p.arts["art.sword"])),
     "須先學會流雲劍法",
   );
   p.equipped.weapon = instanceId;
-  const w=instanceId?"sword":"unarmed",j=s.book?.river,old=p.loadout.external
- if(j&&old&&art[old].weaponTypes.includes(w))return
- const remembered=j?.memory[w]
- p.loadout.external=remembered&&p.arts[remembered]&&art[remembered].weaponTypes.includes(w)?remembered:instanceId?"art.sword":"art.palm";
+  const w = instanceId ? "sword" : "unarmed",
+    j = s.book?.river,
+    old = p.loadout.external;
+  if (j && old && art[old].weaponTypes.includes(w)) return;
+  const remembered = j?.memory[w];
+  p.loadout.external =
+    remembered && p.arts[remembered] && art[remembered].weaponTypes.includes(w)
+      ? remembered
+      : instanceId
+        ? "art.sword"
+        : "art.palm";
   return;
 }
 
@@ -155,7 +165,10 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
-      if(id.startsWith("j.")){operate(s,id.slice(2));break}
+      if (id.startsWith("j.")) {
+        operate(s, id.slice(2));
+        break;
+      }
       const lesson = /^lesson\.(once|up)\.(art\.[a-z]+)$/.exec(id);
       if (lesson) return teach(s, lesson[2], lesson[1] === "up", near);
       // The map requests local movement to a gate, never a free jump.
@@ -366,7 +379,9 @@ function execute(s: GameSave, c: Command) {
     default:
       throw Error("未支援的操作");
   }
-  if(s.book?.river&&p.loadout.external)s.book.river.memory[p.equipped.weapon?'sword':'unarmed']=p.loadout.external;
+  if (s.book?.river && p.loadout.external)
+    s.book.river.memory[p.equipped.weapon ? "sword" : "unarmed"] =
+      p.loadout.external;
   const d = stats(s);
   p.hp = Math.min(d.hp, p.hp);
   p.mp = Math.min(d.mp, p.mp);
@@ -379,7 +394,7 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     "指令重複或過量",
   );
   s.activeTick++;
-  seasons(s)
+  seasons(s);
   const errors: string[] = [];
   let talking: string | undefined;
   for (const c of [...commands].sort((a, b) => a.seq - b.seq)) {
@@ -426,6 +441,17 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       if (a.alive && !battle?.actorIds.includes(a.id) && a.hp < stats(s, a).hp)
         a.hp++;
     }
+  if (
+    battle &&
+    !s.activeCombat &&
+    s.book?.river &&
+    !battle.actorIds[1].startsWith("wild.") &&
+    battle.mode === "spar" &&
+    events.some((e) => e.type === "CombatEnded" && e.outcome === "sparWin") &&
+    !s.book.river.generations[battle.actorIds[1]] &&
+    !s.book.river.bonds[battle.actorIds[1]]
+  )
+    rememberBond(s, battle.actorIds[1], "切磋相識", 2);
   if (battle && !s.activeCombat && s.book?.gates) activateRC2(upgrade(s));
   return { events, errors };
 }

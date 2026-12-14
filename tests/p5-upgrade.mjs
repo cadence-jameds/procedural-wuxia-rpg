@@ -15,6 +15,7 @@ const base = "/procedural-wuxia-rpg/",
     RC10: "cf5ad3d",
     RC1: "bb47049",
     RC2: "be83a61",
+    RC3: "f73b7c4",
   }[from];
 const rc1 = from === "RC1";
 const historical = process.env.RC1_DIR + "/dist-pages" + base;
@@ -139,6 +140,8 @@ try {
     await act("close");
     await act("map");
     await p.locator('[data-dest="loc.market"] text').tap();
+    if (from === "RC3")
+      await p.locator('#route [data-act="travel:loc.market"]').tap();
     await p.locator("#where").filter({ hasText: "白沙鎮" }).waitFor();
   }
   await act("pause");
@@ -173,11 +176,15 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  if (from === "RC2") {
+  if (from === "RC2" || from === "RC3") {
     assert.deepEqual(landed.player.arts, road.player.arts);
     assert.deepEqual(landed.book.study, road.book.study);
   } else assert.deepEqual(await read(rc1 ? "preRC2" : "preP5"), road);
   assert.equal(landed.rulesVersion, 5);
+  if (["RC1", "RC2", "RC3"].includes(from)) {
+    assert.deepEqual(await read("pre51"), road);
+    assert.equal(landed.book.river.version, 51);
+  }
   assert.equal(landed.book.study.edition, 2);
   if (rc1) {
     assert.deepEqual(landed.book.study.fractions, road.book.study.fractions);

@@ -1,5 +1,5 @@
-import {levelCap} from "./school.ts"
-import {groups as newGroups} from "../content/jiang.ts";
+import { levelCap } from "./school.ts";
+import { groups as newGroups } from "../content/jiang.ts";
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
 import { art, loc, check, R, valid } from "../content/data.ts";
 import { clans, assessment, assessmentRC2 } from "../content/north.ts";
@@ -96,7 +96,7 @@ function initial(s: GameSave) {
       p.loadout.external,
       p.loadout.lightness,
       p.loadout.guard,
-      s.book?.river?p.loadout.internal:"art.breath",
+      s.book?.river ? p.loadout.internal : "art.breath",
     ];
   return {
     battle: s.activeCombat!.battleId,
@@ -211,7 +211,10 @@ export function quote(s: GameSave, id: string) {
     gain,
     count: Math.ceil((n - xp) / gain),
     compatible,
-    eligible: (!s.book?.river||level<levelCap(s,c?.teacher??"npc.master",id))&& !newGroups[id] && (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
+    eligible:
+      (!s.book?.river || level < levelCap(s, c?.teacher ?? "npc.master", id)) &&
+      !newGroups[id] &&
+      (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
   };
 }
 export function teach(
@@ -274,7 +277,10 @@ export function settleBattle(s: GameSave, outcome: string) {
     }
   } else if (outcome === "sparWin") {
     const day = Math.floor(s.activeTick / R.world.dayTicks);
-    if (b.exam === m.battle) {if(b.river)b.river.halls[clans.findIndex(c=>c.teacher===b.teacher)].passed=true;
+    if (b.exam === m.battle) {
+      if (b.river)
+        b.river.halls[clans.findIndex((c) => c.teacher === b.teacher)].passed =
+          true;
       if (day === v.examDay) return;
       v.examDay = day;
       const rates = v.edition === 2 ? assessmentRC2 : assessment;

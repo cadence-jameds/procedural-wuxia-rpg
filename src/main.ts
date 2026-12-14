@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-import {filters,category} from "./content/goods.ts"
-import {useItem} from "./presentation/river.ts"
-import {render,safe} from "./presentation/river.ts"
-import {openRiver} from "./sim/river.ts"
-import {manuals} from "./content/jiang.ts"
+import { filters, category } from "./content/goods.ts";
+import { useItem } from "./presentation/river.ts";
+import { render, safe } from "./presentation/river.ts";
+import { openRiver } from "./sim/river.ts";
+import { manuals } from "./content/jiang.ts";
 import { levels, theme, type Channel } from "./presentation/music.ts";
 import { activateRC2 } from "./sim/revision.ts";
 import { assessmentRC2 } from "./content/north.ts";
@@ -99,7 +99,8 @@ const view = scene($("#scene")),
   cover = $("#cover"),
   game = $("#game");
 let hasOriginal = false,
-  has51=false, hasRC1 = false;
+  has51 = false,
+  hasRC1 = false;
 let store: Awaited<ReturnType<typeof openStore>>,
   s = fresh(),
   revision = 0,
@@ -208,15 +209,48 @@ function returnLabel() {
     visits: "返回訪門",
   }[trail.at(-1)!.page];
 }
-let folio="",sheets:{path:string,top:number}[]=[]
-function riverPage(){show("river","江湖恩仇",'<p class="seal">'+safe(s.book!.river!.notice)+'</p>'+render(s,folio))}
+let folio = "",
+  sheets: { path: string; top: number }[] = [];
+function riverPage() {
+  const q = s.book!.river!,
+    route = folio.split(":")[0];
+  const titles: Record<string, string> = {
+    life: "藥泉方箋",
+    hall: "師門名冊",
+    person: "江湖往來",
+    store: "個人倉庫",
+    relations: "恩怨簿",
+    books: "秘籍收藏",
+    field: "野外探訪",
+    market: "村鎮市集",
+    slot: "更換武學",
+    moves: "招式偏好",
+    sets: "武學譜",
+    leave: "辭門",
+  };
+  show(
+    "river",
+    titles[route] ?? issue.chapterTitle,
+    (q.notice ? '<p class="seal">' + safe(q.notice) + "</p>" : "") +
+      render(s, folio),
+  );
+}
 function back() {
- if(page==="river"&&sheets.length){
- const v=sheets.pop()!
- if(v.path.startsWith("@")){const q=v.path.slice(1);if(q==="npc")person(selected);else if(q==="news")gazette();else if(q)void act(q);else hide()}
- else {folio=v.path;riverPage()}
- $("article").scrollTop=v.top;return
- }
+  if (page === "river" && sheets.length) {
+    const v = sheets.pop()!;
+    if (v.path.startsWith("@")) {
+      const q = v.path.slice(1);
+      if (q === "npc") person(selected);
+      else if (q === "news") gazette();
+      else if (q) void act(q);
+      else hide();
+    } else {
+      folio = v.path;
+      riverPage();
+    }
+    $("article").scrollTop = v.top;
+    return;
+  }
 
   if (page === "paper" && paperParent) return settings();
   const parent = trail.pop();
@@ -247,7 +281,22 @@ function show(name: string, title: string, html: string, locked = false) {
   dismiss.hidden = locked;
   dismiss.textContent = trail.length ? "←" : "×";
   dismiss.setAttribute("aria-label", trail.length ? returnLabel() : "關閉");
-  panel.innerHTML = (playing && s.book?.river && ["npc","settings","news","bag","explore"].includes(name)?btn("river:"+(name==="npc"?"person:"+selected:"home"),name==="npc"?"江湖往來 · 查看人物":"江湖恩仇"):"")+html;
+  if (
+    (name === "river" && sheets.length) ||
+    (name === "paper" && paperParent)
+  ) {
+    dismiss.textContent = "←";
+    dismiss.setAttribute("aria-label", "返回上一頁");
+  }
+  panel.innerHTML =
+    (playing &&
+    s.book?.river &&
+    ["npc", "settings", "news", "bag", "explore"].includes(name)
+      ? btn(
+          "river:" + (name === "npc" ? "person:" + selected : "home"),
+          name === "npc" ? "江湖往來 · 查看人物" : issue.chapterTitle,
+        )
+      : "") + html;
   $("article").scrollTop = top;
 }
 let paperParent = false;
@@ -623,7 +672,8 @@ function compare(slot: keyof ActorState["equipped"], id: string | null) {
     (p.equipped.weapon ? "持劍 · " : "徒手 · ") + art[p.loadout.external!].name;
   return `<div class="compare">${itemName(s.player.equipped[slot])} → ${itemName(id)}${changes || "<div>戰力不變</div>"}${slot === "weapon" ? "<div>" + style(s.player) + " → " + style(actor) + "</div>" : ""}</div>`;
 }
-let bagFilter=0;function character() {
+let bagFilter = 0;
+function character() {
   const p = s.player,
     d = stats(s),
     b = bag(s);
@@ -631,7 +681,11 @@ let bagFilter=0;function character() {
   if (picked === undefined && b.items.length)
     picked = (b.items.find((i) => item[i.templateId].equipSlot) ?? b.items[0])
       .instanceId;
-  const i = b.items.find((x) => x.instanceId === picked&&(!bagFilter||category(x.templateId)===bagFilter));
+  const i = b.items.find(
+    (x) =>
+      x.instanceId === picked &&
+      (!bagFilter || category(x.templateId) === bagFilter),
+  );
   const worn = i && Object.values(p.equipped).includes(i.instanceId);
   const scroll = panel.querySelector(".slots")?.scrollTop ?? 0;
   const slot = i && item[i.templateId].equipSlot;
@@ -687,7 +741,17 @@ let bagFilter=0;function character() {
       "/" +
       R.character.inventorySlots +
       "</h3>" +
-      (s.book?.river?row(...filters.map((v,n)=>btn("filter:"+n,v,bagFilter===n?"primary":""))):"")+slots(s, picked ?? "",bagFilter) +
+      (s.book?.river
+        ? row(
+            ...filters.map((v, n) =>
+              btn("filter:" + n, v, bagFilter === n ? "primary" : "").replace(
+                "<button",
+                '<button aria-label="篩選' + v + '"',
+              ),
+            ),
+          )
+        : "") +
+      slots(s, picked ?? "", bagFilter) +
       '<div class="picked" aria-live="polite">' +
       (i
         ? (item[i.templateId].equipSlot
@@ -699,9 +763,8 @@ let bagFilter=0;function character() {
           i.quantity +
           (worn ? " · 裝備中" : "") +
           "</b>" +
-          (slot
-            ? compare(slot, worn ? null : i.instanceId)
-            : "")+(s.book?.river?useItem(i):"")
+          (slot ? compare(slot, worn ? null : i.instanceId) : "") +
+          (s.book?.river ? useItem(i) : "")
         : hint(
             b.items.length
               ? "點選格子查看物品。"
@@ -879,13 +942,15 @@ function arts() {
           : ""),
     );
   }
-  const config = () => (s.book?.river?btn("river:sets","武學譜 · 三組配置"):"")+
+  const config = () =>
+    (s.book?.river ? btn("river:sets", "武學譜 · 三組配置") : "") +
     Object.entries(kinds)
       .map(([key, label]) => {
         const id = p.loadout[key as keyof typeof kinds];
         return block(
           `<span class="seal">${label}</span><b>${id ? name(id) : "未配置"}</b> ${id ? weapon(id) : ""}` +
-            (s.book?.river?btn("river:slot:"+key,"更換"+label):"")+(key === "internal" && p.arts["art.breath"]
+            (s.book?.river ? btn("river:slot:" + key, "更換" + label) : "") +
+            (key === "internal" && p.arts["art.breath"]
               ? options("art.breath")
               : ""),
         );
@@ -918,11 +983,15 @@ function arts() {
         ids
           .filter((id) => art[id].category === key)
           .map((id) => {
-            const clan = clans.find((c) => "art." + c.id === id||c.id===art[id].schoolId),
+            const clan = clans.find(
+                (c) => "art." + c.id === id || c.id === art[id].schoolId,
+              ),
               source = clan
                 ? clan.name + " · " + s.actors[clan.teacher].name
-                :manuals[id]?"江湖散傳":"雲松武館";
-            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id]??notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
+                : manuals[id]
+                  ? "江湖散傳"
+                  : "雲松武館";
+            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id] ?? notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
           })
           .join(""),
       )
@@ -960,7 +1029,12 @@ function arts() {
 }
 const pFavor = (id: string) => s.player.relationships[id] ?? 0;
 function person(id: string) {
- if(s.book?.river?.visitors.includes(id)){selected=id;hide();void act("river:person:"+id);return}
+  if (s.book?.river?.visitors.includes(id)) {
+    selected = id;
+    hide();
+    void act("river:person:" + id);
+    return;
+  }
   selected = id;
   const a = s.actors[id],
     d = stats(s, a),
@@ -1206,7 +1280,8 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
-        has51?btn("pre51","匯出升級前備份"):"",hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
+        has51 ? btn("pre51", "匯出升級前備份") : "",
+        hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
         hasOriginal ? btn("original", "匯出升級前存檔") : "",
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
@@ -1673,8 +1748,11 @@ function send(input: Input) {
   pending.push(input);
 }
 function current() {
- if(page==="guide"&&s.activeCombat)hide()
- if(page==="river"){if(s.activeCombat)hide();else riverPage()}
+  if (page === "guide" && s.activeCombat) hide();
+  if (page === "river") {
+    if (s.activeCombat) hide();
+    else riverPage();
+  }
   if (page === "visits") void act("visits");
   if (page === "map") showMap();
   if (page === "relic") itemPanel(examined);
@@ -2071,19 +2149,43 @@ async function act(action: string) {
   if (!playing) document.querySelector("#prologue")?.remove();
   switch (k) {
     case "river":
-      if(page==="settings")paused=false
-      if(page!=="river")sheets=[]
-      sheets.push({path:page==="river"?folio:"@"+page,top:$("article").scrollTop})
-      folio=id;riverPage();$("article").scrollTop=0;return
+      if (s.activeCombat) return notify("請先結束交手");
+      if (paused && playing) paused = false;
+      if (page !== "river") sheets = [];
+      sheets.push({
+        path: page === "river" ? folio : "@" + page,
+        top: $("article").scrollTop,
+      });
+      folio = id;
+      riverPage();
+      $("article").scrollTop = 0;
+      return;
     case "rename":
-      return act("do:rename:"+id+":"+Array.from(new TextEncoder().encode(($("#set"+id) as HTMLInputElement).value.trim()),b=>b.toString(16).padStart(2,"0")).join(""))
-    case "warn":{
-      const label=Array.from(panel.querySelectorAll("button")).find(el=>el.dataset.act===action)?.textContent
-      if(!(await decision("確定要"+label+"？此事無法撤銷。","確定")))return
-      return act("do:"+id)
+      return act(
+        "do:rename:" +
+          id +
+          ":" +
+          Array.from(
+            new TextEncoder().encode(
+              ($("#set" + id) as HTMLInputElement).value.trim(),
+            ),
+            (b) => b.toString(16).padStart(2, "0"),
+          ).join(""),
+      );
+    case "warn": {
+      const label = Array.from(panel.querySelectorAll("button")).find(
+        (el) => el.dataset.act === action,
+      )?.textContent;
+      if (!(await decision("確定要" + label + "？此事無法撤銷。", "確定")))
+        return;
+      return act("do:" + id);
     }
     case "do":
-      return send({type:"Interact",targetId:"j."+s.book!.river!.serial+":"+id})
+      if (paused || !s.book?.river) return notify("請先繼續行旅");
+      return send({
+        type: "Interact",
+        targetId: "j." + s.book!.river!.serial + ":" + id,
+      });
     case "paper":
       if (page !== "paper") paperParent = page === "settings";
       document.querySelector("#prologue")?.remove();
@@ -2198,7 +2300,9 @@ async function act(action: string) {
     case "pre51":
     case "rc1":
     case "original": {
-      const old = await store.read(k==="pre51"?"pre51":k === "rc1" ? "preRC2" : "preP5");
+      const old = await store.read(
+        k === "pre51" ? "pre51" : k === "rc1" ? "preRC2" : "preP5",
+      );
       check(old, "沒有舊版備份");
       return transfer(old);
     }
@@ -2457,7 +2561,12 @@ async function act(action: string) {
         type: "SetLoadout",
         loadout: { ...p.loadout, external: id },
       });
-    case "filter":bagFilter=+id;picked=bag(s).items.find(v=>!bagFilter||category(v.templateId)===bagFilter)?.instanceId;return character()
+    case "filter":
+      bagFilter = +id;
+      picked = bag(s).items.find(
+        (v) => !bagFilter || category(v.templateId) === bagFilter,
+      )?.instanceId;
+      return character();
     case "slot": {
       check(
         bag(s).items.some((i) => i.instanceId === id),
@@ -2554,7 +2663,7 @@ $("#scene").onclick = (e) => {
         "guide",
         guide.name,
         block("「" + guide.line + "」") +
- (s.book?.river?btn("do:spar:"+guide.id,"邀請切磋"):"")+
+          (s.book?.river ? btn("do:spar:" + guide.id, "邀請切磋") : "") +
           btn(
             "travel:" + guide.where,
             "前往" + loc[guide.where].name,
@@ -2651,15 +2760,19 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
-    openRiver(s);picked = undefined;
+    openRiver(s);
+    bagFilter = 0;
+    picked = undefined;
     if (!returning) {
       trackedId = "";
       collapsed = true;
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.rulesVersion === 5){has51=true;if(!backup.book?.study?.edition)hasRC1=true}
-    else if (backup) hasOriginal = true;
+    if (backup?.rulesVersion === 5) {
+      has51 = true;
+      if (!backup.book?.study?.edition) hasRC1 = true;
+    } else if (backup) hasOriginal = true;
     view.reset();
     playing = true;
     cover.hidden = true;
@@ -2730,7 +2843,8 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
-        if(!s.book?.river&&!s.activeCombat)openRiver(s);duel.observe(s, events, before);
+        if (!s.book?.river && !s.activeCombat) openRiver(s);
+        duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||
           events.length ||
@@ -2764,7 +2878,8 @@ async function frame(now: number) {
         }
         if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);
-        else if(inputs.some(x=>x.type==="Equip"&&x.slot==="weapon"))notify("目前外功 · "+art[s.player.loadout.external!].name)
+        else if (inputs.some((x) => x.type === "Equip" && x.slot === "weapon"))
+          notify("目前外功 · " + art[s.player.loadout.external!].name);
         else if (
           inputs.some(
             (c) =>
@@ -2891,7 +3006,8 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
-  has51=!!(await store.read("pre51"));hasRC1 = !!(await store.read("preRC2"));
+  has51 = !!(await store.read("pre51"));
+  hasRC1 = !!(await store.read("preRC2"));
   hasOriginal = !!(await store.read("preP5"));
   const entry = await store.read();
   if (entry) {

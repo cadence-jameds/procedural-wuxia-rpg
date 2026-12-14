@@ -1,5 +1,6 @@
 import type { GameSave, FightEvent } from "../content/types.ts";
 import { art, item, moves51 as move, R } from "../content/data.ts";
+import { bag } from "../core/math.ts";
 import { cost } from "../sim/study.ts";
 import { need } from "../core/math.ts";
 
@@ -17,6 +18,9 @@ function start(s: GameSave) {
     partial: false,
     since: b.startedTick,
     enemy: b.actorIds[1],
+    opponent: s.actors[b.actorIds[1]].name,
+    kind: s.book?.river?.duel?.mode ?? "",
+    carried: bag(s).items.map((t) => [t.instanceId, t.quantity] as const),
     arts: structuredClone(s.player.arts),
     potential: s.book?.study?.potential ?? 0,
     dealt: 0,
@@ -56,16 +60,20 @@ export function ledger() {
     );
     data.lines = entries.map((e) => String(e.params.text));
     data.last = entries.at(-1)?.id ?? "";
-    data.partial = true;
+    data.partial = s.activeCombat.actionSeq > 0 || entries.length > 0;
     try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-      if (
-        saved?.identity === data.identity &&
-        saved.last === data.last &&
-        Array.isArray(saved.lines) &&
-        saved.arts
-      )
-        data = saved;
+      for (const k of [key, key + "-previous"]) {
+        const saved = JSON.parse(localStorage.getItem(k) ?? "null");
+        if (
+          saved?.identity === data.identity &&
+          saved.last === data.last &&
+          Array.isArray(saved.lines) &&
+          saved.arts
+        ) {
+          data = saved;
+          break;
+        }
+      }
     } catch {}
   }
   function observe(
@@ -122,6 +130,9 @@ export function ledger() {
     const end = events.find((ev) => ev.type === "CombatEnded");
     if (!end) {
       try {
+        // A tab may close while IndexedDB still holds the preceding tick.
+        const prior = localStorage.getItem(key);
+        if (prior) localStorage.setItem(key + "-previous", prior);
         localStorage.setItem(key, JSON.stringify(d));
       } catch {}
       return;
@@ -136,11 +147,18 @@ export function ledger() {
         return n > 0 ? art[id].name + " +" + n : "";
       })
       .filter(Boolean);
+    if (d.kind === "field")
+      for (const t of bag(s).items)
+        if (
+          (d.carried?.find((q) => q[0] === t.instanceId)?.[1] ?? 0) < t.quantity
+        )
+          items.push(item[t.templateId].name);
+    const delta = (s.book?.study?.potential ?? 0) - d.potential;
     result = {
       title: outcomes[end.outcome],
       lines: d.lines,
       rows: [
-        `交手 ${(end.tick - d.since) / R.tickHz} 秒　對手 · ${e.name}`,
+        `交手 ${(end.tick - d.since) / R.tickHz} 秒　對手 · ${d.opponent ?? e.name}`,
         `我方　氣血 ${hp}　內力 ${p.mp}`,
         `對方　氣血 ${enemyHp}　內力 ${mp}`,
         ...(d.partial ? ["本機未留前段交手資料，以下自續戰起計。"] : []),
@@ -148,12 +166,14 @@ export function ledger() {
         `閃避 ${d.dodge}　招架 ${d.parry}　暴擊 ${d.crit}`,
         "最高傷害　" + (d.best ? move[d.move].name + " · " + d.best : "無"),
         "熟練度　" + (gains.join("、") || "無"),
-        "潛能　+" + ((s.book?.study?.potential ?? 0) - d.potential),
+        "潛能　" + (delta >= 0 ? "+" : "") + delta,
         "獲得物品　" + (items.join("、") || "無"),
       ],
     };
     data = undefined;
     try {
+      const prior = localStorage.getItem(key);
+      if (prior) localStorage.setItem(key + "-previous", prior);
       localStorage.removeItem(key);
     } catch {}
   }

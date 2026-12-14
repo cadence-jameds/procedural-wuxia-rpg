@@ -1,3 +1,4 @@
+import { openRiver } from "../src/sim/river.ts";
 import { chromium } from "playwright-core";
 import { loc } from "../src/content/data.ts";
 import { traveler } from "./story-fixtures.mjs";
@@ -62,7 +63,7 @@ async function checkWorld() {
 }
 if (process.argv.includes("--browser")) await checkWorld();
 else {
-  const initial = activateRC2(traveler());
+  const initial = openRiver(activateRC2(traveler()));
   initial.book.gates.seen = sites.map((t) => t.id);
   let count = 0,
     ticks = 0;

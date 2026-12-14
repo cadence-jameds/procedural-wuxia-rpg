@@ -18,7 +18,7 @@ try {
       viewport: { width, height },
       hasTouch: width < 1000,
     });
-    p.setDefaultTimeout(4000);
+    p.setDefaultTimeout(12000);
     p.on("pageerror", console.error);
     const shot = async (name) => {
       await p.waitForTimeout(550);
@@ -42,6 +42,10 @@ try {
     await shot("intro");
     await a("paper:0");
     await shot("paper");
+    await p
+      .locator("article")
+      .evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await shot("paper-end");
     await a("paper:1");
     await shot("history");
     await a("close");

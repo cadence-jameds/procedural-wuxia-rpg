@@ -1,5 +1,5 @@
-import {successor} from "../sim/honor.ts"
-import {validateRiver} from "../sim/river.ts"
+import { successor } from "../sim/honor.ts";
+import { validateRiver } from "../sim/river.ts";
 import { validateStories } from "../sim/stories.ts";
 import { cost, validateStudy } from "../sim/study.ts";
 import { guests } from "../content/gates.ts";
@@ -119,7 +119,8 @@ export function migrateSave(raw: unknown, target = 1) {
   }
   validateVisits(s);
   validateStudy(s);
-  validateStories(s);validateRiver(s);
+  validateStories(s);
+  validateRiver(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -175,7 +176,8 @@ export function migrateSave(raw: unknown, target = 1) {
         Object.keys(book)
           .filter(
             (k) =>
-              k !== "river" && k !== "gates" &&
+              k !== "river" &&
+              k !== "gates" &&
               k !== "stories" &&
               k !== "study" &&
               k !== "exam" &&
@@ -189,9 +191,12 @@ export function migrateSave(raw: unknown, target = 1) {
           (school && whole(p.relationships[school.teacher], 0, 100))) &&
         typeof book.heir === "boolean" &&
         (!book.heir || (school && book.stage >= 2)) &&
-        (book.river ? (!book.heir||!!p.arts["art."+school?.id]) : clans.every(
-          (c) => Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
-        )) &&
+        (book.river
+          ? !book.heir || !!p.arts["art." + school?.id]
+          : clans.every(
+              (c) =>
+                Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
+            )) &&
         whole(book.stage, 0, orderCount) &&
         ["ready", "idle", "accepted"].includes(book.job) &&
         (book.stage < orderCount || book.job === "idle") &&
@@ -226,7 +231,7 @@ export function migrateSave(raw: unknown, target = 1) {
     ? [
         ...C.npcs,
         ...residents.map((id) => npc[id]),
-        ...(book.river?.visitors??[]).map(id=>npc[id]),
+        ...(book.river?.visitors ?? []).map((id) => npc[id]),
         ...(book.gates ? guests.map((id) => npc[id]) : []),
       ]
     : C.npcs;
@@ -243,11 +248,13 @@ export function migrateSave(raw: unknown, target = 1) {
           s.actors[n.id]?.id === n.id &&
           s.actors[n.id].templateId === n.id &&
           s.actors[n.id].name ===
-            (successor(s,n.id)||(residents.includes(n.id)
-              ? portrait(s.worldSeed, n.id).name
-              : n.name)) &&
+            (successor(s, n.id) ||
+              (residents.includes(n.id)
+                ? portrait(s.worldSeed, n.id).name
+                : n.name)) &&
           (n.hostile || s.actors[n.id].alive) &&
-          (book?.river?.visitors.includes(n.id)||wanderers.includes(n.id) ||
+          (book?.river?.visitors.includes(n.id) ||
+            wanderers.includes(n.id) ||
             loc[s.actors[n.id].locationId]?.npcIds.includes(n.id)) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
@@ -420,7 +427,8 @@ export function migrateSave(raw: unknown, target = 1) {
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
-        (book?.river?.duel?.id===e.id||allowsCombat(p.locationId, b.mode)) &&
+        (book?.river?.duel?.id === e.id ||
+          allowsCombat(p.locationId, b.mode)) &&
         (b.mode === "spar" ? e.hp > 1 && p.hp > 1 : npc[e.id].hostile) &&
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
@@ -583,10 +591,14 @@ export async function openStore() {
           tx.abort();
           return;
         }
-        if(original){
- if(backup?.rulesVersion===5)store.put(original,"pre51")
- if(!backup?.book?.study?.edition)store.put(original,backup?.rulesVersion===5?"preRC2":"preP5")
- }
+        if (original) {
+          if (backup?.rulesVersion === 5) store.put(original, "pre51");
+          if (!backup?.book?.study?.edition)
+            store.put(
+              original,
+              backup?.rulesVersion === 5 ? "preRC2" : "preP5",
+            );
+        }
         if (old) store.put(old, "previous");
         store.put(entry, "current");
       };
