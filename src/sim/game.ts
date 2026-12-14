@@ -78,6 +78,33 @@ export function readNews(s: GameSave, id: string) {
   event.read = true;
   return event;
 }
+export function equip(
+  s: GameSave,
+  slot: keyof ActorState["equipped"],
+  instanceId: string | null,
+) {
+  const p = s.player,
+    b = bag(s);
+  const inst = b.items.find((x) => x.instanceId === instanceId);
+  if (slot !== "weapon" && s.book) {
+    check(
+      !instanceId || (inst && item[inst.templateId].equipSlot === slot),
+      "裝備部位不合",
+    );
+    p.equipped[slot] = instanceId;
+    return;
+  }
+  check(
+    slot === "weapon" &&
+      (!instanceId ||
+        (inst?.templateId === "item.sword" && p.arts["art.sword"])),
+    "須先學會流雲劍法",
+  );
+  p.equipped.weapon = instanceId;
+  p.loadout.external = instanceId ? "art.sword" : "art.palm";
+  return;
+}
+
 function execute(s: GameSave, c: Command) {
   const p = s.player,
     b = bag(s),
@@ -245,26 +272,9 @@ function execute(s: GameSave, c: Command) {
       );
       p.arts[c.artId] = { level: 1, xp: 0 };
       return;
-    case "Equip": {
-      const inst = b.items.find((x) => x.instanceId === c.instanceId);
-      if (c.slot !== "weapon" && s.book) {
-        check(
-          !c.instanceId || (inst && item[inst.templateId].equipSlot === c.slot),
-          "裝備部位不合",
-        );
-        p.equipped[c.slot] = c.instanceId;
-        break;
-      }
-      check(
-        c.slot === "weapon" &&
-          (!c.instanceId ||
-            (inst?.templateId === "item.sword" && p.arts["art.sword"])),
-        "須先學會流雲劍法",
-      );
-      p.equipped.weapon = c.instanceId;
-      p.loadout.external = c.instanceId ? "art.sword" : "art.palm";
+    case "Equip":
+      equip(s, c.slot, c.instanceId);
       break;
-    }
     case "SetLoadout":
       loadout(p, c.loadout);
       break;

@@ -70,6 +70,7 @@ async function resume(ms) {
 }
 async function travel(id, npc) {
   await click("map");
+  await p.locator('[data-dest="loc.' + id + '"] text').first().tap();
   await click("travel:loc." + id);
   await act("npc:npc." + npc).waitFor();
   assert.equal((await read()).player.locationId, "loc." + id);
@@ -115,6 +116,7 @@ try {
   await click("close");
   await click("arts");
   await click("inner");
+  await click("manual:3");
   await click("train:art.sword");
   const trained = await resume(9 * 3600000);
   assert.equal(trained.offlineActivity, null);

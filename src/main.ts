@@ -51,7 +51,15 @@ import {
 } from "./content/data.ts";
 import type { ActorState, GameSave } from "./content/types.ts";
 import { bag, create, stats, need } from "./core/math.ts";
-import { step, command, close, chest, price, readNews } from "./sim/game.ts";
+import {
+  equip,
+  step,
+  command,
+  close,
+  chest,
+  price,
+  readNews,
+} from "./sim/game.ts";
 import type { Input } from "./sim/game.ts";
 import { rate, catchUp } from "./sim/time.ts";
 import { distance2, anchor, present, point } from "./world/world.ts";
@@ -533,6 +541,45 @@ let picked: string | undefined;
 function clearMissing() {
   if (picked && !bag(s).items.some((i) => i.instanceId === picked)) picked = "";
 }
+
+const itemName = (id: string | null) => {
+  const i = bag(s).items.find((i) => i.instanceId === id);
+  return i ? item[i.templateId].name : "未裝備";
+};
+function compare(slot: keyof ActorState["equipped"], id: string | null) {
+  const actor = structuredClone(s.player),
+    before = stats(s);
+  try {
+    equip({ ...s, player: actor }, slot, id);
+  } catch {
+    return hint("先向程師父學會流雲劍法，方可佩劍。");
+  }
+  const after = stats(s, actor);
+  const names = {
+    atk: "攻擊",
+    defense: "防禦",
+    accuracy: "命中",
+    evasion: "閃避",
+    speed: "移速",
+    guard: "招架",
+    block: "格擋",
+    hp: "氣血",
+    mp: "內力",
+  };
+  const changes = Object.keys(names)
+    .map((k) => {
+      const key = k as keyof typeof names,
+        d = after[key] - before[key],
+        scale = k === "speed" ? 1000 : 1;
+      return d
+        ? `<div>${names[key]}　${before[key] / scale} → ${after[key] / scale} <b class="${d > 0 ? "gain" : "loss"}">（${d > 0 ? "+" : ""}${d / scale}）</b></div>`
+        : "";
+    })
+    .join("");
+  const style = (p: ActorState) =>
+    (p.equipped.weapon ? "持劍 · " : "徒手 · ") + art[p.loadout.external!].name;
+  return `<div class="compare">${itemName(s.player.equipped[slot])} → ${itemName(id)}${changes || "<div>戰力不變</div>"}${slot === "weapon" ? "<div>" + style(s.player) + " → " + style(actor) + "</div>" : ""}</div>`;
+}
 function character() {
   const p = s.player,
     d = stats(s),
@@ -543,13 +590,8 @@ function character() {
       .instanceId;
   const i = b.items.find((x) => x.instanceId === picked);
   const worn = i && Object.values(p.equipped).includes(i.instanceId);
-  const details: Record<string, string> = {
-    "item.sword": "攻擊 +5 · 須習流雲劍法，裝卸時切換外功。",
-    "item.coat": "防禦 +7",
-    "item.jade": "命中 +8　攻擊 +3",
-    "item.sash": "身法移速 +0.55 m/s　閃避 +6",
-    "item.herb": "藥材 · 可售予村民或贈予北境友人。",
-  };
+  const scroll = panel.querySelector(".slots")?.scrollTop ?? 0;
+  const slot = i && item[i.templateId].equipSlot;
   show(
     "bag",
     "人物 · 行囊",
@@ -558,15 +600,22 @@ function character() {
         esc(p.name) +
         "　" +
         b.silver +
-        " 銀</b><p>" +
+        " 銀</b><h3>基本屬性</h3><div class=attr>" +
         Object.entries(attrs)
-          .map(([k, v]) => v + " " + p.attributes[k as keyof typeof attrs])
-          .join("　") +
-        "</p>" +
+          .map(
+            ([k, v]) =>
+              "<span>" +
+              v +
+              " " +
+              p.attributes[k as keyof typeof attrs] +
+              "</span>",
+          )
+          .join("") +
+        "</div><h3>戰鬥能力</h3>" +
         hint(
-          "攻 " +
+          "攻擊 " +
             d.atk +
-            "　防 " +
+            "　防禦 " +
             d.defense +
             "　命中 " +
             d.accuracy +
@@ -585,7 +634,12 @@ function character() {
             ? "師承 " + s.actors[s.book.teacher].name
             : "尚未拜師"),
       ) +
-      "<h3>隨身物品　" +
+      "<h3>目前裝備</h3>" +
+      hint(
+        Object.values(p.equipped).filter(Boolean).map(itemName).join("　") ||
+          "一身布衣，尚未裝備。",
+      ) +
+      "<h3>隨身行囊　" +
       b.items.length +
       "/" +
       R.character.inventorySlots +
@@ -602,7 +656,9 @@ function character() {
           i.quantity +
           (worn ? " · 裝備中" : "") +
           "</b>" +
-          hint(details[i.templateId])
+          (slot
+            ? compare(slot, worn ? null : i.instanceId)
+            : hint("藥材 · 可售予村民或贈予北境友人。"))
         : hint(
             b.items.length
               ? "點選格子查看物品。"
@@ -611,6 +667,7 @@ function character() {
       "</div>" +
       hint(adviceSafe()),
   );
+  $(".slots").scrollTop = scroll;
 }
 function forecast(id: string) {
   const a = s.offlineActivity,
@@ -628,7 +685,11 @@ function forecast(id: string) {
       f.source +
       " " +
       f.level +
-      " 級 · 每秒 " +
+      " 級<br>悟性倍率 " +
+      (100 + (s.player.attributes.insight - 10) * 2.5) +
+      "% · 場所倍率 " +
+      loc[s.player.locationId].trainingPlaceBp / 100 +
+      "%<br>每秒 " +
       (speed(s, id) / 1e5).toFixed(5) +
       (s.book?.study?.edition === 2
         ? "<br>深修倍率 " +
@@ -693,122 +754,165 @@ function lessons(teacher: string) {
     .join("");
   return html ? hint("向師父請益 · 潛能 " + v.potential) + html : "";
 }
+
+let artTab = 0;
+const kinds = {
+  external: "外功",
+  internal: "內功",
+  lightness: "輕功",
+  guard: "招架",
+};
+const notes: Record<string, string> = {
+  palm: "掌隨步走，近身發勁。",
+  sword: "劍勢如雲，隨身法流轉。",
+  step: "腳下輕靈，便於閃避來招。",
+  guard: "沉肩守中，借力卸招。",
+  breath: "調息行氣，增厚內力。",
+  tide: "掌勁如潮，層層相疊，克制照雪掌。",
+  reed: "劍走蘆間，輕捷多變，克制疊浪掌。",
+  plum: "掌影紛落，虛實交錯，克制秋葦劍法。",
+};
 function arts() {
-  const needNow = s.book?.study ? cost : need;
   const p = s.player,
-    a = s.offlineActivity;
+    a = s.offlineActivity,
+    study = s.book?.study,
+    ids = Object.keys(p.arts);
+  const name = (id: string) => art[id].name + "　" + p.arts[id].level + " 級";
+  const weapon = (id: string) =>
+    art[id].category === "external"
+      ? art[id].weaponTypes.includes("sword")
+        ? "須佩劍"
+        : "須徒手"
+      : "";
+  function progress(id: string) {
+    const v = p.arts[id],
+      full = v.level >= art[id].levelGate,
+      max = full ? 1 : (study ? cost : need)(v.level);
+    const value = full ? 1 : v.xp + (study?.fractions[id] ?? 0) / 1e8;
+    return (
+      `<progress aria-label="熟練度" value="${value}" max="${max}"></progress>` +
+      hint(
+        full
+          ? "圓滿 · 100%"
+          : `熟練度 ${+value.toFixed(5)} / ${max}　${Math.floor((value / max) * 1000) / 10}%`,
+      )
+    );
+  }
+  const options = (id: string) =>
+    a
+      ? ""
+      : row(
+          art[id].category === "external" && p.loadout.external !== id
+            ? btn("style:" + id, "主修")
+            : "",
+          id === "art.breath"
+            ? btn("inner", p.loadout.internal ? "卸下內功" : "配置內功")
+            : "",
+        );
+  const rest = a
+    ? block(
+        "<b>" +
+          (a.targetArtId ? art[a.targetArtId].name + " · 閉關中" : "打坐中") +
+          "</b>" +
+          hint(
+            '已用 <span id="elapsed">' +
+              Math.floor(a.elapsedEligibleMs / 1000) +
+              "</span> 秒 · 上限 " +
+              a.maxDurationMs / 3600000 +
+              " 小時",
+          ) +
+          btn("stop", "停止修練", "red"),
+      )
+    : btn("meditate", "打坐 · 內力 +" + rate(s, null) / 1000 + " / 秒");
+  function train(id: string) {
+    return block(
+      "<b>" +
+        name(id) +
+        "</b>" +
+        progress(id) +
+        (study ? forecast(id) : "") +
+        (!a && loc[p.locationId].safe && p.arts[id].level < art[id].levelGate
+          ? btn("train:" + id, "閉關修煉", "primary")
+          : ""),
+    );
+  }
+  const config = () =>
+    Object.entries(kinds)
+      .map(([key, label]) => {
+        const id = p.loadout[key as keyof typeof kinds];
+        return block(
+          `<span class="seal">${label}</span><b>${id ? name(id) : "未配置"}</b> ${id ? weapon(id) : ""}` +
+            (key === "internal" && p.arts["art.breath"]
+              ? options("art.breath")
+              : ""),
+        );
+      })
+      .join("") +
+    hint("可在已習武學更換主修。佩劍、卸劍時會切換外功。") +
+    "<b>戰前策略</b>" +
+    row(
+      ...Object.entries(policies).map(([id, v]) =>
+        btn("policy:" + id, v, p.combatPolicy === id ? "primary" : ""),
+      ),
+    ) +
+    rest +
+    (gates[p.realm]
+      ? hint(
+          "下境 · " +
+            realms[p.realm + 1] +
+            "　外功 " +
+            gates[p.realm][0] +
+            "　內功 " +
+            gates[p.realm][1] +
+            "　勝過 " +
+            Math.max(0, p.realm - 1) +
+            " 位北境敵手",
+        ) + btn("realm", "突破境界")
+      : "<b>一代宗師</b>");
+  const learned = () =>
+    Object.entries(kinds)
+      .map(([key, label]) =>
+        ids
+          .filter((id) => art[id].category === key)
+          .map((id) => {
+            const clan = clans.find((c) => "art." + c.id === id),
+              source = clan
+                ? clan.name + " · " + s.actors[clan.teacher].name
+                : "雲松武館";
+            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
+          })
+          .join(""),
+      )
+      .join("");
+  const bases = () =>
+    ["掌法", "劍法", "招架", "輕功", "內功"]
+      .map((label) => {
+        const f = ids
+          .map((id) => foundation(s, id))
+          .find((x) => x.name === "基本" + label);
+        return block(
+          "<b>基本" +
+            label +
+            "</b>　" +
+            (f ? f.level + " 級 · 取自" + f.source : "尚未習得"),
+        );
+      })
+      .join("") +
+    hint("以同系最高等級為準。修習較低階的同系武學時，可加快進境。");
+  const practice = () =>
+    hint(
+      "潛能 " +
+        (study?.potential ?? 0) +
+        " / 9999 · 可向程師父或本門師父請教。",
+    ) +
+    rest +
+    (a?.targetArtId ? train(a.targetArtId) : ids.map(train).join("")) +
+    hint("請在安全處閉關。每輪至多八小時，離線仍可修煉。");
   show(
     "arts",
-    "武學 · 修練",
-    (s.book?.study
-      ? hint(
-          "潛能 " +
-            s.book.study.potential +
-            " / 9999 · 可找程師父或本門師父請教。",
-        )
-      : "") +
-      (a
-        ? block(
-            "<b>" +
-              (a.targetArtId ? art[a.targetArtId].name + "閉關" : "打坐") +
-              "</b>　" +
-              (s.book?.study && a.targetArtId
-                ? (speed(s, a.targetArtId) / 1e5).toFixed(5)
-                : a.rateMilliPerSec / 1000) +
-              " / 秒" +
-              hint(
-                '已用 <span id="elapsed">' +
-                  Math.floor(a.elapsedEligibleMs / 1000) +
-                  "</span> 秒，上限 " +
-                  a.maxDurationMs / 3600000 +
-                  " 小時。",
-              ) +
-              btn("stop", "停止修練", "red"),
-          )
-        : hint(
-            "安全處可修練，閉關每次最多 8 小時，打坐至滿或 24 小時。離線不戰鬥。",
-          ) +
-          btn("meditate", "打坐 · 內力 +" + rate(s, null) / 1000 + " / 秒")) +
-      "<b>戰前策略 · " +
-      policies[p.combatPolicy] +
-      "</b>" +
-      row(
-        ...Object.entries(policies).map(([id, v]) =>
-          btn("policy:" + id, v, p.combatPolicy === id ? "primary" : ""),
-        ),
-      ) +
-      Object.entries(p.arts)
-        .map(([id, v]) =>
-          block(
-            "<b>" +
-              art[id].name +
-              "　" +
-              v.level +
-              " 級</b> " +
-              (Object.values(p.loadout).includes(id) ? " · 已配置" : "") +
-              '<progress aria-label="熟練度" value="' +
-              (v.level === 100 ? 1 : v.xp) +
-              '" max="' +
-              (v.level === 100 ? 1 : needNow(v.level)) +
-              '"></progress>' +
-              hint(
-                "熟練度 " +
-                  v.xp +
-                  " / " +
-                  (v.level === 100 ? "圓滿" : needNow(v.level)) +
-                  "　" +
-                  art[id].moveIds
-                    .map(
-                      (m) =>
-                        move[m].name +
-                        (move[m].requiredLevel > v.level
-                          ? " (" + move[m].requiredLevel + " 級)"
-                          : ""),
-                    )
-                    .join("、"),
-              ) +
-              (s.book?.study ? forecast(id) : "") +
-              (a
-                ? ""
-                : row(
-                    v.level >= art[id].levelGate
-                      ? ""
-                      : btn(
-                          "train:" + id,
-                          "閉關 +" +
-                            (s.book?.study
-                              ? (speed(s, id) / 1e5).toFixed(5)
-                              : rate(s, id) / 1000) +
-                            " / 秒",
-                        ),
-                    art[id].category === "external" && p.loadout.external !== id
-                      ? btn("style:" + id, "主修")
-                      : id === "art.breath"
-                        ? btn(
-                            "inner",
-                            p.loadout.internal ? "卸下內功" : "配置內功",
-                          )
-                        : "",
-                  )),
-          ),
-        )
-        .join("") +
-      hint(
-        "主修劍法先裝木劍，拳掌須卸劍。澄江勝照雪，照雪勝葦渡，葦渡勝澄江。",
-      ) +
-      (gates[p.realm]
-        ? hint(
-            "下境 · " +
-              realms[p.realm + 1] +
-              "　外功 " +
-              gates[p.realm][0] +
-              "　內功 " +
-              gates[p.realm][1] +
-              "　勝過 " +
-              Math.max(0, p.realm - 1) +
-              " 位北境敵手",
-          ) + btn("realm", "突破境界")
-        : "<b>一代宗師</b>"),
+    "武學",
+    tabs("manual", ["武學配置", "已習武學", "基本功", "修煉"], artTab) +
+      [config, learned, bases, practice][artTab](),
   );
 }
 const pFavor = (id: string) => s.player.relationships[id] ?? 0;
@@ -852,7 +956,7 @@ function person(id: string) {
               d.hp +
               "　攻 " +
               d.atk +
-              "　防 " +
+              "　防禦 " +
               d.defense +
               "　交情 " +
               favour +
@@ -1037,9 +1141,20 @@ function settings() {
       "</details>" +
       '<label>鏡頭<input type="range" id="zoom" min="0.7" max="1.5" step="0.1" value="' +
       zoom +
-      '"></label><label>文字<input id="font" type="range" min="14" max="20" value="' +
+      '"></label><label>文字<input id="font" type="range" min="14" max="21" step="0.1" value="' +
       font +
       '"></label>' +
+      row(
+        ...[100, 115, 130].map((n) =>
+          btn("scale:" + n, n + "%", font === (n * 16) / 100 ? "primary" : ""),
+        ),
+      ) +
+      '<div class="dock">' +
+      row(
+        btn("dock:right", "面板靠右", !centered ? "primary" : ""),
+        btn("dock:center", "面板置中", centered ? "primary" : ""),
+      ) +
+      "</div>" +
       (playing
         ? btn("save", "立即存檔", "primary") + btn("home", "存檔並回主頁")
         : "") +
@@ -1063,7 +1178,8 @@ function settings() {
   );
 }
 let zoom = 1,
-  font = 16;
+  font = 16,
+  centered = false;
 function prefs() {
   try {
     localStorage.setItem(
@@ -1071,6 +1187,7 @@ function prefs() {
       JSON.stringify({
         zoom,
         font,
+        centered,
         levels,
         trackedId,
         collapsed,
@@ -1078,6 +1195,7 @@ function prefs() {
       }),
     );
   } catch {}
+  document.body.classList.toggle("centered", centered);
   view.zoom(zoom);
   document.documentElement.style.fontSize = font + "px";
   document.body.classList.toggle("still", view.settings.reduced);
@@ -1163,7 +1281,7 @@ function visitMenu() {
               v.notes +
               "/2 · 試煉" +
               (v.won ? "已過" : "未過") +
-              (v.title ? "　【" + v.title + "】" : ""),
+              (v.title ? "　【" + v.title + "】" : " · 稱號未得"),
           ) +
           list
             .filter((t) => g.seen.includes(t.id))
@@ -1563,14 +1681,22 @@ function explore() {
 }
 function gazette() {
   const b = s.book!;
-  show(
-    "news",
-    "江湖紀事",
-    (trail.length
-      ? btn("close", returnLabel())
-      : s.lastSummary
-        ? btn("recap", "查看本次歸來摘要")
-        : "") +
+  const g = b.gates!,
+    seen = sites.filter((t) => g.seen.includes(t.id));
+  const results = clans.map((c) => ({
+    c,
+    v: completion(
+      s,
+      sites.filter((t) => t.clan === c),
+    ),
+  }));
+  const lists = [
+    () =>
+      (trail.length
+        ? btn("close", returnLabel())
+        : s.lastSummary
+          ? btn("recap", "查看本次歸來摘要")
+          : "") +
       block(
         "<b>北境足跡 " +
           b.visited.length +
@@ -1588,6 +1714,75 @@ function gazette() {
       newsList() +
       "<h3>江湖快報</h3>" +
       b.letters.map((l) => block(esc(l))).join(""),
+    () =>
+      clans
+        .map((c) =>
+          block(
+            "<b>" +
+              c.name +
+              " · " +
+              c.style +
+              "</b>" +
+              hint(
+                loc[c.where].name +
+                  "　" +
+                  s.actors[c.teacher].name +
+                  " · 交情 " +
+                  pFavor(c.teacher) +
+                  "　聲望 " +
+                  s.factions[c.id],
+              ) +
+              btn("travel:" + c.where, "往" + loc[c.where].name),
+          ),
+        )
+        .join(""),
+    () =>
+      seen
+        .map((t) => {
+          const n = status(s, t).note;
+          return n
+            ? block("<b>" + t.name + " · " + n[1] + "</b>" + hint(n[2]))
+            : "";
+        })
+        .join("") || hint("尚未記下奇遇。尋訪各派時，留意沿途的舊物。"),
+    () =>
+      seen
+        .map((t) =>
+          block(
+            "<b>" +
+              t.name +
+              "</b>　" +
+              record(t) +
+              hint(
+                t.relics
+                  .filter((r) => g.found.includes(r.id))
+                  .map((r) => r.name)
+                  .join("、"),
+              ),
+          ),
+        )
+        .join("") || hint("初訪門派後，所見所聞會記在這裡。"),
+    () => visitMenu(),
+    () =>
+      results
+        .map(({ c, v }) =>
+          block(
+            "<b>" +
+              c.name +
+              "</b>　" +
+              (v.title ? "【" + v.title + "】" : "尚未取得"),
+          ),
+        )
+        .join("") + btn("chronicle:4", "查看探索進度"),
+  ];
+  show(
+    "news",
+    "江湖紀事",
+    tabs(
+      "chronicle",
+      ["江湖見聞", "門派資料", "奇遇紀錄", "地誌收藏", "探索進度", "已獲稱號"],
+      newsTab,
+    ) + lists[newsTab](),
   );
 }
 let taskTab = -1,
@@ -1928,6 +2123,14 @@ async function act(action: string) {
       return explore();
     case "north":
       return send({ type: "Interact", targetId: "north." + id });
+    case "scale":
+      font = (Number(id) * 16) / 100;
+      prefs();
+      return settings();
+    case "dock":
+      centered = id === "center";
+      prefs();
+      return settings();
     case "jobs":
       taskTab = Number(id);
       tasks();
@@ -2056,7 +2259,13 @@ async function act(action: string) {
       });
     case "retreat":
       return send({ type: "Retreat" });
+    case "manual":
+      artTab = Number(id);
+      arts();
+      $("article").scrollTop = 0;
+      return;
     case "arts":
+      artTab = s.offlineActivity ? 3 : 0;
       return arts();
     case "bag":
       return character();
@@ -2069,7 +2278,13 @@ async function act(action: string) {
       rememberList();
       summary();
       return;
+    case "chronicle":
+      newsTab = Number(id);
+      gazette();
+      $("article").scrollTop = 0;
+      return;
     case "news":
+      newsTab = 0;
       rememberList();
       gazette();
       return;
@@ -2482,7 +2697,12 @@ async function frame(now: number) {
       }
     }
     if (now - lastSave >= R.persistence.autosaveMs) await checkpoint();
-    if (page === "arts" && s.offlineActivity && s.activeTick % 20 === 0) {
+    if (
+      page === "arts" &&
+      artTab === 3 &&
+      s.offlineActivity &&
+      s.activeTick % 20 === 0
+    ) {
       if (
         s.book?.study &&
         $("#elapsed")?.textContent !==
@@ -2559,7 +2779,8 @@ async function boot() {
   collapsed = pref.collapsed !== false;
   if (typeof pref.zoom === "number" && pref.zoom >= 0.7 && pref.zoom <= 1.5)
     zoom = pref.zoom;
-  if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 20)
+  centered = pref.centered === true;
+  if (typeof pref.font === "number" && pref.font >= 14 && pref.font <= 21)
     font = pref.font;
   prefs();
   home();

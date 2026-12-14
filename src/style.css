@@ -1771,7 +1771,7 @@ body[data-hour="night"] #scene:after {
   font-size: 0.9em;
 }
 @media (min-width: 761px) {
-  .folio {
+  div.folio {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 32%;
     gap: 18px;
@@ -1832,5 +1832,65 @@ body[data-hour="night"] #scene:after {
   }
   #tracker div {
     max-height: 12vh;
+  }
+}
+.attr {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25em;
+}
+.seal {
+  display: inline-block;
+  margin-right: 1em;
+  letter-spacing: 2px;
+  border: 1px solid currentColor;
+  color: #892f21;
+  padding: 0.1em 0.3em;
+}
+details.folio {
+  border-bottom: 1px solid #99785180;
+  line-height: 1.7;
+}
+.folio summary,
+#panel summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: 0.65em;
+  color: #77301e;
+}
+.slots {
+  max-height: 38dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+  align-self: start;
+}
+#panel .picked {
+  position: sticky;
+  bottom: 0;
+  background: #f5ebda;
+  padding: 8px;
+  z-index: 1;
+  line-height: 1.5;
+}
+.compare {
+  font-size: 0.95em;
+}
+.gain {
+  color: #126540;
+}
+.loss {
+  color: #ad281e;
+}
+#shade[data-page="news"] .tabs button {
+  flex-basis: 30%;
+}
+@media (max-width: 760px) {
+  .dock {
+    display: none;
+  }
+}
+@media (min-width: 761px) {
+  body.centered #shade {
+    justify-items: center;
   }
 }

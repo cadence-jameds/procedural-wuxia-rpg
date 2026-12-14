@@ -119,6 +119,7 @@ try {
         s.player.arts["art.palm"].level = 10;
         await load(s);
         await tap("arts");
+        await tap("manual:3");
         const panel = p.locator("#panel");
         assert.match(await panel.innerText(), /深修倍率 65%/);
         await tap("train:art.palm");
