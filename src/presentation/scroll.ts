@@ -56,13 +56,31 @@ export function battleScroll(game: HTMLElement) {
     sync();
   }
   function hold() {
+    manual = true;
     slow = live = false;
     elapsed = 0;
     sync();
   }
-  list.addEventListener("pointerdown", hold);
-  list.addEventListener("wheel", hold, { passive: true });
+  // Tapping text and downward wheel events at the bottom must not detach.
+  // Only an actual upward scroll leaves follow mode.
+  let previous = 0,
+    manual = false;
+  list.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.deltaY < 0) hold();
+    },
+    { passive: true },
+  );
+  list.addEventListener(
+    "touchmove",
+    () => {
+      if (slow) hold();
+    },
+    { passive: true },
+  );
   pace.onclick = () => {
+    manual = false;
     slow = !slow;
     live = false;
     elapsed = 0;
@@ -85,9 +103,12 @@ export function battleScroll(game: HTMLElement) {
   }
   function bottom() {
     list.scrollTop = list.scrollHeight;
+    previous = list.scrollTop;
     sync();
   }
   function reset() {
+    previous = 0;
+    manual = false;
     battle = last = "";
     finished = reading = live = slow = false;
     elapsed = 0;
@@ -104,6 +125,7 @@ export function battleScroll(game: HTMLElement) {
   }
   follow.onclick = () => {
     slow = false;
+    manual = false;
     live = !live || finished;
     if (live) bottom();
     else sync();
@@ -116,6 +138,7 @@ export function battleScroll(game: HTMLElement) {
   };
   next.onclick = () => {
     hold();
+    manual = false;
     // Bring the first unfinished line to the top, never skip a long entry.
     const end = list.scrollTop + list.clientHeight;
     const cut = Array.from(list.children as HTMLCollectionOf<HTMLElement>).find(
@@ -128,8 +151,13 @@ export function battleScroll(game: HTMLElement) {
   };
   list.onscroll = () => {
     if (!reading) return;
-    if (list.scrollHeight - list.scrollTop - list.clientHeight > 8)
-      live = false;
+    const remaining = list.scrollHeight - list.scrollTop - list.clientHeight;
+    if (live && remaining > 8 && list.scrollTop < previous) hold();
+    if (manual && remaining <= 2 && list.scrollTop > previous) {
+      live = true;
+      manual = false;
+    }
+    previous = list.scrollTop;
     sync();
   };
   new ResizeObserver(() => {
@@ -163,7 +191,7 @@ export function battleScroll(game: HTMLElement) {
       battle = b.battleId;
       since = b.startedTick;
       game.classList.add("reading");
-      reading = slow = true;
+      reading = live = true;
       sync();
       pace.hidden = follow.hidden = larger.hidden = next.hidden = false;
       list.setAttribute("role", "log");
