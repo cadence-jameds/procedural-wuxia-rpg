@@ -274,7 +274,7 @@ export function settleBattle(s: GameSave, outcome: string) {
     }
   } else if (outcome === "sparWin") {
     const day = Math.floor(s.activeTick / R.world.dayTicks);
-    if (b.exam === m.battle) {
+    if (b.exam === m.battle) {if(b.river)b.river.halls[clans.findIndex(c=>c.teacher===b.teacher)].passed=true;
       if (day === v.examDay) return;
       v.examDay = day;
       const rates = v.edition === 2 ? assessmentRC2 : assessment;

@@ -88,3 +88,17 @@ for(const [i,c] of clans.entries())test(c.name+"逐級引薦、傳藝、掌門�
  act(s,"abdicate");assert.equal(f().leader,"npc.villager")
  assert.equal((await unpack(await pack(s))).book.river.debt,0)
 })
+import {depart} from "../src/sim/bonds.ts"
+test("真傳遷移、四種離門與跨派保留",async()=>{
+const old=activateRC2(traveler())
+Object.assign(old.book,{heir:true,stage:2,teacher:"npc.tide"})
+old.player.relationships["npc.tide"]=45
+old.player.arts["art.tide"]={level:70,xp:56}
+for(const how of ["quit","graduate","expel","betray"]){
+const s=openRiver(structuredClone(old)),f=s.book.river.halls[0]
+assert.equal(grade(f),3);f.passed=true;f.strikes=2
+depart(s,how);join(s,1)
+assert.equal(s.book.river.rebels,+(how==="betray"))
+assert.deepEqual((await unpack(await pack(s))).player.arts["art.tide"],old.player.arts["art.tide"])
+}
+})

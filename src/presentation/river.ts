@@ -11,7 +11,10 @@ export function render(s:GameSave,path:string){
  const [k,x]=path.split(":"),j=s.book!.river!,p=s.player
  const rows=(a:string[])=>a.join("")
  const info=(id:string)=>art[id].name+" · "+p.arts[id].level+" 級"
- if(k==="home")return link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="home")return link("relations","恩怨簿 · 通緝")+link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="leave")return leave(s)
+ if(k==="person")return person(s,x)
+ if(k==="relations")return relations(s)
  if(k==="hall")return roster(s,+x)
  if(k==="sets")return rows(j.sets.map((v,i)=>line(v?.name??"空位 "+(i+1),(v?Object.values(v.skills).map(a=>a?info(a):"未配置").join("／")+`<input id="set${i}" maxlength="12" value="${safe(v.name)}">`+button("rename:"+i,"更名")+op("apply:"+i,"套用")+warn("preset:"+i,"覆蓋此譜"):op("preset:"+i,"保存目前配置")))))
  if(k==="slot")return (x!=="external"?op("set:"+x+":none","卸下"+kinds[x as keyof typeof kinds]):"")+rows(Object.keys(p.arts).filter(a=>art[a].category===x).map(id=>{
@@ -37,4 +40,19 @@ function roster(s:GameSave,i:number){
  +(chief?line("掌門令 · 繼承人 "+name(f.nominee),"可當面招攬遊俠與村民。"+op("edict","發布雙賞巡值")+op("permit",f.open?"收緊傳授":"開放藏書")+(f.challenger?op("answer",name(f.challenger)+"提議罷免 · 消耗3500力挽"):"")+warn("abdicate","退位")):"")
  +list.map((id,t)=>line(name(id)+" · "+(t===5&&id!==f.leader?"太上長老":titles[t]),loc[s.actors[id].locationId].name+" · 第"+(6-t)+"代 · "+["爽朗","寡言","隨和","嚴謹","好勝","恬淡"][t]+(t<5?" · 師承"+name(list[t+1]):"開派")+"<br>"+button("travel:"+s.actors[id].locationId,"引路")+(own&&t===f.tutor+1?op("mentor:"+id,"拜師 · "+ranks[gates[t]]+"、巡值"+t+"次"):"")+(chief?op("heir:"+id,"指定繼承"):"")+["art."+c.id,...syllabus[i]].filter(a=>s.actors[id].arts[a]).map(a=>"<br>"+art[a].name+" "+s.actors[id].arts[a].level+" 級 "+(own&&t<=f.tutor?op("study:"+id+":"+a,"請教 · 上限"+levelCap(s,id,a)):"")).join(""))).join("")
  +f.bench.map(d=>line(name(d.id),d.job+(chief?["親傳","執事","長老"].map((a,n)=>op("office:"+d.id+":"+n,a)).join("")+op("heir:"+d.id,"傳位指定"):""))).join("")
+}
+import {feeling,temper} from "../sim/bonds.ts"
+import {close} from "../sim/game.ts"
+function leave(s:GameSave){
+ const f=s.book!.river!.halls[house(s)]
+ if(!f)return link("relations","查看舊怨")
+ return line("離門前請三思","離門後失去職權與未得傳授。所學、急信與訪門皆保留。"+(f.passed?warn("leave:graduate","出師，維持友好"):"通過考校即可出師。")+warn("leave:quit","辭門，師父好感減十")+warn("leave:betray","叛師，好感減八十、遭追捕、請教上限減兩級"))
+}
+function relations(s:GameSave){
+ const j=s.book!.river!
+ return line("江湖名望 "+j.renown,`叛師 ${j.rebels} 次 · 請教上限減 ${2*j.debt} 級<br>官府懸賞 ${j.wanted*10} 兩 · ${j.pursuit?"遭人追捕":"無人尋仇"}`+op("atone","賑濟二十兩贖罪"))+clans.map((c,i)=>c.name+" · "+(j.halls[i].hostile?"敵對":j.halls[i].support)).join("／")+Object.keys(j.bonds).map(id=>link("person:"+id,s.actors[id].name)).join("")+line("前塵",j.history.map(safe).join("<br>"))
+}
+function person(s:GameSave,id:string){
+ const a=s.actors[id],v=feeling(s,id),j=s.book!.river!,i=house(s),c=clans.findIndex((_,n)=>faculty(n).includes(id)),near=close(s,id)
+ return line(a.name+" · "+temper(s,id),`${c>=0?clans[c].name+(i===c?faculty(i)[j.halls[i].tutor]===id?" · 恩師":" · 同門":""):"江湖人物"}　${v.friend?"知己":v.hate>=30?"仇家":""}<br>好感 ${v.favor} · 信任 ${v.trust} · 仇恨 ${v.hate} · 敬畏 ${v.awe}<br>${safe(v.memory)}　氣血 ${a.hp}<br>${Object.keys(a.arts).map(x=>art[x].name+" "+a.arts[x].level).join("、")}`+(c>=0?link("hall:"+c,"師承與請教"):""))+(!near?button(s.player.locationId===a.locationId?"approach:"+id:"travel:"+a.locationId,"尋訪"):line("往來",op("friend:"+id,"結交")+op("present:"+id,"贈禮三兩")+op("help:"+id,"代為跑腿")+op("rescue:"+id,"施藥救傷")+(i>=0&&grade(j.halls[i])===9?op("enlist:"+id,"招入門下"):"")))
 }

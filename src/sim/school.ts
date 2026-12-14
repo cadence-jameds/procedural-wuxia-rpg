@@ -10,7 +10,7 @@ import {letter} from "./chronicle.ts"
 import {potential,cost,grant} from "./study.ts"
 export const faculty=(i:number)=>[clans[i].teacher,...guests.slice(6*i,6*i+5)]
 export const house=(s:GameSave)=>clans.findIndex(c=>c.teacher===s.book?.teacher)
-export const term=()=>({total:0,credit:0,tutor:0,service:0,next:0,season:0,champ:"",support:50,leader:"",nominee:"",heir:false,challenger:"",posted:false,open:false,bench:[] as {id:string,job:string}[],hosted:-1,hostile:false})
+export const term=()=>({strikes:0,passed:false,total:0,credit:0,tutor:0,service:0,next:0,season:0,champ:"",support:50,leader:"",nominee:"",heir:false,challenger:"",posted:false,open:false,bench:[] as {id:string,job:string}[],hosted:-1,hostile:false})
 type Term=ReturnType<typeof term>
 export const grade=(f:Term)=>f.leader==="actor.player"?9:limits.filter(n=>n<=f.total).length-1
 export const titles=["接引師父","執事","長老","傳功長老","副掌門","掌門"]

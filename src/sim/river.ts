@@ -1,3 +1,4 @@
+import {social,socialize} from "./bonds.ts"
 import {term,establish,school} from "./school.ts"
 import {check,art,moves51 as move,R} from "../content/data.ts"
 import {clans} from "../content/north.ts"
@@ -6,7 +7,7 @@ import {kinds} from "../content/jiang.ts"
 import {loadout} from "./game.ts"
 type SetUp=ActorState["loadout"]
 export function initialRiver(){
- return {halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
+ return {...social(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
 }
 export type River=ReturnType<typeof initialRiver>
 export function openRiver(s:GameSave){
@@ -48,5 +49,5 @@ export function operate(s:GameSave,input:string){
  v.name=text
  }else loadout(p,{...v.skills})
  }
- }else school(s,key,x,y)
+ }else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
 }

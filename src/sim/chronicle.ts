@@ -287,6 +287,7 @@ export function inspect(s: GameSave, code: string) {
       c = clans.find((x) => x.teacher === id);
     check(c && !b.teacher, "已有師承");
     nearby(id);
+    check(!b.river?.halls[clans.indexOf(c)].hostile,"先在恩怨簿中賑濟贖罪")
     b.teacher = id;
     p.relationships[id] = 10;
     if (!p.arts["art.breath"]) p.arts["art.breath"] = { level: 1, xp: 0 };
