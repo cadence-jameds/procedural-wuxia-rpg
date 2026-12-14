@@ -218,7 +218,9 @@ export function operate(s: GameSave, input: string) {
   else if (["spar", "wager", "death", "settle"].includes(key))
     request(s, key, x, y);
   else if (
-    ["friend", "help", "present", "rescue", "atone", "leave"].includes(key)
+    ["peace", "friend", "help", "present", "rescue", "atone", "leave"].includes(
+      key,
+    )
   )
     socialize(s, key, x);
   else if (["take", "deliver", "witness", "cancelJob"].includes(key))

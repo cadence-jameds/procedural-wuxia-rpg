@@ -1,3 +1,4 @@
+import { member, enroll } from "./peers.ts";
 import { wildResult } from "./wild.ts";
 import type { GameSave } from "../content/types.ts";
 import { check, npc, R } from "../content/data.ts";
@@ -108,6 +109,10 @@ export function request(s: GameSave, mode: string, id: string, bet: string) {
 
   j.duel = { id, mode, stake };
   startBattle(s, id, "spar", false);
+  if (j.change && stake) {
+    const q = (j.change.peers[id] ??= member(s, id));
+    check(q.silver >= stake, "對方拿不出這筆賭銀");
+  }
   if (stake) j.bouts[id] = day(s);
 }
 export function result(s: GameSave, outcome: string) {
@@ -129,6 +134,7 @@ export function result(s: GameSave, outcome: string) {
   else delete b.study!.match;
   if (!win && !loss) return;
   if (mode === "wager") {
+    if (j.change && stake) j.change.peers[id].silver += win ? -stake : stake;
     inv.silver += win ? stake : -stake;
     if (loss) j.injury = s.activeTick + 1200;
   }
@@ -138,7 +144,7 @@ export function result(s: GameSave, outcome: string) {
     return log(s, "追兵收手，暫得清靜。");
   }
   if (mode !== "death") {
-    const v = rememberBond(s, id, win ? "過招落敗" : "承讓", 1);
+    const v = rememberBond(s, id, win ? "切磋之誼" : "承讓", 1);
     if (win) v.awe = Math.min(100, v.awe + 3);
     return log(
       s,
@@ -176,6 +182,21 @@ export function result(s: GameSave, outcome: string) {
   a.mp = stats(s, a).mp;
   j.wanted = Math.min(100, j.wanted + 1);
   const clan = clans.findIndex((_, i) => faculty(i).includes(id));
+  if (j.change) {
+    delete j.change.peers[id];
+    if (clan >= 0) {
+      const relatives = faculty(clan);
+      for (const who of relatives)
+        if (who !== id) rememberBond(s, who, "傷害同門 · " + name, -18);
+      enroll(s, id, clan, relatives.indexOf(id));
+    } else if (id === "npc.villager" || id === "npc.merchant")
+      rememberBond(
+        s,
+        id === "npc.villager" ? "npc.merchant" : "npc.villager",
+        "殺害親友",
+        -32,
+      );
+  }
   if (clan >= 0)
     j.halls[clan].support = Math.max(0, j.halls[clan].support - 30);
   j.pursuit = clan < 0 ? "npc.master" : faculty(clan)[2];

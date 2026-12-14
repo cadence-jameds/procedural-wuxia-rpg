@@ -3,6 +3,8 @@ import { art, check } from "../content/data.ts";
 import { limits, syllabus } from "../content/jiang.ts";
 import { feeling } from "./bonds.ts";
 import { cost, foundation, grant, potential } from "./study.ts";
+import { member, enroll } from "./peers.ts";
+import { faculty } from "./school.ts";
 import { levelCap, grantCredit } from "./school.ts";
 import { openRiver, day } from "./river.ts";
 export const ledger = () => ({
@@ -34,7 +36,7 @@ export const changes = () => ({
   last: {} as Record<string, number>,
   spar: 0,
   season: -1,
-  lessons: 0,
+  peers: {} as Record<string, ReturnType<typeof member>>,
   style: 0,
   memories: [] as string[],
 });
@@ -45,6 +47,8 @@ export function rc2(s: GameSave) {
   if (j && !j.change && !s.activeCombat) {
     j.change = changes();
     for (const f of j.halls) {
+      const i = j.halls.indexOf(f);
+      faculty(i).forEach((id, t) => enroll(s, id, i, t));
       const rank = limits.filter((n) => n <= f.total).length - 1;
       f.path = {
         ...ledger(),

@@ -1,5 +1,6 @@
 import { advancement, dutiesPage } from "./duties.ts";
 import { required } from "../sim/duties.ts";
+import { estimate, standing } from "../sim/peers.ts";
 import { lesson } from "../sim/progression.ts";
 import { art, moves51 as move } from "../content/data.ts";
 import { manuals, kinds, extraMoves } from "../content/jiang.ts";
@@ -215,6 +216,12 @@ function roster(s: GameSave, i: number) {
             warn("abdicate", "退位"),
         )
       : "") +
+    (f.path
+      ? line(
+          "三日大比 · 同門名次",
+          f.path.ballots.map(safe).join("<br>") || "尚待開擂",
+        )
+      : "") +
     list
       .map((id, t) =>
         line(
@@ -231,6 +238,8 @@ function roster(s: GameSave, i: number) {
             (6 - t) +
             "代 · " +
             temper(s, id) +
+            "<br>" +
+            safe(standing(s, id)) +
             (t < 5 ? " · 師承" + name(list[t + 1]) : "開派") +
             "<br>" +
             button("travel:" + s.actors[id].locationId, "引路") +
@@ -324,6 +333,7 @@ function relations(s: GameSave) {
     Object.keys(j.bonds)
       .map((id) => link("person:" + id, s.actors[id].name))
       .join("") +
+    line("恩仇簿", j.change?.memories.map(safe).join("<br>") || "未結恩怨") +
     line("前塵", j.history.map(safe).join("<br>")) +
     line("故人", j.fallen.map((v) => safe(v.name)).join("、") || "無")
   );
@@ -337,7 +347,7 @@ function person(s: GameSave, id: string) {
     near = close(s, id);
   return (
     line(
-      a.name + " · " + temper(s, id),
+      a.name + " · " + temper(s, id) + " · " + estimate(s, id),
       `${c >= 0 ? clans[c].name + (i === c ? (faculty(i)[j.halls[i].tutor] === id ? " · 恩師" : " · 同門") : "") : "江湖人物"}　${v.friend ? "知己" : v.hate >= 30 ? "仇家" : ""}<br>好感 ${v.favor} · 信任 ${v.trust} · 仇恨 ${v.hate} · 敬畏 ${v.awe}<br>${safe(v.memory)}　氣血 ${a.hp}<br>${Object.keys(
         a.arts,
       )
@@ -372,9 +382,11 @@ function duels(s: GameSave, id: string) {
   const c = clans.findIndex((_, i) => faculty(i).includes(id));
   return (
     (j.pursuit === id ? op("settle:" + id, "迎戰追兵") : "") +
+    (feeling(s, id).hate ? op("peace:" + id, "賠禮十兩") : "") +
     op("spar:" + id, "切磋") +
     op("wager:" + id + ":0", "決鬥") +
     op("wager:" + id + ":5", "賭銀五兩") +
+    op("wager:" + id + ":10", "賭銀十兩") +
     warn(
       "death:" + id,
       "與" + (clans[c]?.name ?? "江湖人士") + s.actors[id].name + "死鬥",

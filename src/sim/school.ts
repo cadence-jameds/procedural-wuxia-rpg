@@ -1,5 +1,6 @@
 import { achieve, qualifications, required } from "./duties.ts";
 import { instruct, patrol, ledger } from "./progression.ts";
+import { power, develop } from "./peers.ts";
 import { give } from "./inventory.ts";
 import { feeling, rememberBond } from "./bonds.ts";
 import { pages } from "./wild.ts";
@@ -100,13 +101,34 @@ function contest(s: GameSave, i: number, enter: boolean) {
   const list = faculty(i)
     .slice(0, 5)
     .concat(f.bench.map((x) => x.id));
+  const c = s.book!.river!.change;
   if (enter) list.push(p.id);
   const score = (id: string) =>
-    (id === p.id
-      ? p.arts[p.loadout.external!].level
-      : 25 + list.indexOf(id) * 5) +
-    (seed(s.worldSeed, id, day(s), f.service) % 36);
+    c
+      ? Math.round(power(s, id) / 4) +
+        (c.peers[id]?.fame ?? 0) / 10 +
+        (seed(s.worldSeed, id, day(s)) % 35)
+      : (id === p.id
+          ? p.arts[p.loadout.external!].level
+          : 25 + list.indexOf(id) * 5) +
+        (seed(s.worldSeed, id, day(s), f.service) % 36);
+  const old = f.champ;
   f.champ = [...list].sort((a, b) => score(b) - score(a))[0];
+  if (f.path) {
+    f.path.ballots.unshift(
+      "第" +
+        (day(s) + 1) +
+        "日 · " +
+        list
+          .sort((a, b) => score(b) - score(a))
+          .map((id) => (s.actors[id] ?? p).name + " " + Math.round(score(id)))
+          .join("、"),
+    );
+    f.path.ballots.splice(6);
+    if (old && old !== p.id && f.champ === p.id)
+      rememberBond(s, old, "奪取首席", -3);
+    if (f.heir && f.leader !== p.id && f.champ !== p.id) f.leader = f.champ;
+  }
   f.season = day(s) + tuning.contest;
   if (grade(f) === 9 && f.champ !== p.id) {
     f.support = Math.max(0, f.support - 16);
@@ -121,6 +143,7 @@ function contest(s: GameSave, i: number, enter: boolean) {
     );
 }
 export function seasons(s: GameSave) {
+  develop(s);
   if (s.activeTick % R.world.dayTicks || !s.book?.river) return;
   s.book.river.halls.forEach((f, i) => {
     if (day(s) > f.season) contest(s, i, false);

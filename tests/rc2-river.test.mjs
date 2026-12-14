@@ -67,3 +67,19 @@ for (const [i, c] of clans.entries())
     assert.throws(() => school(s, "lead", "will", ""));
     assert.equal((await unpack(await pack(s))).book.river.halls[i].service, 36);
   });
+import { seasons } from "../src/sim/school.ts";
+test("同世界成長可重現，師門持續爭席", async () => {
+  const s = current(),
+    b = structuredClone(s);
+  for (const w of [s, b])
+    for (let i = 1; i <= 400; i++) {
+      w.activeTick = i * 6000;
+      seasons(w);
+    }
+  assert.deepEqual(s, b);
+  assert.ok(
+    s.book.river.halls.every((f) => f.path.ballots.length === 6 && f.champ),
+  );
+  assert.ok(s.book.river.change.peers["npc.tide"].credit > 7001);
+  await unpack(await pack(s));
+});

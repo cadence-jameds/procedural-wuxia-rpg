@@ -23,7 +23,9 @@ export const social = () => ({
   pursuit: "",
 });
 export const temper = (s: GameSave, id: string) =>
-  ["好勝", "孤傲", "謹慎", "重義"][seed(s.worldSeed, id) % 4];
+  ["好勝", "孤傲", "謹慎", "重義"][
+    (seed(s.worldSeed, id) + (s.book?.river?.generations[id] ?? 0)) % 4
+  ];
 export function feeling(s: GameSave, id: string) {
   return (
     s.book!.river!.bonds[id] ?? {
@@ -39,6 +41,21 @@ export function rememberBond(s: GameSave, id: string, what: string, n: number) {
   v.trust = clamp(v.trust + n, -100, 100);
   v.hate = clamp(v.hate - n, 0, 100);
   v.memory = what;
+  if (j.change) {
+    const events = j.change.memories;
+    events.unshift(
+      "第" +
+        (day(s) + 1) +
+        "日 · " +
+        s.actors[id].name +
+        " · " +
+        what +
+        " · 情誼 " +
+        (n > 0 ? "+" : "") +
+        n,
+    );
+    events.splice(40);
+  }
   if (v.hate > 10) v.friend = false;
   j.renown = clamp(j.renown + Math.sign(n), -1000, 1000);
   s.player.relationships[id] = Math.max(0, v.favor);
@@ -113,6 +130,11 @@ export function socialize(s: GameSave, key: string, x: string) {
   }
   check(close(s, x), "請走近對方");
   const v = feeling(s, x);
+  if (key === "peace") {
+    check(inv.silver >= 10 && v.hate, "須有仇怨與十兩");
+    inv.silver -= 10;
+    rememberBond(s, x, "賠禮和解", 15);
+  }
   if (key === "friend") {
     check(v.trust >= 10 && !v.hate && !v.friend, "須信任十點、無仇且尚未結交");
     rememberBond(s, x, "結為知己", 3).friend = true;
