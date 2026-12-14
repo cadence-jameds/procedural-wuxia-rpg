@@ -1,5 +1,5 @@
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { art, item, move, R } from "../content/data.ts";
+import { art, item, moves51 as move, R } from "../content/data.ts";
 import { cost } from "../sim/study.ts";
 import { need } from "../core/math.ts";
 

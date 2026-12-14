@@ -1,3 +1,4 @@
+import {operate} from "./river.ts"
 import { activateRC2 } from "./revision.ts";
 import { story } from "./stories.ts";
 import { teach, potential, upgrade } from "./study.ts";
@@ -101,7 +102,10 @@ export function equip(
     "須先學會流雲劍法",
   );
   p.equipped.weapon = instanceId;
-  p.loadout.external = instanceId ? "art.sword" : "art.palm";
+  const w=instanceId?"sword":"unarmed",j=s.book?.river,old=p.loadout.external
+ if(j&&old&&art[old].weaponTypes.includes(w))return
+ const remembered=j?.memory[w]
+ p.loadout.external=remembered&&p.arts[remembered]&&art[remembered].weaponTypes.includes(w)?remembered:instanceId?"art.sword":"art.palm";
   return;
 }
 
@@ -150,6 +154,7 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      if(id.startsWith("j.")){operate(s,id.slice(2));break}
       const lesson = /^lesson\.(once|up)\.(art\.[a-z]+)$/.exec(id);
       if (lesson) return teach(s, lesson[2], lesson[1] === "up", near);
       // The map requests local movement to a gate, never a free jump.
@@ -360,6 +365,7 @@ function execute(s: GameSave, c: Command) {
     default:
       throw Error("未支援的操作");
   }
+  if(s.book?.river&&p.loadout.external)s.book.river.memory[p.equipped.weapon?'sword':'unarmed']=p.loadout.external;
   const d = stats(s);
   p.hp = Math.min(d.hp, p.hp);
   p.mp = Math.min(d.mp, p.mp);

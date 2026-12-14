@@ -1,3 +1,4 @@
+import {validateRiver} from "../sim/river.ts"
 import { validateStories } from "../sim/stories.ts";
 import { cost, validateStudy } from "../sim/study.ts";
 import { guests } from "../content/gates.ts";
@@ -19,7 +20,7 @@ import {
   R,
   allowsCombat,
   art,
-  move,
+  moves51 as move,
   loc,
   npc,
   quest,
@@ -117,7 +118,7 @@ export function migrateSave(raw: unknown, target = 1) {
   }
   validateVisits(s);
   validateStudy(s);
-  validateStories(s);
+  validateStories(s);validateRiver(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -173,7 +174,7 @@ export function migrateSave(raw: unknown, target = 1) {
         Object.keys(book)
           .filter(
             (k) =>
-              k !== "gates" &&
+              k !== "river" && k !== "gates" &&
               k !== "stories" &&
               k !== "study" &&
               k !== "exam" &&
@@ -187,9 +188,9 @@ export function migrateSave(raw: unknown, target = 1) {
           (school && whole(p.relationships[school.teacher], 0, 100))) &&
         typeof book.heir === "boolean" &&
         (!book.heir || (school && book.stage >= 2)) &&
-        clans.every(
+        (book.river ? (!book.heir||!!p.arts["art."+school?.id]) : clans.every(
           (c) => Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
-        ) &&
+        )) &&
         whole(book.stage, 0, orderCount) &&
         ["ready", "idle", "accepted"].includes(book.job) &&
         (book.stage < orderCount || book.job === "idle") &&
@@ -580,8 +581,10 @@ export async function openStore() {
           tx.abort();
           return;
         }
-        if (original)
-          store.put(original, backup?.rulesVersion === 5 ? "preRC2" : "preP5");
+        if(original){
+ if(backup?.rulesVersion===5)store.put(original,"pre51")
+ if(!backup?.book?.study?.edition)store.put(original,backup?.rulesVersion===5?"preRC2":"preP5")
+ }
         if (old) store.put(old, "previous");
         store.put(entry, "current");
       };

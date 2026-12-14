@@ -1,3 +1,4 @@
+import {groups as newGroups} from "../content/jiang.ts";
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
 import { art, loc, check, R, valid } from "../content/data.ts";
 import { clans, assessment, assessmentRC2 } from "../content/north.ts";
@@ -9,6 +10,7 @@ const U = 100000000;
 export const cost = (l: number) =>
   Math.floor(((l + 1) ** 2 * (l + 100)) / 100) + 1;
 const groups: Record<string, string> = {
+  ...newGroups,
   "art.palm": "基本掌法",
   "art.tide": "基本掌法",
   "art.plum": "基本掌法",
@@ -93,7 +95,7 @@ function initial(s: GameSave) {
       p.loadout.external,
       p.loadout.lightness,
       p.loadout.guard,
-      "art.breath",
+      s.book?.river?p.loadout.internal:"art.breath",
     ];
   return {
     battle: s.activeCombat!.battleId,
@@ -208,7 +210,7 @@ export function quote(s: GameSave, id: string) {
     gain,
     count: Math.ceil((n - xp) / gain),
     compatible,
-    eligible: !c || (s.book!.teacher === c.teacher && s.book!.heir),
+    eligible: !newGroups[id] && (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
   };
 }
 export function teach(

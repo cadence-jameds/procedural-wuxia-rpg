@@ -25,7 +25,7 @@
         "minimum": 0,
         "maximum": 99999999
       },
-      "maxProperties": 8
+      "maxProperties": 32
     },
     "match": {
       "type": "object",

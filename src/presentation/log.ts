@@ -1,5 +1,5 @@
 import { formId, forms } from "./forms.ts";
-import { C, art, move, item, R } from "../content/data.ts";
+import { C, art, moves51 as move, item, R } from "../content/data.ts";
 import type { GameSave, FightEvent, JianghuEvent } from "../content/types.ts";
 import { actor } from "../sim/combat.ts";
 export const results = {

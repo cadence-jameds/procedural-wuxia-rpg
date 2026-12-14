@@ -1,6 +1,6 @@
 import { siteAt, trialHealth } from "../content/gates.ts";
 import { assessment } from "../content/north.ts";
-import { R, item, check, fresh } from "../content/data.ts";
+import { R, item, check, fresh,art } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 export const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(v, max));
@@ -48,6 +48,7 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+  for(const id of Object.values(a.loadout))if(id&&a.arts[id])mods.push(art[id].passiveModifiers)
   const bonus = trialHealth[a.locationId];
   if (
     bonus &&

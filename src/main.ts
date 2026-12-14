@@ -1,4 +1,7 @@
 /// <reference types="vite/client" />
+import {render,safe} from "./presentation/river.ts"
+import {openRiver} from "./sim/river.ts"
+import {manuals} from "./content/jiang.ts"
 import { levels, theme, type Channel } from "./presentation/music.ts";
 import { activateRC2 } from "./sim/revision.ts";
 import { assessmentRC2 } from "./content/north.ts";
@@ -45,7 +48,7 @@ import {
   item,
   npc,
   quest,
-  move,
+  moves51 as move,
   check,
   fresh,
 } from "./content/data.ts";
@@ -94,7 +97,7 @@ const view = scene($("#scene")),
   cover = $("#cover"),
   game = $("#game");
 let hasOriginal = false,
-  hasRC1 = false;
+  has51=false, hasRC1 = false;
 let store: Awaited<ReturnType<typeof openStore>>,
   s = fresh(),
   revision = 0,
@@ -203,7 +206,16 @@ function returnLabel() {
     visits: "返回訪門",
   }[trail.at(-1)!.page];
 }
+let folio="",sheets:{path:string,top:number}[]=[]
+function riverPage(){show("river","江湖恩仇",'<p class="seal">'+safe(s.book!.river!.notice)+'</p>'+render(s,folio))}
 function back() {
+ if(page==="river"&&sheets.length){
+ const v=sheets.pop()!
+ if(v.path.startsWith("@")){const q=v.path.slice(1);if(q==="npc")person(selected);else if(q==="news")gazette();else if(q)void act(q);else hide()}
+ else {folio=v.path;riverPage()}
+ $("article").scrollTop=v.top;return
+ }
+
   if (page === "paper" && paperParent) return settings();
   const parent = trail.pop();
   if (!parent) return hide();
@@ -233,7 +245,7 @@ function show(name: string, title: string, html: string, locked = false) {
   dismiss.hidden = locked;
   dismiss.textContent = trail.length ? "←" : "×";
   dismiss.setAttribute("aria-label", trail.length ? returnLabel() : "關閉");
-  panel.innerHTML = html;
+  panel.innerHTML = (playing && s.book?.river && ["npc","settings","news","bag","explore"].includes(name)?btn("river:"+(name==="npc"?"person:"+selected:"home"),name==="npc"?"江湖往來 · 查看人物":"江湖恩仇"):"")+html;
   $("article").scrollTop = top;
 }
 let paperParent = false;
@@ -865,13 +877,13 @@ function arts() {
           : ""),
     );
   }
-  const config = () =>
+  const config = () => (s.book?.river?btn("river:sets","武學譜 · 三組配置"):"")+
     Object.entries(kinds)
       .map(([key, label]) => {
         const id = p.loadout[key as keyof typeof kinds];
         return block(
           `<span class="seal">${label}</span><b>${id ? name(id) : "未配置"}</b> ${id ? weapon(id) : ""}` +
-            (key === "internal" && p.arts["art.breath"]
+            (s.book?.river?btn("river:slot:"+key,"更換"+label):"")+(key === "internal" && p.arts["art.breath"]
               ? options("art.breath")
               : ""),
         );
@@ -904,11 +916,11 @@ function arts() {
         ids
           .filter((id) => art[id].category === key)
           .map((id) => {
-            const clan = clans.find((c) => "art." + c.id === id),
+            const clan = clans.find((c) => "art." + c.id === id||c.id===art[id].schoolId),
               source = clan
                 ? clan.name + " · " + s.actors[clan.teacher].name
-                : "雲松武館";
-            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
+                :manuals[id]?"江湖散傳":"雲松武館";
+            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id]??notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
           })
           .join(""),
       )
@@ -1191,7 +1203,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
-        hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
+        has51?btn("pre51","匯出升級前備份"):"",hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
         hasOriginal ? btn("original", "匯出升級前存檔") : "",
         revision > 1 ? btn("backup", "還原上一版") : "",
       ) +
@@ -1658,6 +1670,7 @@ function send(input: Input) {
   pending.push(input);
 }
 function current() {
+ if(page==="river"){if(s.activeCombat)hide();else riverPage()}
   if (page === "visits") void act("visits");
   if (page === "map") showMap();
   if (page === "relic") itemPanel(examined);
@@ -2053,6 +2066,19 @@ async function act(action: string) {
     shopId = shopHere();
   if (!playing) document.querySelector("#prologue")?.remove();
   switch (k) {
+    case "river":
+      if(page!=="river")sheets=[]
+      sheets.push({path:page==="river"?folio:"@"+page,top:$("article").scrollTop})
+      folio=id;riverPage();$("article").scrollTop=0;return
+    case "rename":
+      return act("do:rename:"+id+":"+Array.from(new TextEncoder().encode(($("#set"+id) as HTMLInputElement).value.trim()),b=>b.toString(16).padStart(2,"0")).join(""))
+    case "warn":{
+      const label=Array.from(panel.querySelectorAll("button")).find(el=>el.dataset.act===action)?.textContent
+      if(!(await decision("確定要"+label+"？此事無法撤銷。","確定")))return
+      return act("do:"+id)
+    }
+    case "do":
+      return send({type:"Interact",targetId:"j."+s.book!.river!.serial+":"+id})
     case "paper":
       if (page !== "paper") paperParent = page === "settings";
       document.querySelector("#prologue")?.remove();
@@ -2164,9 +2190,10 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "pre51":
     case "rc1":
     case "original": {
-      const old = await store.read(k === "rc1" ? "preRC2" : "preP5");
+      const old = await store.read(k==="pre51"?"pre51":k === "rc1" ? "preRC2" : "preP5");
       check(old, "沒有舊版備份");
       return transfer(old);
     }
@@ -2609,7 +2636,7 @@ async function enter(next: GameSave, returning: boolean) {
     const backup =
       returning &&
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
-        (next.rulesVersion === 5 && !next.book?.study?.edition && !hasRC1))
+        (next.rulesVersion === 5 && !next.book?.river && !has51))
         ? structuredClone(next)
         : undefined;
     s = activateRC2(
@@ -2617,14 +2644,14 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
-    picked = undefined;
+    openRiver(s);picked = undefined;
     if (!returning) {
       trackedId = "";
       collapsed = true;
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.rulesVersion === 5) hasRC1 = true;
+    if (backup?.rulesVersion === 5){has51=true;if(!backup.book?.study?.edition)hasRC1=true}
     else if (backup) hasOriginal = true;
     view.reset();
     playing = true;
@@ -2696,7 +2723,7 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
-        duel.observe(s, events, before);
+        if(!s.book?.river&&!s.activeCombat)openRiver(s);duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||
           events.length ||
@@ -2730,6 +2757,7 @@ async function frame(now: number) {
         }
         if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);
+        else if(inputs.some(x=>x.type==="Equip"&&x.slot==="weapon"))notify("目前外功 · "+art[s.player.loadout.external!].name)
         else if (
           inputs.some(
             (c) =>
@@ -2856,7 +2884,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
-  hasRC1 = !!(await store.read("preRC2"));
+  has51=!!(await store.read("pre51"));hasRC1 = !!(await store.read("preRC2"));
   hasOriginal = !!(await store.read("preP5"));
   const entry = await store.read();
   if (entry) {

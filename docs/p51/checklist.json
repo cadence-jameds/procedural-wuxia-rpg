@@ -1,7 +1,7 @@
 {
   "stages": {
     "來源與架構": "done",
-    "武學": "pending",
+    "武學": "done",
     "師門": "pending",
     "離門恩怨": "pending",
     "交手生死": "pending",
@@ -10,10 +10,10 @@
     "整合驗收": "pending"
   },
   "acceptance": {
-    "1配置": "pending",
-    "2跨派": "pending",
-    "3武器記憶": "pending",
-    "4招式": "pending",
+    "1配置": "pass",
+    "2跨派": "pass",
+    "3武器記憶": "pass",
+    "4招式": "pass",
     "5拜師": "pending",
     "6輩分": "pending",
     "7離門": "pending",
