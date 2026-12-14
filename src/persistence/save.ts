@@ -592,7 +592,8 @@ export async function openStore() {
           return;
         }
         if (original) {
-          if (backup?.rulesVersion === 5) store.put(original, "pre51");
+          if (backup?.book?.river) store.put(original, "pre52");
+          else if (backup?.rulesVersion === 5) store.put(original, "pre51");
           if (!backup?.book?.study?.edition)
             store.put(
               original,

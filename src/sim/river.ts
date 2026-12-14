@@ -118,6 +118,66 @@ export function validateRiver(s: GameSave) {
     ),
     "人物情誼有誤",
   );
+  if (j.change) {
+    const c = j.change;
+    check(
+      integer(c.style, 4) &&
+        c.memories.length <= 40 &&
+        c.memories.every((x) => typeof x === "string" && x.length <= 260) &&
+        Object.entries(c.pending).every(
+          ([id, n]) => integer(+id, 20) && String(+id) === id && integer(n, 99),
+        ) &&
+        Object.entries(c.peers).every(
+          ([id, v]) =>
+            s.actors[id] &&
+            integer(v.rank, 8) &&
+            integer(v.silver, 1e9) &&
+            integer(v.credit, 99999) &&
+            integer(v.reserve, 30),
+        ) &&
+        Object.entries(c.flow).every(
+          ([id, v]) =>
+            (s.actors[id] || id === s.player.id) &&
+            Object.values(v).every((n) => integer(n)) &&
+            v.n <= 4,
+        ),
+      "江湖記憶有誤",
+    );
+    check(
+      j.halls.every((f) => {
+        const v = f.path;
+        return (
+          v &&
+          integer(v.rank, 8) &&
+          integer(v.fund, 300) &&
+          integer(v.direction, 3) &&
+          v.ballots.length <= 6 &&
+          v.ballots.every((x) => typeof x === "string" && x.length < 512) &&
+          [v.approval, v.nextJob, v.missions, v.crisis, v.fame, v.exam].every(
+            (n) => integer(n),
+          ) &&
+          (!v.work ||
+            (integer(v.work.n, 11) &&
+              integer(v.work.start, s.activeTick) &&
+              integer(v.work.progress, 1) &&
+              s.actors[v.work.who]))
+        );
+      }),
+      "職位或差帖錯誤",
+    );
+    check(
+      j.sets.every(
+        (x) =>
+          !x ||
+          (integer(x.style ?? 0, 4) &&
+            Object.entries(x.weights ?? {}).every(
+              ([id, n]) =>
+                move[id] && s.player.arts[move[id].artId] && integer(n, 3),
+            )),
+      ),
+      "武學譜有誤",
+    );
+  }
   if (j.duel)
     check(
       s.activeCombat?.actorIds[1] === j.duel.id &&

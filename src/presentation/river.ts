@@ -30,6 +30,64 @@ export function render(s: GameSave, path: string) {
     p = s.player;
   const rows = (a: string[]) => a.join("");
   const info = (id: string) => art[id].name + " · " + p.arts[id].level + " 級";
+  if (k === "kin" || k === "legacy" || k === "arena") {
+    const i = +x,
+      f = j.halls[i],
+      ids = faculty(i);
+    return (
+      link("hall:" + i, "師門") +
+      (k === "arena"
+        ? line(
+            "每三日一會 · 依修為爭席",
+            f.path?.ballots.map(safe).join("<br>") || "尚無紀錄",
+          )
+        : ids
+            .map((id, t) => {
+              const a = s.actors[id],
+                own = house(s) === i,
+                relation = own
+                  ? (["同門師兄弟", "師父", "師祖"][t - f.tutor + 1] ??
+                    (t > f.tutor ? "師叔伯與前輩" : "同門"))
+                  : "傳人";
+              return line(
+                a.name + " · 第" + (6 - t) + "代 · " + relation,
+                k === "kin"
+                  ? safe(standing(s, id)) +
+                      "<br>師承 · " +
+                      (s.actors[ids[t + 1]]?.name ?? "開派") +
+                      " · 弟子 " +
+                      (s.actors[ids[t - 1]]?.name ?? "未收") +
+                      link("person:" + id, "查看人物")
+                  : ["art." + clans[i].id, ...syllabus[i]]
+                      .filter((x) => a.arts[x])
+                      .map((x) => {
+                        const q = lesson(s, id, x);
+                        return (
+                          "<p>" +
+                          q.detail +
+                          (own && t <= f.tutor
+                            ? !q.reason
+                              ? op("study:" + id + ":" + x, "請教")
+                              : ""
+                            : "　尚待引薦") +
+                          "</p>"
+                        );
+                      })
+                      .join("") +
+                      (t < 5
+                        ? "下一位 · " +
+                          s.actors[ids[t + 1]].name +
+                          "，需" +
+                          ranks[gates[t + 1]] +
+                          "與" +
+                          required[t + 1] +
+                          "趟差事"
+                        : ""),
+              );
+            })
+            .join(""))
+    );
+  }
   if (k === "home")
     return (
       line(
@@ -218,6 +276,10 @@ function roster(s: GameSave, i: number) {
   const c = clans[i],
     duty = list[f.service % 6];
   return (
+    link("kin:" + i, "同門") +
+    link("legacy:" + i, "傳承") +
+    link("arena:" + i, "大比") +
+    link("relations", "恩仇") +
     line(
       c.name + " · 掌門 " + name(f.leader),
       "首席 " +

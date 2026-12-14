@@ -131,3 +131,19 @@ test("地圖與懸榜同一人、冷卻不因重讀重抽，滿包保留遺珍",
   find(s, 1);
   assert.equal((await unpack(await pack(s))).book.river.change.pending[1], 1);
 });
+import {openRiver} from "../src/sim/river.ts"
+test("RC1合法職階與舊譜、倉庫、武學不變",async()=>{
+ const s=openRiver(activateRC2(traveler()))
+ s.book.teacher="npc.tide";s.player.relationships["npc.tide"]=22
+ const j=s.book.river,f=j.halls[0]
+ f.total=60001;f.credit=810;f.tutor=5
+ j.sets[0]={name:"舊譜",skills:{...s.player.loadout}}
+ give(s,"item.herb",2);j.store.push(bag(s).items.pop())
+ const a=await unpack(await pack(s))
+ rc2(a)
+ assert.equal(grade(a.book.river.halls[0]),8)
+ const n=await unpack(await pack(a));rc2(n)
+ assert.deepEqual(n.book.river,a.book.river)
+ for(const k of ["sets","store","weights","bonds"])assert.deepEqual(n.book.river[k],j[k])
+ assert.deepEqual(n.player,s.player)
+})

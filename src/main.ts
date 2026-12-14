@@ -101,6 +101,7 @@ const view = scene($("#scene")),
   cover = $("#cover"),
   game = $("#game");
 let hasOriginal = false,
+  has52 = false,
   has51 = false,
   hasRC1 = false;
 let store: Awaited<ReturnType<typeof openStore>>,
@@ -1303,6 +1304,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        has52 ? btn("pre52", "匯出江湖恩仇初版備份") : "",
         has51 ? btn("pre51", "匯出升級前備份") : "",
         hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
         hasOriginal ? btn("original", "匯出升級前存檔") : "",
@@ -2332,11 +2334,18 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "pre52":
     case "pre51":
     case "rc1":
     case "original": {
       const old = await store.read(
-        k === "pre51" ? "pre51" : k === "rc1" ? "preRC2" : "preP5",
+        k === "pre52"
+          ? "pre52"
+          : k === "pre51"
+            ? "pre51"
+            : k === "rc1"
+              ? "preRC2"
+              : "preP5",
       );
       check(old, "沒有舊版備份");
       return transfer(old);
@@ -2797,7 +2806,8 @@ async function enter(next: GameSave, returning: boolean) {
     const backup =
       returning &&
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
-        (next.rulesVersion === 5 && !next.book?.river && !has51))
+        (next.rulesVersion === 5 && !next.book?.river && !has51) ||
+        (next.book?.river && !next.book.river.change && !has52))
         ? structuredClone(next)
         : undefined;
     s = activateRC2(
@@ -2814,7 +2824,8 @@ async function enter(next: GameSave, returning: boolean) {
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.rulesVersion === 5) {
+    if (backup?.book?.river) has52 = true;
+    else if (backup?.rulesVersion === 5) {
       has51 = true;
       if (!backup.book?.study?.edition) hasRC1 = true;
     } else if (backup) hasOriginal = true;
@@ -3051,6 +3062,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  has52 = !!(await store.read("pre52"));
   has51 = !!(await store.read("pre51"));
   hasRC1 = !!(await store.read("preRC2"));
   hasOriginal = !!(await store.read("preP5"));
