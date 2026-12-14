@@ -1,0 +1,39 @@
+{
+  "stages": {
+    "來源與架構": "done",
+    "武學": "pending",
+    "師門": "pending",
+    "離門恩怨": "pending",
+    "交手生死": "pending",
+    "野外秘籍": "pending",
+    "物品生活": "pending",
+    "整合驗收": "pending"
+  },
+  "acceptance": {
+    "1配置": "pending",
+    "2跨派": "pending",
+    "3武器記憶": "pending",
+    "4招式": "pending",
+    "5拜師": "pending",
+    "6輩分": "pending",
+    "7離門": "pending",
+    "8改投": "pending",
+    "9九階掌門": "pending",
+    "10首席競爭": "pending",
+    "11門派管理": "pending",
+    "12交手模式": "pending",
+    "13職務補位": "pending",
+    "14繼承": "pending",
+    "15重傷": "pending",
+    "16追捕": "pending",
+    "17野外": "pending",
+    "18秘籍物品": "pending",
+    "19殘頁": "pending",
+    "20倉庫": "pending",
+    "21生活": "pending",
+    "22閉關": "pending",
+    "23尋路": "pending",
+    "24舊檔": "pending",
+    "25長期模擬": "pending"
+  }
+}
