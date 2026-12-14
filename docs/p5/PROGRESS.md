@@ -32,3 +32,10 @@
 RC3 二 · 30ca87f 後完成分頁、換裝預覽、偏好。三派往返與九件委託、三尺寸背包已實測。接續戰果及整體驗收。
 RC3 三 · de91461 後完成交手結算及 RC2 離線升級驗證。接續尺寸、輿圖細修及打包。
 RC3 四 · 3e381f9 後完成當地圖比例尺、觸控與手勢、戰後閱讀、確認視窗、七尺寸驗證及離線包。下一步整理效能與交付。
+
+### RC3 私人驗收交接
+
+- 基準 007a62e，30ca87f 輿圖與行旅，de91461 行囊、武學與江湖，3e381f9 戰果，遊戲程式定稿 4fc8d12b290141864512ec11c057df0928cee6f3。後續提交僅含補充驗收及文件。
+- 修改 package.json、src/main.ts、style.css、presentation/atlas.ts、presentation/recap.ts、sim/game.ts、tools/package.py、README、tests 及本目錄文件。
+- Python 16、JS 向量、Node 93、七尺寸及解壓包環遊全圖通過。完整驗收與重測方法見 [RC3](RC3.md)，原始紀錄見 [rc3-checks](rc3-checks.txt)。
+- 待私人驗收。實體行動裝置與其他瀏覽器未試，戰中匯入的部分統計限制及開圖成本見報告。接續請使用 feature/p5-first-gates 的最新 HEAD，維持 PR #2 草稿，未經授權不得合併或部署。
