@@ -1,3 +1,4 @@
+import {wildResult} from "./wild.ts"
 import type {GameSave} from "../content/types.ts"
 import {check,npc,R} from "../content/data.ts"
 import {tuning} from "../content/jiang.ts"
@@ -46,6 +47,7 @@ export function request(s:GameSave,mode:string,id:string,bet:string){
 export function result(s:GameSave,outcome:string){
  const b=s.book!,j=b.river!,p=s.player,{mode,id,stake}=j.duel!,a=s.actors[id],win=outcome==="sparWin",loss=outcome==="sparLoss",inv=bag(s)
  j.duel=null
+ if(mode==="field"){delete b.study!.match;return wildResult(s,id,win)}
  if(mode==="spar")settleBattle(s,outcome)
  else delete b.study!.match
  if(!win&&!loss)return

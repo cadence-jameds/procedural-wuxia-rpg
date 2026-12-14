@@ -1,3 +1,4 @@
+import {wild,wildAction,pages} from "./wild.ts"
 import {honor,request} from "./honor.ts"
 import {social,socialize} from "./bonds.ts"
 import {term,establish,school} from "./school.ts"
@@ -8,7 +9,7 @@ import {kinds} from "../content/jiang.ts"
 import {loadout} from "./game.ts"
 type SetUp=ActorState["loadout"]
 export function initialRiver(){
- return {...social(),...honor(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
+ return {...wild(),...social(),...honor(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
 }
 export type River=ReturnType<typeof initialRiver>
 export function openRiver(s:GameSave){
@@ -52,5 +53,5 @@ export function operate(s:GameSave,input:string){
  v.name=text
  }else loadout(p,{...v.skills})
  }
- }else if(["spar","wager","death","settle"].includes(key))request(s,key,x,y);else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
+ }else if(["hunt","order","seek","read","bind","library","buybook"].includes(key))wildAction(s,key,x);else if(["spar","wager","death","settle"].includes(key))request(s,key,x,y);else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
 }

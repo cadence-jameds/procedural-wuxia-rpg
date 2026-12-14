@@ -11,7 +11,8 @@ export function render(s:GameSave,path:string){
  const [k,x]=path.split(":"),j=s.book!.river!,p=s.player
  const rows=(a:string[])=>a.join("")
  const info=(id:string)=>art[id].name+" · "+p.arts[id].level+" 級"
- if(k==="home")return link("relations","恩怨簿 · 通緝")+link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="home")return link("field","野外探訪")+link("books","秘籍收藏")+link("relations","恩怨簿 · 通緝")+link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="field"||k==="books")return wilderness(s,k)
  if(k==="leave")return leave(s)
  if(k==="person")return person(s,x)
  if(k==="relations")return relations(s)
@@ -62,4 +63,14 @@ function duels(s:GameSave,id:string){
  if(npc[id].hostile)return "此人不受約鬥，請從當地交手。"
  const c=clans.findIndex((_,i)=>faculty(i).includes(id))
  return (j.pursuit===id?op("settle:"+id,"迎戰追兵"):"")+op("spar:"+id,"切磋")+op("wager:"+id+":0","決鬥")+op("wager:"+id+":5","賭銀五兩")+warn("death:"+id,"與"+(clans[c]?.name??"江湖人士")+s.actors[id].name+"死鬥，可能身亡、折損銀兩潛能與熟練度，或遭通緝逐出師門")+"<br>"
+}
+import {regions,texts,scrollId,foes51} from "../sim/wild.ts"
+import {bag} from "../core/math.ts"
+function wilderness(s:GameSave,k:string){
+ const j=s.book!.river!,p=s.player,i=house(s),here=p.locationId
+ if(k==="books")return "<p>三頁可合一卷。重讀每日限一次，化作兩成熟練度。</p>"+texts.map(x=>{
+ const n=bag(s).items.find(v=>v.templateId===scrollId(x))?.quantity??0
+ return line(art[x].name+(p.arts[x]?" · 已習":""),manuals[x]+`<br>殘頁 ${j.pages[x]??0} · 全本 ${n}<br>`+(n?op("read:"+x,p.arts[x]?"參悟":"研讀"):"")+((j.pages[x]??0)>=3?op("bind:"+x,"合卷"):"")+(syllabus[i]?.includes(x)?op("library:"+x,"藏書閣 · 貢獻1800"):"")+op("buybook:"+x,"村鎮書肆 · 28兩"))
+ }).join("")
+ return line(loc[here].name+" · 懸榜","已交付 "+j.wins+" 次。受託後擊敗指定對手得八兩、潛能四點。"+(j.errand?"正追查"+npc[j.errand].name:"")+(regions.includes(here)?op("seek","探尋遺跡"):""))+foes51.filter(a=>a.place===here).map(a=>line(a.name+" · "+(a.master?"隱士":a.elite?"精英":"遊俠")+" "+a.level+" 級",art[a.drop].name+" · 全本 "+a.rate+"%<br>"+(j.cool[a.id]>s.activeTick?"再候 "+Math.ceil((j.cool[a.id]-s.activeTick)/20)+" 秒":op("hunt:"+a.id,"尋訪交手"))+(a.n<15?op("order:"+a.id,j.errand===a.id?"撤下委託":"接下委託"):""))).join("")+line("各地行蹤",regions.map(r=>button("travel:"+r,loc[r].name)).join(""))
 }

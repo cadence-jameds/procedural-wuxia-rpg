@@ -1,3 +1,4 @@
+import {pages} from "./wild.ts"
 import {clans} from "../content/north.ts"
 import {guests} from "../content/gates.ts"
 import {limits,syllabus,tuning} from "../content/jiang.ts"
@@ -57,6 +58,7 @@ export function school(s:GameSave,key:string,x:string,y:string){
  check(close(s,id)&&s.activeTick>=f.next,"請依名冊輪值，到指定師父身邊報到")
  const earned=tuning.service*(f.posted?2:1)
  f.posted=false;grantCredit(f,earned);f.service++;f.next=s.activeTick+1200;f.support=Math.min(100,f.support+3)
+ if(f.service%3===0)pages(s,syllabus[i][Math.floor(f.service/3)%5])
  potential(s,3)
  log(s,"巡值已畢，貢獻增 "+earned+"，潛能增三點。")
  }else if(key==="mentor"){

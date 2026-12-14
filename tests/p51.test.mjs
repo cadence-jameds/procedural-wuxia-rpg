@@ -134,3 +134,24 @@ test("玩家敗死與切磋不混用",async()=>{
 test("掌門身故後留下傳位事件",async()=>{
  const s=fresh();await bout(s,faculty(1)[5],"death",true);assert.ok(s.book.river.halls[1].heir)
 })
+import {foes51,regions} from "../src/sim/wild.ts"
+import {anchor} from "../src/world/world.ts"
+test("野外三十六人、十五委託、再現、合卷與參悟",async()=>{
+ const s=fresh()
+ for(const a of foes51){
+ const t=siteAt(a.place);if(t)arrive(s,t)
+ Object.assign(s.player,{locationId:a.place,...anchor(a.place),hp:stats(s).hp,baseModifiers:{atk:2000,accuracy:300}})
+ if(a.n<15)act(s,"order:"+a.id)
+ act(s,"hunt:"+a.id);migrateSave(s)
+ for(let n=0;n<2000&&s.activeCombat;n++)step(s)
+ assert.equal(s.book.river.kills[a.id],1)
+ act(s,"hunt:"+a.id,true)
+ }
+ assert.equal(s.book.river.wins,15)
+ s.activeTick+=2401;act(s,"hunt:wild.n35")
+ while(s.activeCombat)step(s)
+ const id="art.j00";s.book.river.pages[id]=6
+ for(let i=0;i<2;i++){act(s,"bind:"+id);act(s,"read:"+id)}
+ assert.ok(s.player.arts[id].xp)
+ await unpack(await pack(s))
+})
