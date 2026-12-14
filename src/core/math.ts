@@ -48,6 +48,7 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+ if(a.id===s.player.id&&(s.book?.river?.focus??0)>s.activeTick)mods.push({accuracy:6})
   for(const id of Object.values(a.loadout))if(id&&a.arts[id])mods.push(art[id].passiveModifiers)
   const bonus = trialHealth[a.locationId];
   if (

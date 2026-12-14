@@ -99,7 +99,7 @@ export function equip(
   check(
     slot === "weapon" &&
       (!instanceId ||
-        (inst?.templateId === "item.sword" && p.arts["art.sword"])),
+        (inst&&item[inst.templateId].weaponType==="sword" && p.arts["art.sword"])),
     "須先學會流雲劍法",
   );
   p.equipped.weapon = instanceId;

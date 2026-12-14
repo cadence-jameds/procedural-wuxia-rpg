@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import {filters,category} from "./content/goods.ts"
+import {useItem} from "./presentation/river.ts"
 import {render,safe} from "./presentation/river.ts"
 import {openRiver} from "./sim/river.ts"
 import {manuals} from "./content/jiang.ts"
@@ -621,7 +623,7 @@ function compare(slot: keyof ActorState["equipped"], id: string | null) {
     (p.equipped.weapon ? "持劍 · " : "徒手 · ") + art[p.loadout.external!].name;
   return `<div class="compare">${itemName(s.player.equipped[slot])} → ${itemName(id)}${changes || "<div>戰力不變</div>"}${slot === "weapon" ? "<div>" + style(s.player) + " → " + style(actor) + "</div>" : ""}</div>`;
 }
-function character() {
+let bagFilter=0;function character() {
   const p = s.player,
     d = stats(s),
     b = bag(s);
@@ -629,7 +631,7 @@ function character() {
   if (picked === undefined && b.items.length)
     picked = (b.items.find((i) => item[i.templateId].equipSlot) ?? b.items[0])
       .instanceId;
-  const i = b.items.find((x) => x.instanceId === picked);
+  const i = b.items.find((x) => x.instanceId === picked&&(!bagFilter||category(x.templateId)===bagFilter));
   const worn = i && Object.values(p.equipped).includes(i.instanceId);
   const scroll = panel.querySelector(".slots")?.scrollTop ?? 0;
   const slot = i && item[i.templateId].equipSlot;
@@ -685,7 +687,7 @@ function character() {
       "/" +
       R.character.inventorySlots +
       "</h3>" +
-      slots(s, picked ?? "") +
+      (s.book?.river?row(...filters.map((v,n)=>btn("filter:"+n,v,bagFilter===n?"primary":""))):"")+slots(s, picked ?? "",bagFilter) +
       '<div class="picked" aria-live="polite">' +
       (i
         ? (item[i.templateId].equipSlot
@@ -699,7 +701,7 @@ function character() {
           "</b>" +
           (slot
             ? compare(slot, worn ? null : i.instanceId)
-            : hint("藥材 · 可售予村民或贈予北境友人。"))
+            : "")+(s.book?.river?useItem(i):"")
         : hint(
             b.items.length
               ? "點選格子查看物品。"
@@ -2455,6 +2457,7 @@ async function act(action: string) {
         type: "SetLoadout",
         loadout: { ...p.loadout, external: id },
       });
+    case "filter":bagFilter=+id;picked=bag(s).items.find(v=>!bagFilter||category(v.templateId)===bagFilter)?.instanceId;return character()
     case "slot": {
       check(
         bag(s).items.some((i) => i.instanceId === id),

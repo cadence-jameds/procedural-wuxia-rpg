@@ -1,3 +1,4 @@
+import {give} from "./inventory.ts"
 import {pages} from "./wild.ts"
 import {clans} from "../content/north.ts"
 import {guests} from "../content/gates.ts"
@@ -59,6 +60,7 @@ export function school(s:GameSave,key:string,x:string,y:string){
  const earned=tuning.service*(f.posted?2:1)
  f.posted=false;grantCredit(f,earned);f.service++;f.next=s.activeTick+1200;f.support=Math.min(100,f.support+3)
  if(f.service%3===0)pages(s,syllabus[i][Math.floor(f.service/3)%5])
+ if(f.service%6===0)give(s,"item.writ",1)
  potential(s,3)
  log(s,"巡值已畢，貢獻增 "+earned+"，潛能增三點。")
  }else if(key==="mentor"){

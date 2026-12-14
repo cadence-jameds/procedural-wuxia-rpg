@@ -1,3 +1,4 @@
+import {category} from "../content/goods.ts"
 import { R, item } from "../content/data.ts";
 import { bag } from "../core/math.ts";
 import type { GameSave } from "../content/types.ts";
@@ -15,8 +16,8 @@ const glyphs: Record<string, string> = {
   "item.sash":
     '<path fill="#354644" d="M8 6L25 8L19 25Q-1 35 3 21L10 17ZM27 12L44 10L42 36Q6 51 12 34L27 27Z"/><path stroke="#eed9ae" fill="none" stroke-width="2" d="M9 10L23 12M28 17L43 15M13 38Q30 39 42 32M27 26Q35 20 35 26Q31 29 31 26"/>',
 };
-export function slots(s: GameSave, selected: string) {
-  const items = bag(s).items;
+export function slots(s: GameSave, selected: string,filter=0) {
+  const items = bag(s).items.filter(v=>!filter||category(v.templateId)===filter);
   return (
     '<div class="slots">' +
     Array.from({ length: R.character.inventorySlots }, (_, i) => {
@@ -37,7 +38,7 @@ export function slots(s: GameSave, selected: string) {
         '" aria-pressed="' +
         (selected === instanceId) +
         '"><svg viewBox="0 0 48 48" stroke="#312e25" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
-        glyphs[templateId] +
+        (glyphs[templateId]??seal(templateId)) +
         "</svg><small>" +
         quantity +
         "</small>" +
@@ -47,4 +48,8 @@ export function slots(s: GameSave, selected: string) {
     }).join("") +
     "</div>"
   );
+}
+function seal(id:string){
+ const n=category(id),a=item[id].name.split("·").at(-1)!.replace("《","")
+ return `<path fill="${["","#604735","#8b3425","#396253","#37455a","#92672b"][n]}" d="M8 5L41 6L40 43L6 42Z"/><path fill="none" stroke="#e2cb9d" d="M11 8V39H37V9Z"/><text x="24" y="31" font-size="19" text-anchor="middle" stroke="none" fill="#fff2cf">${a[0]}</text>`
 }

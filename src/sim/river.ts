@@ -1,3 +1,4 @@
+import {life,lifeAction,validateLife} from "./life.ts"
 import {wild,wildAction,pages} from "./wild.ts"
 import {honor,request} from "./honor.ts"
 import {social,socialize} from "./bonds.ts"
@@ -9,7 +10,7 @@ import {kinds} from "../content/jiang.ts"
 import {loadout} from "./game.ts"
 type SetUp=ActorState["loadout"]
 export function initialRiver(){
- return {...wild(),...social(),...honor(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
+ return {...life(),...wild(),...social(),...honor(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
 }
 export type River=ReturnType<typeof initialRiver>
 export function openRiver(s:GameSave){
@@ -22,7 +23,7 @@ export function openRiver(s:GameSave){
 }
 export const day=(s:GameSave)=>Math.floor(s.activeTick/R.world.dayTicks)
 export function validateRiver(s:GameSave){
- const j=s.book?.river;if(!j)return
+ const j=s.book?.river;if(!j)return;validateLife(s)
  check(j.version===51&&s.book?.study?.edition===2&&Number.isSafeInteger(j.serial)&&j.serial>=0&&typeof j.notice==="string"&&j.notice.length<=300&&j.sets.length===3,"江湖記錄損壞")
  check(j.halls.length===3&&j.history.length<=36&&j.fallen.length<=64&&j.halls.every(f=>Number.isInteger(f.tutor)&&f.tutor>=0&&f.tutor<=5&&f.credit>=0&&f.total>=f.credit&&f.total<=999999&&[f.leader,f.champ,f.nominee,f.challenger,...f.bench.map(x=>x.id)].every(id=>!id||id===s.player.id||s.actors[id]))&&Object.keys(j.bonds).every(id=>s.actors[id])&&(!j.pursuit||s.actors[j.pursuit]),"師承或恩怨簿損壞")
  if(j.duel)check(s.activeCombat?.actorIds[1]===j.duel.id&&s.activeCombat.mode==="spar"&&["spar","wager","death","settle","field"].includes(j.duel.mode)&&[0,5,10].includes(j.duel.stake),"約鬥記錄不符")
@@ -53,5 +54,5 @@ export function operate(s:GameSave,input:string){
  v.name=text
  }else loadout(p,{...v.skills})
  }
- }else if(["hunt","order","seek","read","bind","library","buybook"].includes(key))wildAction(s,key,x);else if(["spar","wager","death","settle"].includes(key))request(s,key,x,y);else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
+ }else if(["trade","collect","recipe","brew","put","get","use","pawn"].includes(key))lifeAction(s,key,x,y);else if(["hunt","order","seek","read","bind","library","buybook"].includes(key))wildAction(s,key,x);else if(["spar","wager","death","settle"].includes(key))request(s,key,x,y);else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
 }

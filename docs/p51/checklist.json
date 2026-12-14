@@ -6,7 +6,7 @@
     "離門恩怨": "done",
     "交手生死": "done",
     "野外秘籍": "done",
-    "物品生活": "pending",
+    "物品生活": "done",
     "整合驗收": "pending"
   },
   "acceptance": {
@@ -27,10 +27,10 @@
     "15重傷": "partial",
     "16追捕": "partial",
     "17野外": "pass",
-    "18秘籍物品": "pending",
+    "18秘籍物品": "partial",
     "19殘頁": "pass",
-    "20倉庫": "pending",
-    "21生活": "pending",
+    "20倉庫": "pass",
+    "21生活": "pass",
     "22閉關": "pending",
     "23尋路": "pending",
     "24舊檔": "pending",

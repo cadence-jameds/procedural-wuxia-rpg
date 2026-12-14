@@ -11,7 +11,8 @@ export function render(s:GameSave,path:string){
  const [k,x]=path.split(":"),j=s.book!.river!,p=s.player
  const rows=(a:string[])=>a.join("")
  const info=(id:string)=>art[id].name+" · "+p.arts[id].level+" 級"
- if(k==="home")return link("field","野外探訪")+link("books","秘籍收藏")+link("relations","恩怨簿 · 通緝")+link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="home")return line("行旅",link("market","村鎮市集")+link("store","個人倉庫")+link("life","採藥與煉藥"))+line("江湖",link("field","野外探訪")+link("books","秘籍收藏")+link("relations","恩怨簿 · 通緝")+link("sets","武學譜"))+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(["life","market","store","exchange"].includes(k))return market(s,k,x)
  if(k==="field"||k==="books")return wilderness(s,k)
  if(k==="leave")return leave(s)
  if(k==="person")return person(s,x)
@@ -73,4 +74,23 @@ function wilderness(s:GameSave,k:string){
  return line(art[x].name+(p.arts[x]?" · 已習":""),manuals[x]+`<br>殘頁 ${j.pages[x]??0} · 全本 ${n}<br>`+(n?op("read:"+x,p.arts[x]?"參悟":"研讀"):"")+((j.pages[x]??0)>=3?op("bind:"+x,"合卷"):"")+(syllabus[i]?.includes(x)?op("library:"+x,"藏書閣 · 貢獻1800"):"")+op("buybook:"+x,"村鎮書肆 · 28兩"))
  }).join("")
  return line(loc[here].name+" · 懸榜","已交付 "+j.wins+" 次。受託後擊敗指定對手得八兩、潛能四點。"+(j.errand?"正追查"+npc[j.errand].name:"")+(regions.includes(here)?op("seek","探尋遺跡"):""))+foes51.filter(a=>a.place===here).map(a=>line(a.name+" · "+(a.master?"隱士":a.elite?"精英":"遊俠")+" "+a.level+" 級",art[a.drop].name+" · 全本 "+a.rate+"%<br>"+(j.cool[a.id]>s.activeTick?"再候 "+Math.ceil((j.cool[a.id]-s.activeTick)/20)+" 秒":op("hunt:"+a.id,"尋訪交手"))+(a.n<15?op("order:"+a.id,j.errand===a.id?"撤下委託":"接下委託"):""))).join("")+line("各地行蹤",regions.map(r=>button("travel:"+r,loc[r].name)).join(""))
+}
+import {note,grades,stock,remedies,category} from "../content/goods.ts"
+import {item} from "../content/data.ts"
+import {depot,recipe} from "../sim/life.ts"
+import type {ItemInstance} from "../content/types.ts"
+export function useItem(i:ItemInstance){
+ const a=i.templateId,c=category(a)
+ return "<p>"+note(a)+"</p>"+(c===4?op("read:"+texts[+a.slice(9)],"研讀"):c===5?link("exchange:"+i.instanceId,"兌換殘頁"):c===2?op("use:"+i.instanceId,"使用"):"")+(!["item.sword","item.herb","item.coat","item.jade","item.sash"].includes(a)&&c!==5?op("pawn:"+i.instanceId,"典賣一件 · "+Math.floor(item[a].basePrice/2)+"兩"):"")
+}
+function market(s:GameSave,k:string,x:string){
+ const j=s.book!.river!,b=bag(s)
+ if(k==="exchange")return texts.map(a=>op("use:"+x+":"+a,art[a].name)).join("")
+ if(k==="store"){
+ const render=(arr:ItemInstance[],v:string)=>arr.map(t=>op(v+t.instanceId,item[t.templateId].name+" × "+t.quantity)).join("")
+ return depot(s)?line("私庫 "+j.store.length+" / 60 · 點取出",render(j.store,"get:"))+line("行囊 · 點存入",render(b.items,"put:")):line("私庫 · 六十格","請走近青溪村民或白沙鎮接引師父。"+button("travel:loc.qingxi","回青溪村")+button("travel:loc.market","去白沙鎮"))
+ }
+ if(k==="life")return line("採藥 "+j.gather+" · 醫術 "+j.healing+" · 煉藥 "+j.alchemy,"九處野地可採集。藥泉谷一次得三株藥泉芝，服藥可累積醫術。"+op("collect","採集")+button("travel:loc.valley","赴藥泉谷")+op("recipe","學下一方 · 五兩"))+remedies.slice(0,j.learned).map((n,i)=>line(n,note("item.pill"+i)+"<br>"+recipe(i).map(id=>item[id].name+" × 1（有 "+b.items.filter(x=>x.templateId===id).reduce((n,a)=>n+a.quantity,0)+"）").join("、")+op("brew:"+i,"開爐"))).join("")
+ const n=x||"1"
+ return line("村鎮市集 · "+b.silver+" 兩","限青溪村及白沙鎮。"+link("books","書肆")+"<br>"+grades.map((v,i)=>link("market:"+i,v)).join(""))+stock.filter(id=>!id.startsWith("item.g")||id.endsWith("q"+n)).map(id=>line(item[id].name,note(id)+op("trade:"+id,"購買 · "+item[id].basePrice+"兩"))).join("")
 }

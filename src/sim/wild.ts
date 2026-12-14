@@ -77,7 +77,7 @@ export function wildResult(s:GameSave,id:string,win:boolean){
  const whole=full&&give(s,scrollId(a.drop),1)
  if(!whole)pages(s,a.drop,full?3:1)
  const bonus=j.errand===id
- if(bonus){j.errand="";j.wins=Math.min(j.wins+1,999999)}
+ if(bonus){give(s,"item.order",1);j.errand="";j.wins=Math.min(j.wins+1,999999)}
  inv.silver=Math.min(1e9,inv.silver+(bonus?8:2))
  potential(s,bonus?4:1)
  const mat=item[a.resource]&&give(s,a.resource,1)

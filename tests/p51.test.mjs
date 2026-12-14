@@ -155,3 +155,40 @@ test("野外三十六人、十五委託、再現、合卷與參悟",async()=>{
  assert.ok(s.player.arts[id].xp)
  await unpack(await pack(s))
 })
+import {stock} from "../src/content/goods.ts"
+import {item} from "../src/content/data.ts"
+import {recipe} from "../src/sim/life.ts"
+test("五等裝備市集、六十格私庫、滿包原子回滾與防重",async()=>{
+ const s=fresh();bag(s).silver=100000
+ visit(s,"npc.villager")
+ const cmd={type:"Interact",targetId:"j.0:trade:"+stock[0]}
+ act(s,cmd);act(s,cmd,true)
+ for(let i=0;i<60;i++){
+ if(i)act(s,"trade:"+stock[i])
+ visit(s,"npc.villager");act(s,"put:"+bag(s).items[0].instanceId)
+ }
+ const saved=await unpack(await pack(s));assert.equal(saved.book.river.store.length,60)
+ for(let i=0;i<30;i++)act(s,"trade:"+stock[2])
+ const silver=bag(s).silver
+ act(s,"trade:"+stock[0],true)
+ assert.equal(bag(s).silver,silver)
+ visit(s,"npc.villager");act(s,"get:"+s.book.river.store[0].instanceId,true)
+ act(s,"pawn:"+bag(s).items[0].instanceId)
+ visit(s,"npc.villager");act(s,"get:"+s.book.river.store[0].instanceId)
+ assert.equal(bag(s).items.length,30)
+ assert.ok(new Set(Object.keys(item).map(x=>x.split("q")[0])).size>=40)
+})
+test("採藥、配方、煉藥、服用及限時增益",async()=>{
+ const s=fresh(),here="loc.valley"
+ Object.assign(s.player,{locationId:here,...anchor(here)})
+ act(s,"collect")
+ for(let i=0;i<4;i++){
+ if(i)act(s,"recipe")
+ for(const m of recipe(i))give(s,m,1)
+ act(s,"brew:"+i)
+ s.player.hp=50;s.player.mp=10;s.book.river.injury=s.activeTick+2000
+ act(s,"use:"+bag(s).items.find(t=>t.templateId==="item.pill"+i).instanceId)
+ }
+ const a=stats(s).accuracy;s.activeTick+=2401;assert.equal(stats(s).accuracy,a-6)
+ await unpack(await pack(s))
+})
