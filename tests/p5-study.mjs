@@ -1,3 +1,5 @@
+import { activateRC2 } from "../src/sim/revision.ts";
+const current = process.argv.includes("--rc2");
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { create } from "../src/core/math.ts";
@@ -31,6 +33,7 @@ try {
       const s = upgrade(
         openGates(expand(create("秋水", "春雪", Date.now() - 28800000))),
       );
+      if (current) activateRC2(s);
       Object.assign(s.player, { locationId, ...anchor(locationId) });
       const a = s.player.arts["art.palm"];
       if (locationId === "loc.valley") startActivity(s, "art.palm");
@@ -49,7 +52,14 @@ try {
       await act("close");
       if (locationId === "loc.valley") {
         await act("arts");
-        assert.match(await p.locator("#panel").innerText(), /28 級/);
+        assert.match(
+          await p.locator("#panel").innerText(),
+          current ? /19 級/ : /28 級/,
+        );
+        if (current) {
+          await act("manual:3");
+          assert.match(await p.locator("#panel").innerText(), /263.74314/);
+        }
         await p.screenshot({ path: dir + width + "-study.jpg" });
       } else {
         await act("npc:npc.master");

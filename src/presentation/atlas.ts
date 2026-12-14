@@ -40,7 +40,7 @@ function road(a: string, b: string) {
     nx = dx / r,
     ny = dy / r;
   const trim = (d: number) =>
-    d > 0.35 ? Math.min(47 / d, 51) : d < -0.5 ? 28 : 37;
+    d > 0.35 ? Math.min(40 / d, 48) : d < -0.5 ? 26 : 34;
   const l = trim(ny),
     h = trim(-ny),
     bend = (a < b ? 1 : -1) * Math.min(20, r * 0.13);
@@ -224,9 +224,9 @@ export function diagram(s: GameSave, goal = s.book!.destination) {
      const id = "loc." + k,
        open = known(id),
        label = open || siteAt(id)?.from === here ? loc[id].name : "未探";
-     return `<g data-dest="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><rect x="-39" y="-34" width="78" height="76" fill="transparent"/>
+     return `<g data-dest="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><rect x="-39" y="-38" width="79" height="80" fill="transparent"/>
  ${open ? icon(k) : '<ellipse rx="40" ry="29" fill="#ebdfc5" opacity=".82"/><path d="M-19 0q5 -8 13 -5q4 -16 15 -5q9 -2 12 10Z" fill="#b9b59f"/>'}
- ${id === here || goal === id ? `<circle r="30" cy="-8" fill="none" stroke="${here === id ? "#b32a18" : "#c98a0e"}" stroke-width="4"/><path d="M-7 -48h14L0 -36Z" fill="${here === id ? "#b32a18" : "#c98a0e"}"/>` : ""}
+ ${id === here || goal === id ? `<circle r="30" cy="-8" fill="none" stroke="${here === id ? "#b32a18" : "#c98a0e"}" stroke-width="4"/><path d="M-7 -47h14L0 -35Z" fill="${here === id ? "#b32a18" : "#c98a0e"}"/>` : ""}
  <text y="32" text-anchor="middle" style="fill:${id === here ? "#9c2618" : open ? "#202c25" : "#726751"}">${label}</text></g>`;
    })
    .join("")}</svg>`;
@@ -324,4 +324,25 @@ export function controls(
     } else z = Math.min(4, Math.max(1, z * (key === "in" ? 1.45 : 1 / 1.45)));
     draw();
   };
+}
+
+// Survey contours are offsets of the walkable boundary. No invented waypoints.
+export function surveyPaper(id: string, coast: number[][], k: number) {
+  const points = coast
+    .map(([x, y]) => [200 + x * k, 200 + y * k].join(","))
+    .join(" ");
+  const lines = repeat(
+    4,
+    (i) =>
+      `<use href="#shore" transform="translate(200 200) scale(${1 + i * 0.04}) translate(-200 -200)" fill="none" stroke="#856940" opacity="${0.56 - i * 0.13}"/>`,
+  );
+  return `<defs>
+ <polygon id="shore" points="${points}"/>
+ <pattern id="mesh" width="${10 * k}" height="${10 * k}" patternUnits="userSpaceOnUse" x="200" y="200"><path d="M${10 * k} 0H0V${10 * k}" fill="none" stroke="#6b6b4750"/></pattern>
+ <radialGradient id="wash"><stop stop-color="#fffae9"/><stop offset=".84" stop-color="#ede0bf"/><stop offset="1" stop-color="#d6c091"/></radialGradient>
+ </defs><rect width="400" height="400" fill="#dfe4d8"/>
+ ${repeat(60, (i) => path(`M${(i * 131) % 380} ${(i * 63) % 398}q5 -3 12 0t9 0`, "none", "#6b938545"))}
+ ${lines}<use href="#shore" fill="url(#wash)"/><use href="#shore" fill="url(#mesh)"/>
+ <g stroke="#725936" fill="none"><path d="M20 363v8h${10 * k}v-8m-${k * 5} 8v-6"/><circle cx="356" cy="62" r="15"/><path d="M356 37l6 26 -6 18 -6 -18Z" fill="#99402d"/></g>
+ <g class="legend"><text x="356" y="30">北</text><text x="${20 + 5 * k}" y="391">十公尺</text><text x="34" y="22" writing-mode="tb">${loc[id].name}</text></g>`;
 }

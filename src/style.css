@@ -1894,3 +1894,51 @@ details.folio {
     justify-items: center;
   }
 }
+#panel .nearby {
+  background: #dfe4d8;
+  border: 1px solid #90754d;
+}
+.nearby .legend text {
+  font-size: 17px;
+  fill: #594225;
+  letter-spacing: 2px;
+}
+.nearby .legend text:last-child {
+  font-size: 21px;
+  text-anchor: start;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  #panel .tabs:has([data-act="manual:0"]) button {
+    flex-basis: 45%;
+  }
+  #shade[data-page="news"] .tabs button {
+    white-space: normal;
+    flex-basis: 30%;
+    font-size: min(0.95em, 4vw);
+  }
+  #panel .mapTools button {
+    font-size: min(1em, 4vw);
+  }
+  #bar button,
+  #game.reading #log button {
+    min-height: 44px;
+  }
+}
+dialog {
+  max-width: min(360px, 88vw);
+  color: var(--ink);
+  background: var(--paper);
+  padding: 1.4em;
+  border: 3px double #806133;
+  line-height: 1.55;
+}
+dialog::backdrop {
+  background: #18161199;
+}
+dialog button {
+  min-height: 44px;
+}
+#panel .marks button {
+  text-wrap: balance;
+}

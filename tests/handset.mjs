@@ -31,6 +31,7 @@ try {
   const visit = async (id, name) => {
     await p.locator("#compass").tap();
     await p.locator('[data-dest="loc.' + id + '"] text').tap();
+    await tap("travel:loc." + id);
     await p.locator("#where").filter({ hasText: name }).waitFor();
     await p.waitForTimeout(2800);
     await snap(id === "school" ? "arena" : id);

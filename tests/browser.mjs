@@ -70,7 +70,10 @@ async function resume(ms) {
 }
 async function travel(id, npc) {
   await click("map");
-  await p.locator('[data-dest="loc.' + id + '"] text').first().tap();
+  await p
+    .locator('[data-dest="loc.' + id + '"] text')
+    .first()
+    .tap();
   await click("travel:loc." + id);
   await act("npc:npc." + npc).waitFor();
   assert.equal((await read()).player.locationId, "loc." + id);
@@ -103,6 +106,13 @@ try {
   await click("buy:item.sword");
   assert.equal((await read()).inventories["inventory.player"].silver, 10);
   await click("close");
+  await click("tasks");
+  await click("jobs:0");
+  await click("abandon:quest.visit_school");
+  await p.locator('dialog button[value="stay"]').tap();
+  await click("track:quest.visit_school");
+  await click("close");
+  assert.match(await p.locator("#tracker").innerText(), /程師父/);
   await travel("school", "master");
   await shot("school");
   await click("npc:npc.master");
@@ -151,6 +161,7 @@ try {
   await p.waitForTimeout(400);
   await click("close");
   assert.equal((await read()).quests["quest.visit_school"].state, "completed");
+  assert.doesNotMatch(await p.locator("#tracker").innerText(), /拜訪武館/);
   await travel("bamboo", "bandit");
   await click("npc:npc.bandit");
   await click("battle:fight");
@@ -175,6 +186,8 @@ try {
   assert.equal(final.quests["quest.bandit"].state, "ready");
   assert.equal(final.rewardLedger.length, 2);
   await click("log");
+  assert.match(await p.locator("#bar").innerText(), /勝利/);
+  assert.doesNotMatch(await p.locator("#panel").innerText(), /自續戰起計/);
   await shot("battle-log");
   await click("close");
   await travel("school", "master");

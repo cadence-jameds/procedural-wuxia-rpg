@@ -13,7 +13,7 @@ import {
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
-import { diagram, controls } from "./presentation/atlas.ts";
+import { diagram, controls, surveyPaper } from "./presentation/atlas.ts";
 import { gameVersion } from "../package.json";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -156,7 +156,20 @@ $("nav").innerHTML = navigation
       "</button>",
   )
   .join("");
+function decision(question: string, yes: string) {
+  const box = document.createElement("dialog");
+  box.innerHTML = `<form method="dialog"><h3>${esc(question)}</h3><div class="row"><button value="stay" autofocus>返回</button><button value="yes" class="red">${esc(yes)}</button></div></form>`;
+  document.body.append(box);
+  return new Promise<boolean>((resolve) => {
+    box.onclose = () => {
+      box.remove();
+      resolve(box.returnValue === "yes");
+    };
+    box.showModal();
+  });
+}
 function notify(msg: string) {
+  if (msg === "已保存" && (page === "arts" || page === "bag")) return;
   const el = $("#toast");
   el.textContent = msg;
   el.hidden = false;
@@ -352,7 +365,7 @@ function hud() {
               " 秒",
           ) + btn("stop", "停止修練")
         : m
-          ? btn("halt", s.book?.destination ? "停止傳送" : "停步")
+          ? btn("halt", s.book?.destination ? "停止引路" : "停步")
           : (north.some((l) => l.id === p.locationId) &&
             distance2(p, anchor(p.locationId)) < 8500 ** 2
               ? btn("explore", "探查此地")
@@ -627,7 +640,7 @@ function character() {
             d.accuracy +
             "　閃避 " +
             d.evasion +
-            "　身法移速 " +
+            "　移速 " +
             d.speed / 1000 +
             " m/s",
         ),
@@ -792,7 +805,7 @@ function arts() {
       : "";
   function progress(id: string) {
     const v = p.arts[id],
-      full = v.level >= art[id].levelGate,
+      full = v.level === 100,
       max = full ? 1 : (study ? cost : need)(v.level);
     const value = full ? 1 : v.xp + (study?.fractions[id] ?? 0) / 1e8;
     return (
@@ -1501,7 +1514,16 @@ function previewMap(id: string) {
   }
   preview = id;
   const node = $("#route");
-  node.innerHTML = `<strong>${loc[id].name}</strong>　${directions(id)}${hint((t && !s.book!.gates!.seen.includes(id) ? "門旗在此，尚待初訪" : bulletin(id)) + (north.some((l) => l.id === id) && !s.book!.visited.includes(id) ? " · 尚未探查" : ""))}${row(btn("travel:" + id, here === id ? "走回中心" : "開始引路", "primary"), s.book?.destination ? btn("halt", "取消引路") : "")}`;
+  const state = t
+    ? ""
+    : north.some((l) => l.id === id)
+      ? s.book!.visited.includes(id)
+        ? "已探查"
+        : "尚未探查"
+      : id === here
+        ? "所在之地"
+        : "已知地點";
+  node.innerHTML = `<strong>${loc[id].name}</strong>　${directions(id)}${hint((t && !s.book!.gates!.seen.includes(id) ? "門旗在此，尚待初訪" : bulletin(id)) + (state ? " · " + state : ""))}${row(s.book?.destination === id ? "" : btn("travel:" + id, here === id ? "走回中心" : "開始引路", "primary"), s.book?.destination ? btn("halt", "取消引路") : "")}`;
   panel
     .querySelectorAll("[data-dest]")
     .forEach((el) =>
@@ -1515,7 +1537,7 @@ function localMap() {
     a = areas[id],
     origin = anchor(id),
     site = siteAt(id);
-  const k = 330 / Math.max(a.width, a.depth);
+  const k = 312 / Math.max(a.width, a.depth);
   const pos = (v: { xMm: number; zMm: number }) => [
     200 + (k * (v.xMm - origin.xMm)) / 1000,
     200 + (k * (v.zMm - origin.zMm)) / 1000,
@@ -1573,23 +1595,23 @@ function localMap() {
         y = v;
       for (
         let j = 0;
-        j < 240 && placed.some(([r, t]) => Math.hypot(r - x, t - y) < 52);
+        j < 240 && placed.some(([r, t]) => Math.hypot(r - x, t - y) < 58);
         j++
       ) {
         x = Math.max(
-          27,
-          Math.min(373, u + Math.cos(j * 2.4) * Math.sqrt(j) * 11),
+          30,
+          Math.min(370, u + Math.cos(j * 2.4) * Math.sqrt(j) * 11),
         );
         y = Math.max(
-          27,
-          Math.min(373, v + Math.sin(j * 2.4) * Math.sqrt(j) * 11),
+          30,
+          Math.min(370, v + Math.sin(j * 2.4) * Math.sqrt(j) * 11),
         );
       }
       placed.push([x, y]);
-      return `<path d="M${u} ${v}L${x} ${y}" stroke="#65472c"/><circle cx="${u}" cy="${v}" r="4" fill="#4a3622"/><g transform="translate(${x} ${y})" data-local="${m.action}"><circle r="25" fill="transparent"/><circle r="17" fill="${m.action.startsWith("travel") ? "#956119" : m.name.includes("已查") ? "#777362" : "#235247"}"/><text y="7">${i + 1}</text></g>`;
+      return `<path d="M${u} ${v}L${x} ${y}" stroke="#65472c"/><circle cx="${u}" cy="${v}" r="4" fill="#4a3622"/><g transform="translate(${x} ${y})" data-local="${m.action}"><circle r="29" fill="transparent"/><circle r="21" stroke="${m.name.startsWith("◆") ? "#ae3020" : "#fff3cb"}" stroke-width="3" fill="${m.action.startsWith("travel") ? "#956119" : m.name.includes("已查") ? "#777362" : "#235247"}"/><text y="7">${i + 1}</text></g>`;
     })
     .join("");
-  return `<svg class="nearby" viewBox="0 0 400 400"><polygon points="${a.coast.map(([x, y]) => [200 + x * k, 200 + y * k].join(",")).join(" ")}" fill="#e6d5af" stroke="#765932"/>${pins}<g transform="translate(${pos(p)})"><circle r="16" fill="#a23420"/><text y="7">我</text></g></svg>${hint("朱砂為所在 · 金色為傳送陣 · ◆ 委託目標")}<div class="marks">${marks.map((m, i) => btn(m.action, i + 1 + "　" + m.name)).join("")}</div>${localGuide(false)}`;
+  return `<div class="folio"><svg class="nearby" viewBox="0 0 400 400">${surveyPaper(id, a.coast, k)}${pins}<g transform="translate(${pos(p)})"><circle r="16" fill="#a23420"/><text y="7">我</text></g></svg><div>${hint("朱砂為所在 · 金色為傳送陣 · ◆ 委託目標")}<div class="marks">${marks.map((m, i) => btn(m.action, i + 1 + "　" + m.name)).join("")}</div>${localGuide(false)}</div></div>`;
 }
 function showMap() {
   const p = s.player,
@@ -1917,7 +1939,7 @@ function trackHUD() {
   if (tracker.hidden) return;
   const here = s.player.locationId,
     d = s.book?.destination,
-    q = tracked(),
+    q = collapsed ? undefined : tracked(),
     goal = d || q?.dest;
   set(
     tracker,
@@ -2060,7 +2082,13 @@ async function act(action: string) {
           Object.keys(attrs).map((k) => [k, Number(value(k))]),
         ) as ActorState["attributes"],
       );
-      if (revision && !confirm("新角色將取代現有存檔，建議先匯出。確定繼續？"))
+      if (
+        revision &&
+        !(await decision(
+          "新角色將取代現有存檔，建議先匯出。確定繼續？",
+          "建立新角色",
+        ))
+      )
         return;
       view.settings.hat = value("look") === "斗笠";
       prefs();
@@ -2187,7 +2215,12 @@ async function act(action: string) {
       }
       return act("approach:" + id);
     case "map":
-      if (page !== "map") {
+      if (
+        page !== "map" &&
+        !trail.some((t) => t.page === "map") &&
+        page !== "npc" &&
+        page !== "relic"
+      ) {
         preview = "";
         local = false;
       }
@@ -2241,6 +2274,7 @@ async function act(action: string) {
         ...point(s.actors[id].xMm - 1000, s.actors[id].zMm),
       });
     case "chest":
+      if (distance2(p, chest) > 2500 ** 2) arrivalHint = "開啟木箱";
       hide();
       return send(
         distance2(p, chest) > 2500 ** 2
@@ -2347,7 +2381,7 @@ async function act(action: string) {
               adviceSafe() +
               "</p>" +
               hint(
-                "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名可自動前往。交手後會自動出招，也可按撤退。",
+                "點地面或方向鍵行走。靠近金色傳送點換區，點輿圖地名，再選「開始引路」。交手後會自動出招，也可按撤退。",
               ),
           ) +
           hint("最近 200 筆 · 新至舊") +
@@ -2415,6 +2449,8 @@ async function act(action: string) {
     case "accept":
       return send({ type: "AcceptQuest", questId: id });
     case "abandon":
+      if (!(await decision("確定放棄「" + quest[id].name + "」？", "放棄委託")))
+        return;
       return send({ type: "Interact", targetId: "abandon." + id });
     case "buy":
       return send({ type: "Buy", shopId, templateId: id, quantity: 1 });
@@ -2495,6 +2531,7 @@ pad.onlostpointercapture = () => {
   $("#pad i").style.transform = "";
 };
 window.onkeydown = (e) => {
+  if (document.querySelector("dialog[open]")) return;
   if (e.key === "Escape" && !failed) {
     if (page) back();
     else if (playing) void act("pause");
@@ -2554,6 +2591,11 @@ async function enter(next: GameSave, returning: boolean) {
       ),
     );
     picked = undefined;
+    if (!returning) {
+      trackedId = "";
+      collapsed = true;
+      prefs();
+    }
     await checkpoint(backup);
     if (backup?.rulesVersion === 5) hasRC1 = true;
     else if (backup) hasOriginal = true;

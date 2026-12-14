@@ -4,7 +4,7 @@ import { traveler } from "./story-fixtures.mjs";
 import { activateRC2 } from "../src/sim/revision.ts";
 import { pack } from "../src/persistence/save.ts";
 const before = process.argv.includes("--before");
-const dir = "docs/p5/rc2/combat/";
+const dir = process.env.PROOF ?? "docs/p5/rc2/combat/";
 const b = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
