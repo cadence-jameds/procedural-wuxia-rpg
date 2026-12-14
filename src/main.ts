@@ -14,7 +14,7 @@ import {
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
 import { diagram, controls, surveyPaper } from "./presentation/atlas.ts";
-import { gameVersion } from "../package.json";
+import { issue, flag, paper } from "./content/chapters.ts";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
 import { itinerary, exits as portals } from "./world/portals.ts";
@@ -204,6 +204,7 @@ function returnLabel() {
   }[trail.at(-1)!.page];
 }
 function back() {
+  if (page === "paper" && paperParent) return settings();
   const parent = trail.pop();
   if (!parent) return hide();
   paused = parent.paused;
@@ -235,6 +236,10 @@ function show(name: string, title: string, html: string, locked = false) {
   panel.innerHTML = html;
   $("article").scrollTop = top;
 }
+let paperParent = false;
+function paperLink() {
+  return btn("paper:0", "江湖邸報", flag("read") ? "" : "unread");
+}
 function home() {
   playing = false;
   view.score.change("title");
@@ -246,14 +251,19 @@ function home() {
     btn("new", revision ? "另起新篇" : "初入江湖", revision ? "" : "chosen"),
     btn("import", "匯入存檔"),
     revision ? btn("export", "匯出存檔") : "",
+    paperLink(),
     btn("settings", "遊戲設定"),
   ];
   cover.innerHTML =
     '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
-    esc(gameVersion) +
-    '</small><div class="front"><div class="chapter">初入門庭</div>' +
+    esc(issue.version) +
+    `</small><div class="front ${issue.theme.ornament}" style="--chapter:${issue.theme.ink}"><div class="chapter">${issue.chapterTitle}</div><div class="poem">${issue.chapterPoem}</div>` +
     actions.join("") +
-    "</div>";
+    "</div>" +
+    (flag("intro")
+      ? ""
+      : `<aside id="prologue"><strong>${issue.chapterSubtitle}　${issue.chapterTitle}</strong><p>${issue.highlights}</p>${btn("paper:0", "查看詳情") + btn("skip", "進入江湖", "primary")}</aside>`);
+  flag("intro", true);
   paintCover();
 }
 function paintCover() {
@@ -1121,23 +1131,24 @@ function settings() {
   show(
     "settings",
     "設定 · 存檔",
-    Object.entries({
-      quiet: "靜音（取消勾選即可聆聽）",
-      low: "低畫質",
-      reduced: "減少動態",
-      hat: "佩戴斗笠",
-    })
-      .map(
-        ([k, v]) =>
-          '<label><input type="checkbox" data-setting="' +
-          k +
-          '" ' +
-          (view.settings[k as keyof typeof view.settings] ? "checked" : "") +
-          ">　" +
-          v +
-          "</label>",
-      )
-      .join("") +
+    paperLink() +
+      Object.entries({
+        quiet: "靜音（取消勾選即可聆聽）",
+        low: "低畫質",
+        reduced: "減少動態",
+        hat: "佩戴斗笠",
+      })
+        .map(
+          ([k, v]) =>
+            '<label><input type="checkbox" data-setting="' +
+            k +
+            '" ' +
+            (view.settings[k as keyof typeof view.settings] ? "checked" : "") +
+            ">　" +
+            v +
+            "</label>",
+        )
+        .join("") +
       '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
       Object.entries({
         master: "總音量",
@@ -2040,7 +2051,23 @@ async function act(action: string) {
     id = args.join(":"),
     p = s.player,
     shopId = shopHere();
+  if (!playing) document.querySelector("#prologue")?.remove();
   switch (k) {
+    case "paper":
+      if (page !== "paper") paperParent = page === "settings";
+      document.querySelector("#prologue")?.remove();
+      show("paper", "江湖邸報 · 篇章回顧", paper(Number(id)));
+      $("article").scrollTop = 0;
+      return;
+    case "readpaper":
+      flag("read", true);
+      document
+        .querySelectorAll(".unread")
+        .forEach((el) => el.classList.remove("unread"));
+      return back();
+    case "skip":
+      document.querySelector("#prologue")?.remove();
+      return act(revision ? "continue" : "new");
     case "continue":
       return enter(s, true);
     case "new":
