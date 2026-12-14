@@ -1,5 +1,7 @@
+import { player } from "./music.ts";
+import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
-import { portals } from "../world/portals.ts";
+import { exits as portals } from "../world/portals.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
 import { field, compass, pitch, lift, seal } from "./field.ts";
@@ -29,70 +31,18 @@ export function scene(root: HTMLElement) {
     cache = "",
     last = 0;
   let cues: { time: number; event: FightEvent }[] = [];
-  let audio: AudioContext | undefined;
+  const score = player();
   let labels: { x: number; y: number; id: string; top: number }[] = [];
   const settings = {
-    quiet: true,
+    quiet: false,
     reduced: matchMedia("(prefers-reduced-motion)").matches,
     low: false,
     hat: true,
   };
-  function sound() {
-    if (settings.quiet || !window.AudioContext) return;
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume();
-  }
-  function note(
-    freq: number,
-    stop: number,
-    length: number,
-    level: number,
-    delay = 0,
-  ) {
-    if (!audio || settings.quiet) return;
-    const a = audio.createOscillator(),
-      gain = audio.createGain(),
-      t = audio.currentTime + delay;
-    a.type = "triangle";
-    a.frequency.setValueAtTime(freq, t);
-    a.frequency.exponentialRampToValueAtTime(stop, t + length * 0.76);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(level, t + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    a.connect(gain).connect(audio.destination);
-    a.start(t);
-    a.stop(t + length + 0.01);
-  }
-  function chime(id: string) {
-    if (settings.quiet) return;
-    sound();
-    note(392, 390, 0.24, 0.043);
-    if (["create", "continue", "realm"].includes(id)) {
-      note(587, 589, 0.84, 0.056, 0.11);
-      note(784, 780, 1.16, 0.032, 0.2);
-    }
-  }
   function receive(events: FightEvent[], time = performance.now()) {
     for (const event of events) {
       cues.push({ time, event });
-      if (event.type === "CombatEnded") {
-        note(330, 328, 0.52, 0.045);
-        note(
-          event.winnerId === "actor.player" ? 494 : 247,
-          event.winnerId === "actor.player" ? 492 : 245,
-          0.73,
-          0.048,
-          0.12,
-        );
-      }
-      if (event.type !== "HitResolved" || event.result === "cancel") continue;
-      if (event.result === "parry" || event.result === "block") {
-        note(1266, 1184, 0.34, 0.043);
-        note(2240, 2192, 0.44, 0.018, 0.015);
-      } else if (event.appliedDamage) {
-        note(238, 44, 0.22, 0.094);
-        note(741, 85, 0.102, 0.034);
-      } else note(352, 870, 0.085, 0.018);
+      score.receive(event);
     }
   }
   function ellipse(
@@ -124,6 +74,28 @@ export function scene(root: HTMLElement) {
     drawField(g, s, X, Z, S, centerY, settings.low);
     if (!s.activeCombat) {
       const dpi = W / root.clientWidth;
+      for (const [i, r] of (
+        siteAt(s.player.locationId)?.relics ?? []
+      ).entries()) {
+        const [x, y] = project(r.xMm, r.zMm);
+        g.save();
+        g.translate(x, y);
+        g.fillStyle = "#1d2d2344";
+        g.beginPath();
+        g.ellipse(0, 0, 0.5 * S, 0.16 * S, 0, 0, 7);
+        g.fill();
+        g.fillStyle = s.book?.gates?.found.includes(r.id)
+          ? "#406557"
+          : "#a33a25";
+        g.fillRect(-13 * dpi, -27 * dpi, 26 * dpi, 26 * dpi);
+        g.strokeStyle = "#f3d9a6";
+        g.strokeRect(-11 * dpi, -25 * dpi, 22 * dpi, 22 * dpi);
+        g.fillStyle = "#fff3d2";
+        g.font = "bold " + 15 * dpi + "px serif";
+        g.textAlign = "center";
+        g.fillText("甲乙丙"[i], 0, -8 * dpi);
+        g.restore();
+      }
       for (const gate of portals(s.player.locationId)) {
         const [x, y] = project(
           gate.xMm,
@@ -138,7 +110,19 @@ export function scene(root: HTMLElement) {
         g.font = "bold " + round(14 * dpi) + "px serif";
         g.textAlign = "center";
         g.textBaseline = "middle";
-        const name = loc[gate.id].name;
+        const entry = siteAt(gate.id);
+        if (entry && entry.from === s.player.locationId) {
+          g.fillStyle = "#763f27";
+          g.fillRect(-0.95 * S + x, y - 1.8 * S, 3 * dpi, S * 1.8);
+          g.fillStyle = ["#17615d", "#91512f", "#544775"][
+            Math.floor(entry.i / 3)
+          ];
+          g.fillRect(-0.95 * S + x, y - 1.8 * S, 0.9 * S, 0.5 * S);
+        }
+        const name =
+          (entry && entry.from === s.player.locationId
+            ? entry.clan.name + " · "
+            : "") + loc[gate.id].name;
         const w = g.measureText(name).width / 2 + 12 * dpi;
         const cx = max(w + 4 * dpi, min(W - w - 4 * dpi, x)),
           cy = y - S * 0.63 - 12 * dpi;
@@ -253,7 +237,7 @@ export function scene(root: HTMLElement) {
     // Keep the southern seal clear of the journal on wider displays.
     const journal = (H / dpi <= 540 ? 115 : W / dpi <= 760 ? 150 : 190) * dpi;
     centerY = enemy
-      ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.6)
+      ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.44)
       : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
     compassView(s, facing);
 
@@ -270,6 +254,7 @@ export function scene(root: HTMLElement) {
       walking?.nextWaypoint,
       s.worldSeed,
       p.locationId,
+      s.book?.gates?.found.length,
       s.worldDeltas.length,
     ].join(":");
     if (key !== cache) {
@@ -364,6 +349,11 @@ export function scene(root: HTMLElement) {
           y: (y + 0.39 * S) / dpi,
           top: (y - 0.63 * S) / dpi - 12,
         });
+      }
+    if (!s.activeCombat)
+      for (const r of siteAt(p.locationId)?.relics ?? []) {
+        const [x, y] = project(r.xMm, r.zMm);
+        labels.push({ id: r.id, x: x / dpi, y: y / dpi, top: y / dpi - 28 });
       }
     const chest = project(-2500, 1500);
     if (
@@ -565,7 +555,7 @@ export function scene(root: HTMLElement) {
             ? 0x7e3022
             : a.id === "npc.master"
               ? 0x475579
-              : residents.includes(a.id)
+              : residents.includes(a.id) || a.id.startsWith("p5.")
                 ? [0x576c75, 0x26615b, 0x996245, 0x533958][
                     seed(s.worldSeed, a.id) % 4
                   ]
@@ -678,9 +668,10 @@ export function scene(root: HTMLElement) {
     render,
     pick,
     receive,
-    chime,
+    score,
+    chime: (id: string) => score.chime(id, settings.quiet),
     settings,
-    sound,
+    sound: (unlock = false) => score.sound(settings.quiet, unlock),
     zoom: (v: number) => (zoom = v),
     reset: () => {
       cues = [];

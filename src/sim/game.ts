@@ -1,5 +1,10 @@
+import { activateRC2 } from "./revision.ts";
+import { story } from "./stories.ts";
+import { teach, potential, upgrade } from "./study.ts";
 import { guideTo, advance } from "../world/portals.ts";
-import { allPlaces, wanderers } from "../content/north.ts";
+import { allPlaces, siteAt } from "../content/gates.ts";
+import { survey, discover } from "./visits.ts";
+import { wanderers } from "../content/north.ts";
 import { inspect, living, nextRealm } from "./chronicle.ts";
 import { C, R, art, item, check, quest, valid } from "../content/data.ts";
 import type { Command, GameSave, ActorState, Shop } from "../content/types.ts";
@@ -73,6 +78,33 @@ export function readNews(s: GameSave, id: string) {
   event.read = true;
   return event;
 }
+export function equip(
+  s: GameSave,
+  slot: keyof ActorState["equipped"],
+  instanceId: string | null,
+) {
+  const p = s.player,
+    b = bag(s);
+  const inst = b.items.find((x) => x.instanceId === instanceId);
+  if (slot !== "weapon" && s.book) {
+    check(
+      !instanceId || (inst && item[inst.templateId].equipSlot === slot),
+      "裝備部位不合",
+    );
+    p.equipped[slot] = instanceId;
+    return;
+  }
+  check(
+    slot === "weapon" &&
+      (!instanceId ||
+        (inst?.templateId === "item.sword" && p.arts["art.sword"])),
+    "須先學會流雲劍法",
+  );
+  p.equipped.weapon = instanceId;
+  p.loadout.external = instanceId ? "art.sword" : "art.palm";
+  return;
+}
+
 function execute(s: GameSave, c: Command) {
   const p = s.player,
     b = bag(s),
@@ -118,6 +150,8 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      const lesson = /^lesson\.(once|up)\.(art\.[a-z]+)$/.exec(id);
+      if (lesson) return teach(s, lesson[2], lesson[1] === "up", near);
       // The map requests local movement to a gate, never a free jump.
       // Never accept caller-provided coordinates or award time while travelling.
       if (id.startsWith("travel.")) {
@@ -127,6 +161,14 @@ function execute(s: GameSave, c: Command) {
             (s.book || C.locations.some((l) => l.id === destination.id)),
           "無此地點",
         );
+        const site = siteAt(destination.id);
+        if (site)
+          check(
+            s.book?.gates &&
+              (site.from === p.locationId ||
+                s.book.gates.seen.includes(site.id)),
+            "初訪請先到前站，循旗入門",
+          );
         if (s.book) {
           if (p.locationId !== destination.id)
             return guideTo(s, p, destination.id);
@@ -139,13 +181,18 @@ function execute(s: GameSave, c: Command) {
         Object.assign(p, target, { locationId: destination.id });
         return;
       }
+      if (id.startsWith("p5.") && !s.actors[id]) {
+        if (/\.(accept|report|left|right)$/.test(id)) return story(s, id);
+        return survey(s, id);
+      }
       if (id === "north.exam" && s.book) {
         const teacher = s.book.teacher;
         check(s.book.heir && teacher, "請先取得師門真傳");
         near(teacher);
         check(
-          s.book.sparDay !== Math.floor(s.activeTick / R.world.dayTicks),
-          "今日切磋已有所得，明日再來",
+          (s.book.study?.examDay ?? s.book.sparDay) !==
+            Math.floor(s.activeTick / R.world.dayTicks),
+          "今日已通過考校，明日再來",
         );
         check(
           s.actors[teacher].hp === stats(s, s.actors[teacher]).hp,
@@ -206,6 +253,7 @@ function execute(s: GameSave, c: Command) {
         return;
       }
       near(id);
+      if (s.book?.stories && id.endsWith(".guest")) story(s, id);
       delete s.movement[p.id];
       if (s.book && !wanderers.includes(id)) {
         delete s.movement[id];
@@ -224,26 +272,9 @@ function execute(s: GameSave, c: Command) {
       );
       p.arts[c.artId] = { level: 1, xp: 0 };
       return;
-    case "Equip": {
-      const inst = b.items.find((x) => x.instanceId === c.instanceId);
-      if (c.slot !== "weapon" && s.book) {
-        check(
-          !c.instanceId || (inst && item[inst.templateId].equipSlot === c.slot),
-          "裝備部位不合",
-        );
-        p.equipped[c.slot] = c.instanceId;
-        break;
-      }
-      check(
-        c.slot === "weapon" &&
-          (!c.instanceId ||
-            (inst?.templateId === "item.sword" && p.arts["art.sword"])),
-        "須先學會流雲劍法",
-      );
-      p.equipped.weapon = c.instanceId;
-      p.loadout.external = c.instanceId ? "art.sword" : "art.palm";
+    case "Equip":
+      equip(s, c.slot, c.instanceId);
       break;
-    }
     case "SetLoadout":
       loadout(p, c.loadout);
       break;
@@ -323,6 +354,7 @@ function execute(s: GameSave, c: Command) {
       q.state = "completed";
       q.rewardEventId = id;
       s.rewardLedger.push(id);
+      potential(s, 3);
       return;
     }
     default:
@@ -366,8 +398,10 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     !battle &&
     !s.offlineActivity &&
     advance(s, s.player, s.book?.destination)
-  )
+  ) {
     talking = "travel." + s.player.locationId;
+    discover(s);
+  }
   if (s.book && !s.movement[s.player.id]) delete s.book.destination;
   schedule(s, talking);
   if (s.book) living(s, talking);
@@ -384,5 +418,6 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       if (a.alive && !battle?.actorIds.includes(a.id) && a.hp < stats(s, a).hp)
         a.hp++;
     }
+  if (battle && !s.activeCombat && s.book?.gates) activateRC2(upgrade(s));
   return { events, errors };
 }

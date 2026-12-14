@@ -1,3 +1,6 @@
+import { finishVisit } from "./stories.ts";
+import { siteAt } from "../content/gates.ts";
+import { snapshot, settleBattle } from "./study.ts";
 import { foes, clans, assessment } from "../content/north.ts";
 import { letter } from "./chronicle.ts";
 import type {
@@ -7,7 +10,16 @@ import type {
   Action,
   Move,
 } from "../content/types.ts";
-import { R, C, art, move, loc, npc, check, item } from "../content/data.ts";
+import {
+  R,
+  C,
+  art,
+  move,
+  allowsCombat,
+  npc,
+  check,
+  item,
+} from "../content/data.ts";
 import {
   bag,
   stats,
@@ -50,8 +62,7 @@ export function startBattle(
 ) {
   const p = s.player,
     e = s.actors[id],
-    t = s.activeTick,
-    allowed = loc[p.locationId].allowedCombatMode;
+    t = s.activeTick;
   check(
     !s.offlineActivity &&
       !s.activeCombat &&
@@ -60,7 +71,19 @@ export function startBattle(
       p.locationId === e.locationId,
     "無法交手",
   );
-  check(allowed === "both" || allowed === mode, "此地禁武或只許切磋");
+  if (id.startsWith("p5.")) {
+    const t = siteAt(p.locationId);
+    check(
+      s.book?.stories &&
+        s.book.study &&
+        t?.stage &&
+        t.npcIds[1] === id &&
+        mode === "spar" &&
+        distance2(p, e) <= R.world.interactionRangeMm ** 2,
+      "請走近試煉者或弟子",
+    );
+  }
+  check(allowsCombat(p.locationId, mode), "此地禁武或只許切磋");
   check(
     mode === "spar"
       ? p.hp > 1 && e.hp > 1
@@ -97,6 +120,7 @@ export function startBattle(
     rewardStatus: mode === "fight" ? "pending" : "none",
     practiceGainByActor: { [p.id]: 0, [id]: 0 },
   };
+  snapshot(s);
 }
 export function retreat(s: GameSave) {
   const b = s.activeCombat,
@@ -211,6 +235,15 @@ export function fight(s: GameSave): FightEvent[] {
       });
       result = h.result;
       target.hp = h.hpAfter;
+      const match = s.book?.study?.match;
+      if (match) {
+        if (a.id === p.id && h.appliedDamage) match.damage = true;
+        if (target.id === p.id) {
+          if (h.result === "dodge") match.dodge = true;
+          if (h.result === "parry" || h.result === "block")
+            match.guarded = true;
+        }
+      }
       if (h.appliedDamage)
         b.practiceGainByActor[a.id] = Math.min(
           20,
@@ -285,7 +318,9 @@ export function fight(s: GameSave): FightEvent[] {
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
-    if (
+    if (finishVisit(s, outcome)) delete s.book!.study!.match;
+    else if (s.book?.study) settleBattle(s, outcome);
+    else if (
       s.book &&
       outcome === "sparWin" &&
       s.book.sparDay !== Math.floor(t / R.world.dayTicks)
@@ -327,12 +362,13 @@ export function fight(s: GameSave): FightEvent[] {
       const rewardId = "reward." + b.battleId;
       if (!s.rewardLedger.includes(rewardId)) {
         const skill = p.arts[p.loadout.external!];
-        [skill.level, skill.xp] = progress(
-          skill.level,
-          skill.xp,
-          b.practiceGainByActor[p.id],
-          art[p.loadout.external!].levelGate,
-        );
+        if (!s.book?.study)
+          [skill.level, skill.xp] = progress(
+            skill.level,
+            skill.xp,
+            b.practiceGainByActor[p.id],
+            art[p.loadout.external!].levelGate,
+          );
         const ix = foes.indexOf(e.id);
         if (s.book && ix >= 0) {
           s.book.victories.push(e.id);

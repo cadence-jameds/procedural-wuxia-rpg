@@ -1,0 +1,400 @@
+=== ci ===
+added 16 packages in 1s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+=== unit ===
+> test
+> python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs
+
+test_clock (__main__.Contract.test_clock) ... ok
+test_combat_frozen (__main__.Contract.test_combat_frozen) ... ok
+test_damage (__main__.Contract.test_damage) ... ok
+test_event (__main__.Contract.test_event) ... ok
+test_events_long (__main__.Contract.test_events_long) ... ok
+test_hp_example (__main__.Contract.test_hp_example) ... ok
+test_idle (__main__.Contract.test_idle) ... ok
+test_invalid (__main__.Contract.test_invalid) ... ok
+test_meditation (__main__.Contract.test_meditation) ... ok
+test_partition (__main__.Contract.test_partition) ... ok
+test_prng (__main__.Contract.test_prng) ... ok
+test_reject_invalid_refs (__main__.Contract.test_reject_invalid_refs) ... ok
+test_schema (__main__.Contract.test_schema) ... ok
+test_stats (__main__.Contract.test_stats) ... ok
+test_training (__main__.Contract.test_training) ... ok
+test_training_cap (__main__.Contract.test_training_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.509s
+
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+✔ RC guide follows orders and transmission without modifying the book (10.466179ms)
+✔ RC assessment checks master, HP, battle identity and once per active day through save & reload (89.107253ms)
+✔ C1 structure and registries (11.0602ms)
+✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (19.655136ms)
+✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (8.627371ms)
+✔ T06 legal fallback and rejection (0.801186ms)
+✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (7.330678ms)
+✔ T02 opened chest stays empty on return (74.303687ms)
+✔ T18 full bag preserves pending quest and victory drop until enough space exists (7.748167ms)
+✔ C1 ordered inputs, passive growth and explicit realm confirmation (2.566304ms)
+✔ 十八區306條路線及三門往返、二十七物與重入 晴江 (445.150592ms)
+✔ 十八區306條路線及三門往返、二十七物與重入 寒宵 (334.778448ms)
+✔ 三門陣心逐站實走、無回彈、拒絕遠端調查與假足跡 (178.912696ms)
+✔ T04,T08,T25 v1 vectors and saturation (3.902524ms)
+✔ C1 offline projection + summary idle (2.369262ms)
+✔ C1 offline projection + summary meditation (2.446561ms)
+✔ C1 offline projection + summary training (4.879378ms)
+✔ C1 offline projection + summary rollback (0.566952ms)
+✔ C1 offline projection + summary events5h (1.028761ms)
+✔ T12–15 segmentation, bounded expiry and no inventory mutations (120.238368ms)
+✔ J1 100 seeds, each northern anchor reachable, cave exits stable and varied (4354.588568ms)
+✔ J4 J7 deterministic autonomous simulation and v1 migration, no offline actor simulation (162.917258ms)
+✔ J2 J3 J5 J6 澄江社 apprenticeship, letters and chain casts (69.772639ms)
+✔ J2 J3 J5 J6 葦渡門 apprenticeship, letters and chain casts (44.443673ms)
+✔ J2 J3 J5 J6 照雪莊 apprenticeship, letters and chain casts (51.82034ms)
+✔ J5 J6 no resale profit, bounded chain, actual trial and one relic (132.43213ms)
+✔ 九地經陣紋抵達，舊路徑取消，沒有跳時或領賞 (307.952106ms)
+✔ 地名、舊版世界、閉關、打坐與交手限制 (25.23184ms)
+✔ 巡行可存讀、可停談、離線不走路，九地接引人不離交談範圍 (176.743889ms)
+✔ 十一招、拂塵三式及穿柳二擊各有不同定勢，收招回復 (1.540572ms)
+✔ 十對傳送點雙向靠近、穩定落地與區域隔離 (160.4033ms)
+✔ 多站保存與停止，離線不代走，拒絕未登錄目的地 (57.964355ms)
+✔ 舊路中途存檔校驗後安全返回，擴大可走範圍 (21.424937ms)
+✔ 舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑 (28.511903ms)
+✔ 九區各有比例與輪廓，兩軸各為 30 至 120 公尺，邊界隔離 (204.962158ms)
+✔ 九區從長軸兩端引路回中心，行至半途重載，經過其他陣心不停靠 (358.636122ms)
+✔ 北境三名遊俠分住不同聚落，舊檔同地也分散 (8.651601ms)
+✔ RC9 界外舊存檔與跨區路線遷移，拒絕偽造的新界外位置 (32.128881ms)
+✔ 行囊依實例標示選取、堆疊、裝備與容量，拒絕遠端交易 (12.947565ms)
+✔ 戰中存讀及勝敗撤退 npc.ridge (212.514483ms)
+✔ 戰中存讀及勝敗撤退 npc.cavern (93.647103ms)
+✔ 戰中存讀及勝敗撤退 npc.summit (102.752545ms)
+✔ 戰中存讀及勝敗撤退 npc.bandit (97.819176ms)
+✔ 戰中存讀及勝敗撤退 npc.master (78.349977ms)
+✔ 戰中存讀及勝敗撤退 npc.reed (87.524044ms)
+✔ 戰中存讀及勝敗撤退 npc.tide (87.547806ms)
+✔ 戰中存讀及勝敗撤退 npc.plum (79.693613ms)
+✔ 戰中存讀及勝敗撤退 npc.crane (85.939482ms)
+✔ 戰中存讀及勝敗撤退 npc.sparrow (76.684489ms)
+✔ 戰中存讀及勝敗撤退 npc.heron (78.006548ms)
+✔ 戰中存讀及勝敗撤退 p5.tidecourt.guest (84.563598ms)
+✔ 戰中存讀及勝敗撤退 p5.tidewild.guest (85.28246ms)
+✔ 戰中存讀及勝敗撤退 p5.reedcourt.guest (79.227875ms)
+✔ 戰中存讀及勝敗撤退 p5.reedwild.guest (82.301533ms)
+✔ 戰中存讀及勝敗撤退 p5.plumcourt.guest (93.512883ms)
+✔ 戰中存讀及勝敗撤退 p5.plumwild.guest (189.871061ms)
+✔ 交手與切磋地區不可互換存檔模式 (13.998123ms)
+✔ 藥泉谷退路受阻後恢復切磋，仍可存讀 (35.966791ms)
+✔ 輿圖 19 條雙向道路，306 對目的地逐段標金 (72.947209ms)
+✔ RC2 99 行獨立對照與深修倍率 (6.52779ms)
+✔ RC2 藥泉谷八小時同步前景、分段、離線與試算 (752.345336ms)
+✔ RC1 活動先結清跨級，再按新速率保留毫秒及小數，升級冪等 (21.007709ms)
+混合一小時（掌法、心法、秒） {"考校":[1170,780,4.05],"切磋":[195,0,2.55],"實戰":[312,0,3.3],"請教":[44,0,0.1],"閉關":[623.038122,0,3583.15]} 總掌法 2344.038122
+✔ RC1 未完考校沿用 86/62，RC2 30/20，保留日額與跨日 (44.710564ms)
+✔ RC2 混合遊玩 60 分鐘，以真實模擬步數拆帳 (473.673968ms)
+✔ RC1 足跡及三派首勝保留 (7.36263ms)
+✔ RC2 只變更三名試煉者的氣血 (14.481919ms)
+✔ 怒濤崖 RC1 交戰重讀、RC2 敗退及重試 (150.527185ms)
+✔ 千葦迷林 RC1 交戰重讀、RC2 敗退及重試 (53.996661ms)
+✔ 雪嶺古道 RC1 交戰重讀、RC2 敗退及重試 (45.692803ms)
+✔ 怒濤崖 · 戰果不改變事件、亂數及試煉結局 (41.245351ms)
+✔ 千葦迷林 · 戰果不改變事件、亂數及試煉結局 (12.372354ms)
+✔ 雪嶺古道 · 戰果不改變事件、亂數及試煉結局 (11.796202ms)
+✔ 裝卸試算與正式指令相符，預覽不碰存檔 (15.73445ms)
+state+events b8a5ede79c35fcbae52b46c96c09eabc358d4a26cd53b720ed0c1ef8d4974bfb
+✔ T01 headless replay under synthetic frame schedules (116.285841ms)
+✔ T06 T07 T11 all registered moves, guard break and cancelled retreat; force friendly cooldowns only in fixture (166.805141ms)
+✔ T06 illegal blade, protected zone, locked move, insufficient MP (1.152345ms)
+✔ T23 read-only news, expiry deferred for master, accepted quest survives (7.156579ms)
+✔ T17 round trip, corrupted bytes, unknown versions and malformed references (49.3064ms)
+聽潮臺 loss sparLoss [ 'move.dust', 'move.dust' ]
+怒濤崖 win sparWin [ 'move.tide.return', 'move.tide', 'move.tide' ]
+洗劍池 loss sparLoss [ 'move.dust' ]
+千葦迷林 win sparWin [ 'move.reed.return', 'move.reed', 'move.reed' ]
+寒梅庭 loss sparLoss [ 'move.dust' ]
+雪嶺古道 win sparWin [ 'move.plum.return', 'move.plum', 'move.plum' ]
+✔ 三門全收集／任務前置追認／重讀與連點 left (450.908473ms)
+聽潮臺 loss sparLoss [ 'move.dust', 'move.dust' ]
+怒濤崖 win sparWin [ 'move.tide.return', 'move.tide', 'move.tide' ]
+洗劍池 loss sparLoss [ 'move.dust' ]
+千葦迷林 win sparWin [ 'move.reed.return', 'move.reed', 'move.reed' ]
+寒梅庭 loss sparLoss [ 'move.dust' ]
+雪嶺古道 win sparWin [ 'move.plum.return', 'move.plum', 'move.plum' ]
+✔ 三門全收集／任務前置追認／重讀與連點 right (301.930941ms)
+怒濤崖 loss sparLoss [ 'move.tide.return', 'move.tide' ]
+怒濤崖 retreat retreat [ 'move.tide.return' ]
+怒濤崖 win sparWin [ 'move.tide.return', 'move.tide', 'move.tide' ]
+怒濤崖 win sparWin [ 'move.tide.return', 'move.tide', 'move.tide' ]
+✔ 怒濤崖 試煉敗退、重開、首勝與複戰 (65.430143ms)
+千葦迷林 loss sparLoss [ 'move.reed.return', 'move.reed' ]
+千葦迷林 retreat retreat [ 'move.reed.return' ]
+千葦迷林 win sparWin [ 'move.reed.return', 'move.reed', 'move.reed' ]
+千葦迷林 win sparWin [ 'move.reed.return', 'move.reed', 'move.reed' ]
+✔ 千葦迷林 試煉敗退、重開、首勝與複戰 (64.670462ms)
+雪嶺古道 loss sparLoss [ 'move.plum.return', 'move.plum' ]
+雪嶺古道 retreat retreat [ 'move.plum.return' ]
+雪嶺古道 win sparWin [ 'move.plum.return', 'move.plum', 'move.plum' ]
+雪嶺古道 win sparWin [ 'move.plum.return', 'move.plum', 'move.plum' ]
+✔ 雪嶺古道 試煉敗退、重開、首勝與複戰 (65.350548ms)
+✔ 舊調查補奇遇、遠端不可交付、偽造旗標拒收 (5.153097ms)
+✔ 在途舊檔保留師門、急信及路線，三派師承互斥 (134.930581ms)
+✔ 試煉途中離線八小時不加進度或潛能，截斷與改寫檔拒收 (29.544814ms)
+✔ B 逐列核對開發包 99 組門檻、速率、請教 (9.345913ms)
+✔ 藥泉谷 Lv28 餘85.097084，50ms 前景、480段與離線相同且不重領 (1172.942253ms)
+✔ 滿級、分數邊界、升級前使用舊時計 (11.734638ms)
+✔ 近身請教、潛能不足不扣及上限 (4.922358ms)
+✔ 交手中舊規則、終局後一次遷移 (11.932917ms)
+✔ 戰鬥快照、攻守各一次、兩種首勝獨立與跨日 (6.305604ms)
+✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (4996.562236ms)
+ℹ tests 93
+ℹ suites 0
+ℹ pass 93
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10858.736464
+
+=== build ===
+> build
+> tsc && vite build && node tools/cache.mjs
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 48 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.61 kB │ gzip:   0.74 kB
+dist/assets/index-DFL2HaY7.css   26.89 kB │ gzip:   7.98 kB
+dist/assets/index-B1Ckbarg.js   296.75 kB │ gzip: 108.99 kB
+✓ built in 1.00s
+PASS identical dist and private ZIP
+
+=== browser-final ===
+> browser
+> node tests/browser.mjs
+
+Chromium 156.0.8078.79 { shaderMs: '47.60', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Arrived 雲松武館 · 晨
+resume 274 {"settlementId":"settlement.1797207435413.1797239836501","fromMs":1797207435413,"toMs":1797239836501,"actualElapsedMs":32401088,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799650,"jianghu":32401088},"hpGain":0,"mpGain":0,"trainingGains":[{"levelBefore":1,"levelAfter":18,"xpGain":2689,"artId":"art.sword","stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
+resume 274 {"settlementId":"settlement.1797239837254.1797239838372","fromMs":1797239837254,"toMs":1797239838372,"actualElapsedMs":1118,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":1118},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 300 {"settlementId":"settlement.1797239840425.1797240441666","fromMs":1797239840425,"toMs":1797240441666,"actualElapsedMs":601241,"appliedMsByActivity":{"hp":0,"meditation":4302,"training":0,"jianghu":601241},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 430 {"settlementId":"settlement.1797240449972.1797242251098","fromMs":1797240449972,"toMs":1797242251098,"actualElapsedMs":1801126,"appliedMsByActivity":{"hp":338586,"meditation":0,"training":0,"jianghu":1801126},"hpGain":95,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+Arrived 青溪村 · 晨
+Arrived 聽竹林 · 晨
+resume 587 {"settlementId":"settlement.1797242259777.1797328661017","fromMs":1797242259777,"toMs":1797328661017,"actualElapsedMs":86401240,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.6.0","jianghu.6.1","jianghu.7.0","jianghu.7.1","jianghu.10.0","jianghu.10.1","jianghu.10.2","jianghu.11.0","jianghu.13.0","jianghu.13.1","jianghu.15.0","jianghu.15.1","jianghu.16.0","jianghu.16.1"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
+Arrived 雲松武館 · 晨
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory
+
+=== all18 ===
+PASS 雲松武館
+PASS 聽竹林
+PASS 白沙鎮
+PASS 葦渡山門
+PASS 洗劍池
+PASS 千葦迷林
+PASS 藥泉谷
+PASS 照雪山莊
+PASS 寒梅庭
+PASS 雪嶺古道
+PASS 回聲洞
+PASS 天池秘境
+PASS 斷霞嶺
+PASS 石渡
+PASS 澄江水寨
+PASS 聽潮臺
+PASS 怒濤崖
+PASS 青溪村
+
+=== all306 ===
+PASS 306 routes by actual movement 18237 ticks
+
+=== trip.log ===
+PASS 390 澄江水寨 2 NPC 3 clues
+PASS 390 聽潮臺 2 NPC 3 clues
+PASS 390 怒濤崖 2 NPC 3 clues
+PASS return 澄江社
+PASS 390 葦渡山門 2 NPC 3 clues
+PASS 390 洗劍池 2 NPC 3 clues
+PASS 390 千葦迷林 2 NPC 3 clues
+PASS return 葦渡門
+PASS 390 照雪山莊 2 NPC 3 clues
+PASS 390 寒梅庭 2 NPC 3 clues
+PASS 390 雪嶺古道 2 NPC 3 clues
+PASS return 照雪莊
+PASS 390 persisted
+
+=== atlas-final ===
+PASS atlas 390 844
+PASS atlas 1440 900
+PASS atlas 3440 1440
+
+=== bag ===
+PASS bag 390 844
+PASS bag 1440 900
+PASS bag 3440 1440
+
+=== pace-final ===
+PASS pace 390 844
+PASS pace 1440 900
+PASS pace 3440 1440
+
+=== ui.log ===
+PASS 390 844 map local arts jobs news titles bag zoom
+PASS 360 800 map local arts jobs news titles bag zoom
+PASS 430 932 map local arts jobs news titles bag zoom
+PASS 820 1180 map local arts jobs news titles bag zoom
+PASS 1440 900 map local arts jobs news titles bag zoom
+PASS 1920 1080 map local arts jobs news titles bag zoom
+PASS 3440 1440 map local arts jobs news titles bag zoom
+PASS persistent text, dock, pinch, wheel, drag, reset, local walking
+
+=== scenes.log ===
+PASS 390 p5.tidehall quest { 'p5.tidehall': 1 } 5
+PASS 390 p5.tidecourt quest { 'p5.tidecourt': 1 } 5
+PASS 390 p5.tidewild quest {} 13
+PASS 390 p5.reedhall quest { 'p5.reedhall': 1 } 5
+PASS 390 p5.reedcourt quest { 'p5.reedcourt': 1 } 5
+PASS 390 p5.reedwild quest {} 13
+PASS 390 p5.plumhall quest { 'p5.plumhall': 1 } 5
+PASS 390 p5.plumcourt quest { 'p5.plumcourt': 1 } 5
+PASS 390 p5.plumwild quest {} 13
+
+=== desktop ===
+PASS 1440 p5.tidehall quest { 'p5.tidehall': 2 } 5
+PASS 1440 p5.tidecourt quest { 'p5.tidecourt': 2 } 5
+PASS 1440 p5.tidewild quest {} 13
+PASS 1440 p5.reedhall quest { 'p5.reedhall': 2 } 5
+PASS 1440 p5.reedcourt quest { 'p5.reedcourt': 2 } 5
+PASS 1440 p5.reedwild quest {} 13
+PASS 1440 p5.plumhall quest { 'p5.plumhall': 2 } 5
+PASS 1440 p5.plumcourt quest { 'p5.plumcourt': 2 } 5
+PASS 1440 p5.plumwild quest {} 13
+
+=== battles ===
+PASS tidewild loss 【切磋惜敗】
+PASS tidewild retreat 【全身而退】
+PASS reedwild loss 【切磋惜敗】
+PASS reedwild retreat 【全身而退】
+PASS plumwild loss 【切磋惜敗】
+PASS plumwild retreat 【全身而退】
+
+=== eight ===
+PASS 390 loc.valley
+PASS 390 loc.school
+PASS 1440 loc.valley
+PASS 1440 loc.school
+
+=== handset ===
+PASS 390x844 HUD, first page held, next, enlarge, live, hold, touch history, resume latest, result retained after 5.2s 38 rows
+PASS different village, school, market, ferry, valley and atlas dimensions
+
+=== paced ===
+PASS timed reading, hold and resume 34 90
+PASS post-battle reading and jump to final result
+
+=== scroll ===
+1440 900 { width: 1060, height: 260, font: 18.72, lines: 8, rows: 13 }
+1280 720 { width: 971, height: 195, font: 18, lines: 6, rows: 13 }
+3440 1440 { width: 1054, height: 454, font: 24, lines: 11, rows: 13 }
+820 1180 { width: 621, height: 361, font: 18, lines: 12, rows: 13 }
+
+=== cavern ===
+PASS 回聲洞戰中重開、續戰、收起戰報、開啟輿圖、再讀檔查看掉落
+
+=== return ===
+summary 3 of 15
+PASS two stories, archive, arrow, Escape, saved scroll 0 1394 same summary and game time, 3 persisted reads
+PASS reopened via 江湖, nested return, continued, 5 reads after reload, zero additional events or rewards
+
+=== pages ===
+> build:pages
+> tsc && node tools/cache.mjs --pages
+
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 48 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-pages/procedural-wuxia-rpg/index.html                   1.65 kB │ gzip:   0.76 kB
+dist-pages/procedural-wuxia-rpg/assets/index-DFL2HaY7.css   26.89 kB │ gzip:   7.98 kB
+dist-pages/procedural-wuxia-rpg/assets/index-BHrzzlQd.js   296.77 kB │ gzip: 109.01 kB
+✓ built in 1.51s
+
+=== upgrade-final ===
+RC2 loc.market accepted
+PASS Pages RC2 be83a61 to P5.0 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+
+=== package ===
+Chromium 156.0.8078.79 first menu visible 827 ms
+Service worker at http://127.0.0.1:4380/sw.js
+390 844 PASS five menu controls and offline edition P5.0 RC3
+820 1180 PASS five menu controls and offline edition P5.0 RC3
+800 360 PASS five menu controls and offline edition P5.0 RC3
+1280 800 PASS five menu controls and offline edition P5.0 RC3
+PASS cached play, allocation feedback, reopen, map, name
+
+=== oldsize2 ===
+Source bytes 417878 runtime JSON bytes 163040
+dist/index.html 1605 744 540 dbcff6fc83e4f13d8b72383fb2fb0c81cbec0bc73743da35f9acff7991880424
+dist/sw.js 702 418 348 20b0e1c30ada57e5aa0966643f5ba28a07ee3f91d5f356f7580664a0bc091906
+dist/assets/index-BP3MoRXd.js 275992 99616 81989 d26a3b74169d09945f7dff857ee075bc2c918b82cc1b7525985d517cd0cb422a
+dist/assets/index-Dthf1CYA.css 23023 6999 6242 45a8173a188cab298d04a63a1b002f01b51803dfde99693af0323fc8c104fc01
+Build bytes raw / gzip / Brotli 301322 107777 89119
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 31112 validate + SHA ms 31.14 journal 0
+10 active hours envelope bytes 35557 validate + SHA ms 5.599 journal 5
+1006 events envelope bytes 100623 validate + SHA ms 7.11 journal 200
+30-day catch-up n=100 ms median / max 1.091 1.797
+
+=== size ===
+Source bytes 455854 runtime JSON bytes 163040
+dist/index.html 1605 743 548 934596b23255825d429c1795ef880747958cd5945106c30c54531d48e13674ff
+dist/sw.js 702 422 352 7ce6ef5c223ac91575fb83d05af4abdb12201740552019d6bf96585e1fe4ddea
+dist/assets/index-B1Ckbarg.js 296746 108990 89714 81a9dd4f723fe69313d99ab076cce4caaa2f0030f9cd4e62ae95107b0e0845f5
+dist/assets/index-DFL2HaY7.css 26892 7980 7135 c9573639cbc05d64f91e3e36ec660c7e45134030c2b99416a761e3b5392e7eda
+Build bytes raw / gzip / Brotli 325945 118135 97749
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 31112 validate + SHA ms 24.239 journal 0
+10 active hours envelope bytes 35557 validate + SHA ms 6.067 journal 5
+1006 events envelope bytes 100623 validate + SHA ms 7.596 journal 200
+30-day catch-up n=100 ms median / max 0.966 2.051
+
+=== perf ===
+RC2 0 140.3 69.6 4921260
+RC3 0 139.0 166.6 5176868
+RC3 1 105.3 53.5 5052144
+RC2 1 128.7 65.9 4893608
+RC2 2 152.1 55.3 4592200
+RC3 2 197.7 82.5 5632916
+RC3 3 105.7 81.5 4339804
+RC2 3 151.3 36.2 5896928
+RC2 4 86.2 99.1 4591608
+RC3 4 118.8 93.8 4343824
+RC3 5 89.2 48.5 5503752
+RC2 5 102.6 46.1 5869920
+RC2 median loadMs mapTwoFramesMs usedHeapBytes [ 134.5, 60.6, 4907434 ]
+RC3 median loadMs mapTwoFramesMs usedHeapBytes [ 112.3, 82, 5114506 ]
+
+Qingxi-P5.0-RC3-screenshots.zip  33509695 bytes  SHA256 c9279d026b66dc6af2e64e43c3943ed6e74d25bcf4cd8ee11400f7275e474ef3
+
+Qingxi-P5.0-RC3.zip  119247 bytes  SHA256 7239d22c5bb29b253586fde29df2e8fce206f1f057e4269b57c924faf020ca9b

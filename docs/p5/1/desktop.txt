@@ -1,0 +1,13 @@
+PASS 1440 澄江水寨 2 NPC 3 clues
+PASS 1440 聽潮臺 arrival
+PASS 1440 怒濤崖 arrival
+PASS return 澄江社
+PASS 1440 葦渡山門 arrival
+PASS 1440 洗劍池 arrival
+PASS 1440 千葦迷林 arrival
+PASS return 葦渡門
+PASS 1440 照雪山莊 arrival
+PASS 1440 寒梅庭 arrival
+PASS 1440 雪嶺古道 arrival
+PASS return 照雪莊
+PASS 1440 persisted

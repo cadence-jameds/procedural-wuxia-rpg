@@ -1,3 +1,4 @@
+import { cost, potential } from "./study.ts";
 import {
   lodging,
   guideTo,
@@ -204,6 +205,7 @@ export function living(s: GameSave, talking?: string) {
         skill.xp,
         90 + (n % 90),
         45,
+        s.book?.study ? cost : undefined,
       );
       letter(
         s,
@@ -337,6 +339,7 @@ export function inspect(s: GameSave, code: string) {
     inv.silver += job.fee;
     b.job = "idle";
     b.stage++;
+    potential(s, 3);
     if (b.teacher)
       p.relationships[b.teacher] = bound(p.relationships[b.teacher] + 5);
     letter(s, "你回覆了第" + b.stage + "封急信，獲銀 " + job.fee + " 兩。");

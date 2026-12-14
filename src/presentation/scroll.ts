@@ -158,10 +158,6 @@ export function battleScroll(game: HTMLElement) {
   }
   function show(s: GameSave) {
     const b = s.activeCombat;
-    if (!handset.matches) {
-      if (reading) reset();
-      return false;
-    }
     if (b && b.battleId !== battle) {
       reset();
       battle = b.battleId;

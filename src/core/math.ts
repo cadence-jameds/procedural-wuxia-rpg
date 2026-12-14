@@ -1,3 +1,4 @@
+import { siteAt, trialHealth } from "../content/gates.ts";
 import { assessment } from "../content/north.ts";
 import { R, item, check, fresh } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
@@ -47,6 +48,13 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+  const bonus = trialHealth[a.locationId];
+  if (
+    bonus &&
+    s.book?.study?.edition === 2 &&
+    a.id === siteAt(a.locationId)?.npcIds[1]
+  )
+    mods.push({ hp: bonus });
   if (
     s.book?.exam &&
     s.book.exam === s.activeCombat?.battleId &&
@@ -192,20 +200,26 @@ export function hit({
   } as const;
 }
 export const need = (l: number) => 100 + 15 * l + 5 * l * l;
-export function progress(level: number, xp: number, gain: number, gate = 100) {
+export function progress(
+  level: number,
+  xp: number,
+  gain: number,
+  gate = 100,
+  threshold = need,
+) {
   let accepted = 0;
   while (gain > 0 && level < gate) {
-    const n = Math.min(gain, need(level) - xp);
+    const n = Math.min(gain, threshold(level) - xp);
     accepted += n;
     xp += n;
     gain -= n;
-    if (xp === need(level)) {
+    if (xp === threshold(level)) {
       level++;
       xp = 0;
     }
   }
   if (level < 100 && gain > 0) {
-    const n = Math.min(gain, need(level) - 1 - xp);
+    const n = Math.min(gain, threshold(level) - 1 - xp);
     accepted += n;
     xp += n;
   }
@@ -215,7 +229,7 @@ export function progress(level: number, xp: number, gain: number, gate = 100) {
     accepted,
     level === 100
       ? "cap"
-      : level === gate && xp === need(level) - 1
+      : level === gate && xp === threshold(level) - 1
         ? "gate"
         : null,
   ] as const;
