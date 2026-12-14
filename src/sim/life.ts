@@ -138,7 +138,7 @@ export function lifeAction(s: GameSave, key: string, id: string, y: string) {
       const x = p.loadout.external!,
         level = p.arts[x].level;
       check(level < 100 && j.tip !== day(s), "每日限悟一次，滿級不可使用");
-      grant(s, x, Math.ceil(cost(level) / 10));
+      grant(s, x, Math.ceil(cost(level) / (j.change ? 10 + level * 4 : 10)));
       j.tip = day(s);
     } else {
       if (t === "item.pill0") {

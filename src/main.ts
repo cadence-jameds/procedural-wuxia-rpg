@@ -2,6 +2,7 @@
 import { filters, category } from "./content/goods.ts";
 import { useItem } from "./presentation/river.ts";
 import { render, safe } from "./presentation/river.ts";
+import { rc2, lesson } from "./sim/progression.ts";
 import { openRiver } from "./sim/river.ts";
 import { manuals } from "./content/jiang.ts";
 import { levels, theme, type Channel } from "./presentation/music.ts";
@@ -837,6 +838,24 @@ function lessons(teacher: string) {
   const html = Object.keys(s.player.arts)
     .map((id) => {
       const q = quote(s, id);
+      if (
+        s.book?.river?.change &&
+        q.teacher === teacher &&
+        s.actors[teacher].arts[id]
+      ) {
+        const l = lesson(s, teacher, id);
+        return block(
+          l.detail +
+            (!q.compatible
+              ? hint("兵器不符")
+              : !l.reason && q.eligible
+                ? row(
+                    btn("lesson:once." + id, "請教一次"),
+                    btn("lesson:up." + id, "請教至下一級 · " + l.count + " 點"),
+                  )
+                : ""),
+        );
+      }
       if (
         q.teacher !== teacher ||
         !q.eligible ||
@@ -2780,7 +2799,7 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
-    openRiver(s);
+    rc2(s);
     bagFilter = 0;
     picked = undefined;
     if (!returning) {
@@ -2863,7 +2882,7 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
-        if (!s.book?.river && !s.activeCombat) openRiver(s);
+        if (!s.book?.river?.change && !s.activeCombat) rc2(s);
         duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||

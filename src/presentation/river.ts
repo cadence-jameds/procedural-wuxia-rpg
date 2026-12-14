@@ -1,3 +1,4 @@
+import { lesson } from "../sim/progression.ts";
 import { art, moves51 as move } from "../content/data.ts";
 import { manuals, kinds, extraMoves } from "../content/jiang.ts";
 import type { GameSave } from "../content/types.ts";
@@ -237,7 +238,9 @@ function roster(s: GameSave, i: number) {
                   (own && t <= f.tutor
                     ? op(
                         "study:" + id + ":" + a,
-                        "請教 · 上限" + levelCap(s, id, a),
+                        j.change
+                          ? "請教 · " + lesson(s, id, a).detail
+                          : "請教 · 上限" + levelCap(s, id, a),
                       )
                     : ""),
               )

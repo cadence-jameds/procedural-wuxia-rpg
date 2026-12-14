@@ -1,3 +1,4 @@
+import { insight } from "./progression.ts";
 import { art, loc, item, check, npc } from "../content/data.ts";
 import { syllabus } from "../content/jiang.ts";
 import { bag, seed } from "../core/math.ts";
@@ -149,7 +150,14 @@ export function wildAction(s: GameSave, key: string, x: string) {
         "同一秘籍每天只能參悟一次，滿級不可重讀",
       );
       j.studied[x] = day(s);
-      grant(s, x, Math.max(1, Math.floor(cost(v.level) / 5)));
+      grant(
+        s,
+        x,
+        Math.max(
+          1,
+          Math.floor(cost(v.level) / (j.change ? 5 + v.level * 3 : 5)),
+        ),
+      );
     } else p.arts[x] = { level: 1, xp: 0 };
     const inv = bag(s),
       b = inv.items.find((v) => v.templateId === scrollId(x));
@@ -198,7 +206,8 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
     j.wins = Math.min(j.wins + 1, 999999);
   }
   inv.silver = Math.min(1e9, inv.silver + (bonus ? 8 : 2));
-  potential(s, bonus ? 4 : 1);
+  if (j.change) insight(s, id, a.level, true);
+  else potential(s, bonus ? 4 : 1);
   const mat = item[a.resource] && give(s, a.resource, 1);
   log(
     s,

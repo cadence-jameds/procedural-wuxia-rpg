@@ -1,3 +1,4 @@
+import { instruct, patrol, ledger } from "./progression.ts";
 import { give } from "./inventory.ts";
 import { feeling, rememberBond } from "./bonds.ts";
 import { pages } from "./wild.ts";
@@ -18,6 +19,7 @@ export const faculty = (i: number) => [
 export const house = (s: GameSave) =>
   clans.findIndex((c) => c.teacher === s.book?.teacher);
 export const term = () => ({
+  path: null as null | ReturnType<typeof ledger>,
   strikes: 0,
   passed: false,
   total: 0,
@@ -42,7 +44,7 @@ type Term = ReturnType<typeof term>;
 export const grade = (f: Term) =>
   f.leader === "actor.player"
     ? 9
-    : limits.filter((n) => n <= f.total).length - 1;
+    : (f.path?.rank ?? limits.filter((n) => n <= f.total).length - 1);
 export const titles = [
   "接引師父",
   "執事",
@@ -140,18 +142,23 @@ export function school(s: GameSave, key: string, x: string, y: string) {
       close(s, id) && s.activeTick >= f.next,
       "請依名冊輪值，到指定師父身邊報到",
     );
-    const earned = tuning.service * (f.posted ? 2 : 1);
+    const earned = f.path ? patrol(s, i) : tuning.service * (f.posted ? 2 : 1);
     f.posted = false;
-    grantCredit(f, earned);
+    if (!f.path) grantCredit(f, earned);
     f.service++;
-    f.next = s.activeTick + 1200;
+    if (!f.path) f.next = s.activeTick + 1200;
     f.support = Math.min(100, f.support + 3);
     if (f.service % 3 === 0)
       pages(s, syllabus[i][Math.floor(f.service / 3) % 5]);
     if (f.service % 6 === 0) give(s, "item.writ", 1);
-    potential(s, 3);
+    if (!f.path) potential(s, 3);
     rememberBond(s, id, "協力巡值", 3);
-    log(s, "巡值已畢，貢獻增 " + earned + "，潛能增三點。");
+    log(
+      s,
+      "巡值已畢，貢獻增 " +
+        earned +
+        (f.path ? "，潛能增一點。" : "，潛能增三點。"),
+    );
   } else if (key === "mentor") {
     check(
       feeling(s, x).hate < 30 &&
@@ -180,6 +187,10 @@ export function school(s: GameSave, key: string, x: string, y: string) {
       (a?.level ?? 0) < levelCap(s, x, y),
       "師父已無可授，請循名冊再拜高人",
     );
+    if (f.path) {
+      const n = instruct(s, x, y);
+      return log(s, "請教" + art[y].name + "，耗潛能 " + n + "。");
+    }
     check(b.study!.potential > 0, "潛能不足");
     b.study!.potential--;
     if (!a) p.arts[y] = { level: 1, xp: 0 };

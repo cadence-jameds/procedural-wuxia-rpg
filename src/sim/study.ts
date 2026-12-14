@@ -1,3 +1,4 @@
+import { instruct, insight } from "./progression.ts";
 import { levelCap } from "./school.ts";
 import { groups as newGroups } from "../content/jiang.ts";
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
@@ -241,6 +242,11 @@ export function teach(
     q.eligible && q.compatible && p.arts[id].level < art[id].levelGate,
     "請確認師承、兵器及等級",
   );
+  if (s.book?.river?.change) {
+    const n = instruct(s, q.teacher, id, up);
+    letter(s, "請教" + art[id].name + "，耗潛能 " + n + "。");
+    return;
+  }
   const n = up ? q.count : 1;
   check(v.potential >= n, "潛能不足");
   v.potential -= n;
@@ -290,7 +296,15 @@ export function settleBattle(s: GameSave, outcome: string) {
     } else {
       if (day === b.sparDay) return;
       b.sparDay = day;
-      give(0, 5);
+      if (b.river?.change) {
+        const id = s.activeCombat?.actorIds[1] ?? b.river.duel?.id;
+        if (m.damage && id) {
+          const a = s.actors[id];
+          gains.push(
+            "主修 +" + insight(s, id, a.arts[a.loadout.external!].level, false),
+          );
+        }
+      } else give(0, 5);
       title = "今日初勝切磋";
     }
   }

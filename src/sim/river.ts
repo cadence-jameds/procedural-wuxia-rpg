@@ -13,6 +13,8 @@ type SetUp = ActorState["loadout"];
 export function initialRiver() {
   return {
     ...life(),
+    change: null as
+      null | undefined | ReturnType<typeof import("./progression.ts").changes>,
     ...wild(),
     ...social(),
     ...honor(),
