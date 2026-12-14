@@ -34,7 +34,7 @@ export function scene(root: HTMLElement) {
   const score = player();
   let labels: { x: number; y: number; id: string; top: number }[] = [];
   const settings = {
-    quiet: true,
+    quiet: false,
     reduced: matchMedia("(prefers-reduced-motion)").matches,
     low: false,
     hat: true,
