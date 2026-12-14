@@ -1,3 +1,4 @@
+import {successor} from "../sim/honor.ts"
 import {validateRiver} from "../sim/river.ts"
 import { validateStories } from "../sim/stories.ts";
 import { cost, validateStudy } from "../sim/study.ts";
@@ -225,6 +226,7 @@ export function migrateSave(raw: unknown, target = 1) {
     ? [
         ...C.npcs,
         ...residents.map((id) => npc[id]),
+        ...(book.river?.visitors??[]).map(id=>npc[id]),
         ...(book.gates ? guests.map((id) => npc[id]) : []),
       ]
     : C.npcs;
@@ -241,11 +243,11 @@ export function migrateSave(raw: unknown, target = 1) {
           s.actors[n.id]?.id === n.id &&
           s.actors[n.id].templateId === n.id &&
           s.actors[n.id].name ===
-            (residents.includes(n.id)
+            (successor(s,n.id)||(residents.includes(n.id)
               ? portrait(s.worldSeed, n.id).name
-              : n.name) &&
+              : n.name)) &&
           (n.hostile || s.actors[n.id].alive) &&
-          (wanderers.includes(n.id) ||
+          (book?.river?.visitors.includes(n.id)||wanderers.includes(n.id) ||
             loc[s.actors[n.id].locationId]?.npcIds.includes(n.id)) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
@@ -418,7 +420,7 @@ export function migrateSave(raw: unknown, target = 1) {
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
-        allowsCombat(p.locationId, b.mode) &&
+        (book?.river?.duel?.id===e.id||allowsCombat(p.locationId, b.mode)) &&
         (b.mode === "spar" ? e.hp > 1 && p.hp > 1 : npc[e.id].hostile) &&
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&

@@ -102,3 +102,35 @@ assert.equal(s.book.river.rebels,+(how==="betray"))
 assert.deepEqual((await unpack(await pack(s))).player.arts["art.tide"],old.player.arts["art.tide"])
 }
 })
+import {identity} from "../src/sim/honor.ts"
+async function bout(s,id,mode,win){
+ visit(s,id)
+ if(win)s.actors[id].hp=2
+ else s.player.hp=2
+ const a=win?s.player:s.actors[id]
+ a.baseModifiers.accuracy=200
+ act(s,mode+":"+id+(mode==="wager"?":0":""))
+ migrateSave(s)
+ for(let n=0;n<2400&&s.activeCombat;n++)step(s)
+ assert.ok(!s.activeCombat)
+ await unpack(await pack(s))
+}
+test("村中死鬥、補位、追捕與逐出",async()=>{
+ const s=fresh();join(s,0)
+ for(const id of ["npc.villager","npc.master"]){
+ const old=identity(s,id);await bout(s,id,"death",true);assert.notEqual(identity(s,id),old)
+ }
+ assert.equal(house(s),-1);assert.ok(s.book.river.pursuit)
+})
+test("玩家敗死與切磋不混用",async()=>{
+ for(const mode of ["death","spar","wager"]){
+ const s=fresh();s.book.study.potential=100
+ s.book.river.bonds["npc.master"]={friend:true,hate:0,favor:30,trust:20,awe:0}
+ await bout(s,"npc.master",mode==="wager"?"wager":mode,false)
+ assert.equal(s.book.study.potential,mode==="death"?90:100)
+ if(mode==="death")assert.ok(s.book.river.injury>s.activeTick)
+ }
+})
+test("掌門身故後留下傳位事件",async()=>{
+ const s=fresh();await bout(s,faculty(1)[5],"death",true);assert.ok(s.book.river.halls[1].heir)
+})

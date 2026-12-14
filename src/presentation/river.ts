@@ -50,9 +50,16 @@ function leave(s:GameSave){
 }
 function relations(s:GameSave){
  const j=s.book!.river!
- return line("江湖名望 "+j.renown,`叛師 ${j.rebels} 次 · 請教上限減 ${2*j.debt} 級<br>官府懸賞 ${j.wanted*10} 兩 · ${j.pursuit?"遭人追捕":"無人尋仇"}`+op("atone","賑濟二十兩贖罪"))+clans.map((c,i)=>c.name+" · "+(j.halls[i].hostile?"敵對":j.halls[i].support)).join("／")+Object.keys(j.bonds).map(id=>link("person:"+id,s.actors[id].name)).join("")+line("前塵",j.history.map(safe).join("<br>"))
+ return (j.pursuit?button("travel:"+s.actors[j.pursuit].locationId,"前往迎戰"+s.actors[j.pursuit].name):"")+(j.injury>s.activeTick?"重傷尚餘"+Math.ceil((j.injury-s.activeTick)/20)+"秒":"")+line("江湖名望 "+j.renown,`叛師 ${j.rebels} 次 · 請教上限減 ${2*j.debt} 級<br>官府懸賞 ${j.wanted*10} 兩 · ${j.pursuit?"遭人追捕":"無人尋仇"}`+op("atone","賑濟二十兩贖罪"))+clans.map((c,i)=>c.name+" · "+(j.halls[i].hostile?"敵對":j.halls[i].support)).join("／")+Object.keys(j.bonds).map(id=>link("person:"+id,s.actors[id].name)).join("")+line("前塵",j.history.map(safe).join("<br>"))
 }
 function person(s:GameSave,id:string){
  const a=s.actors[id],v=feeling(s,id),j=s.book!.river!,i=house(s),c=clans.findIndex((_,n)=>faculty(n).includes(id)),near=close(s,id)
- return line(a.name+" · "+temper(s,id),`${c>=0?clans[c].name+(i===c?faculty(i)[j.halls[i].tutor]===id?" · 恩師":" · 同門":""):"江湖人物"}　${v.friend?"知己":v.hate>=30?"仇家":""}<br>好感 ${v.favor} · 信任 ${v.trust} · 仇恨 ${v.hate} · 敬畏 ${v.awe}<br>${safe(v.memory)}　氣血 ${a.hp}<br>${Object.keys(a.arts).map(x=>art[x].name+" "+a.arts[x].level).join("、")}`+(c>=0?link("hall:"+c,"師承與請教"):""))+(!near?button(s.player.locationId===a.locationId?"approach:"+id:"travel:"+a.locationId,"尋訪"):line("往來",op("friend:"+id,"結交")+op("present:"+id,"贈禮三兩")+op("help:"+id,"代為跑腿")+op("rescue:"+id,"施藥救傷")+(i>=0&&grade(j.halls[i])===9?op("enlist:"+id,"招入門下"):"")))
+ return line(a.name+" · "+temper(s,id),`${c>=0?clans[c].name+(i===c?faculty(i)[j.halls[i].tutor]===id?" · 恩師":" · 同門":""):"江湖人物"}　${v.friend?"知己":v.hate>=30?"仇家":""}<br>好感 ${v.favor} · 信任 ${v.trust} · 仇恨 ${v.hate} · 敬畏 ${v.awe}<br>${safe(v.memory)}　氣血 ${a.hp}<br>${Object.keys(a.arts).map(x=>art[x].name+" "+a.arts[x].level).join("、")}`+(c>=0?link("hall:"+c,"師承與請教"):""))+(!near?button(s.player.locationId===a.locationId?"approach:"+id:"travel:"+a.locationId,"尋訪"):line("往來",duels(s,id)+op("friend:"+id,"結交")+op("present:"+id,"贈禮三兩")+op("help:"+id,"代為跑腿")+op("rescue:"+id,"施藥救傷")+(i>=0&&grade(j.halls[i])===9?op("enlist:"+id,"招入門下"):"")))
+}
+import {npc} from "../content/data.ts"
+function duels(s:GameSave,id:string){
+ const j=s.book!.river!
+ if(npc[id].hostile)return "此人不受約鬥，請從當地交手。"
+ const c=clans.findIndex((_,i)=>faculty(i).includes(id))
+ return (j.pursuit===id?op("settle:"+id,"迎戰追兵"):"")+op("spar:"+id,"切磋")+op("wager:"+id+":0","決鬥")+op("wager:"+id+":5","賭銀五兩")+warn("death:"+id,"與"+(clans[c]?.name??"江湖人士")+s.actors[id].name+"死鬥，可能身亡、折損銀兩潛能與熟練度，或遭通緝逐出師門")+"<br>"
 }

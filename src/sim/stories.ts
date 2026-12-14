@@ -210,7 +210,7 @@ export function validateStories(s: GameSave) {
   }
   const id = s.activeCombat?.actorIds[1],
     t = siteAt(s.player.locationId);
-  if (id?.startsWith("p5."))
+  if (!s.book?.river?.duel&&id?.startsWith("p5."))
     check(
       t?.stage && id === t.npcIds[1] && s.activeCombat?.mode === "spar",
       "不可交手",

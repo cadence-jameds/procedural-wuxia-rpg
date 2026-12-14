@@ -1,3 +1,4 @@
+import {honor,request} from "./honor.ts"
 import {social,socialize} from "./bonds.ts"
 import {term,establish,school} from "./school.ts"
 import {check,art,moves51 as move,R} from "../content/data.ts"
@@ -7,7 +8,7 @@ import {kinds} from "../content/jiang.ts"
 import {loadout} from "./game.ts"
 type SetUp=ActorState["loadout"]
 export function initialRiver(){
- return {...social(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
+ return {...social(),...honor(),halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
 }
 export type River=ReturnType<typeof initialRiver>
 export function openRiver(s:GameSave){
@@ -22,6 +23,8 @@ export const day=(s:GameSave)=>Math.floor(s.activeTick/R.world.dayTicks)
 export function validateRiver(s:GameSave){
  const j=s.book?.river;if(!j)return
  check(j.version===51&&s.book?.study?.edition===2&&Number.isSafeInteger(j.serial)&&j.serial>=0&&typeof j.notice==="string"&&j.notice.length<=300&&j.sets.length===3,"江湖記錄損壞")
+ check(j.halls.length===3&&j.history.length<=36&&j.fallen.length<=64&&j.halls.every(f=>Number.isInteger(f.tutor)&&f.tutor>=0&&f.tutor<=5&&f.credit>=0&&f.total>=f.credit&&f.total<=999999&&[f.leader,f.champ,f.nominee,f.challenger,...f.bench.map(x=>x.id)].every(id=>!id||id===s.player.id||s.actors[id]))&&Object.keys(j.bonds).every(id=>s.actors[id])&&(!j.pursuit||s.actors[j.pursuit]),"師承或恩怨簿損壞")
+ if(j.duel)check(s.activeCombat?.actorIds[1]===j.duel.id&&s.activeCombat.mode==="spar"&&["spar","wager","death","settle","field"].includes(j.duel.mode)&&[0,5,10].includes(j.duel.stake),"約鬥記錄不符")
  for(const v of j.sets)if(v)check(typeof v.name==="string"&&v.name.length<=24&&v.skills.external&&Object.keys(v.skills).length===4&&Object.entries(v.skills).every(([k,id])=>Object.hasOwn(kinds,k)&&(id===null||s.player.arts[id]&&art[id]?.category===k)),"失效配置")
  for(const [w,id] of Object.entries(j.memory))check((w==="sword"||w==="unarmed")&&s.player.arts[id]&&art[id].category==="external"&&art[id].weaponTypes.includes(w),"兵器記錄錯誤")
  for(const [id,n] of Object.entries(j.weights))check(move[id]&&s.player.arts[move[id].artId]&&[0,1,2,3].includes(n),"招式偏好錯誤")
@@ -49,5 +52,5 @@ export function operate(s:GameSave,input:string){
  v.name=text
  }else loadout(p,{...v.skills})
  }
- }else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
+ }else if(["spar","wager","death","settle"].includes(key))request(s,key,x,y);else if(["friend","help","present","rescue","atone","leave"].includes(key))socialize(s,key,x);else school(s,key,x,y)
 }

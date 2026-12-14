@@ -958,6 +958,7 @@ function arts() {
 }
 const pFavor = (id: string) => s.player.relationships[id] ?? 0;
 function person(id: string) {
+ if(s.book?.river?.visitors.includes(id)){selected=id;hide();void act("river:person:"+id);return}
   selected = id;
   const a = s.actors[id],
     d = stats(s, a),
@@ -1670,6 +1671,7 @@ function send(input: Input) {
   pending.push(input);
 }
 function current() {
+ if(page==="guide"&&s.activeCombat)hide()
  if(page==="river"){if(s.activeCombat)hide();else riverPage()}
   if (page === "visits") void act("visits");
   if (page === "map") showMap();
@@ -2067,6 +2069,7 @@ async function act(action: string) {
   if (!playing) document.querySelector("#prologue")?.remove();
   switch (k) {
     case "river":
+      if(page==="settings")paused=false
       if(page!=="river")sheets=[]
       sheets.push({path:page==="river"?folio:"@"+page,top:$("article").scrollTop})
       folio=id;riverPage();$("article").scrollTop=0;return
@@ -2548,6 +2551,7 @@ $("#scene").onclick = (e) => {
         "guide",
         guide.name,
         block("「" + guide.line + "」") +
+ (s.book?.river?btn("do:spar:"+guide.id,"邀請切磋"):"")+
           btn(
             "travel:" + guide.where,
             "前往" + loc[guide.where].name,
