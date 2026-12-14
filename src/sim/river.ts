@@ -1,3 +1,4 @@
+import {term,establish,school} from "./school.ts"
 import {check,art,moves51 as move,R} from "../content/data.ts"
 import {clans} from "../content/north.ts"
 import type {GameSave,ActorState} from "../content/types.ts"
@@ -5,13 +6,13 @@ import {kinds} from "../content/jiang.ts"
 import {loadout} from "./game.ts"
 type SetUp=ActorState["loadout"]
 export function initialRiver(){
- return {version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
+ return {halls:clans.map(term),debt:0,history:[] as string[],version:51,serial:0,notice:"",memory:{} as Record<string,string>,sets:[null,null,null] as ({name:string,skills:SetUp}|null)[],weights:{} as Record<string,number>}
 }
 export type River=ReturnType<typeof initialRiver>
 export function openRiver(s:GameSave){
  const b=s.book!
  if(!b.river&&b.study?.edition===2&&!s.activeCombat){
- const j=b.river=initialRiver()
+ const j=b.river=initialRiver();establish(s)
  if(s.player.loadout.external)j.memory[s.player.equipped.weapon?"sword":"unarmed"]=s.player.loadout.external
  }
  return s
@@ -47,5 +48,5 @@ export function operate(s:GameSave,input:string){
  v.name=text
  }else loadout(p,{...v.skills})
  }
- }else throw Error("無此操作")
+ }else school(s,key,x,y)
 }

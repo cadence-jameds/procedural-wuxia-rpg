@@ -1,3 +1,4 @@
+import {levelCap} from "./school.ts"
 import {groups as newGroups} from "../content/jiang.ts";
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
 import { art, loc, check, R, valid } from "../content/data.ts";
@@ -179,7 +180,7 @@ export function potential(s: GameSave, n: number) {
     letter(s, "潛能已滿，超出的 " + (v.potential + n - 9999) + " 點無法留存。");
   v.potential = Math.min(9999, v.potential + n);
 }
-function grant(s: GameSave, id: string, n: number) {
+export function grant(s: GameSave, id: string, n: number) {
   const a = s.player.arts[id],
     [level, xp, gain, stop] = progress(
       a.level,
@@ -210,7 +211,7 @@ export function quote(s: GameSave, id: string) {
     gain,
     count: Math.ceil((n - xp) / gain),
     compatible,
-    eligible: !newGroups[id] && (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
+    eligible: (!s.book?.river||level<levelCap(s,c?.teacher??"npc.master",id))&& !newGroups[id] && (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
   };
 }
 export function teach(

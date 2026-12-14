@@ -308,7 +308,7 @@ export function inspect(s: GameSave, code: string) {
     const c = clans.find((x) => x.teacher === b.teacher);
     check(c && !b.heir && b.stage >= 2, "先拜師並完成兩封急信");
     nearby(c.teacher);
-    p.arts["art." + c.id] = { level: 1, xp: 0 };
+    p.arts["art." + c.id] ??= { level: 1, xp: 0 };
     b.heir = true;
     letter(s, c.name + "將" + c.style + "傳給了你。");
     return;

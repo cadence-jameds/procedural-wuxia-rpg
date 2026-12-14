@@ -53,3 +53,38 @@ for(const id of Object.keys(extraMoves)){
  assert.ok(hit,id)
 }
 })
+import {faculty,grade,house,levelCap} from "../src/sim/school.ts"
+import {clans} from "../src/content/north.ts"
+import {siteAt} from "../src/content/gates.ts"
+function visit(s,id){
+ const a=s.actors[id],t=siteAt(a.locationId)
+ if(t)arrive(s,t)
+ Object.assign(s.player,{locationId:a.locationId,xMm:a.xMm,zMm:a.zMm})
+}
+function join(s,i){
+ const id=clans[i].teacher;visit(s,id)
+ act(s,{type:"Interact",targetId:"north.join."+id})
+}
+for(const [i,c] of clans.entries())test(c.name+"逐級引薦、傳藝、掌門與競爭",async()=>{
+ const s=fresh(),f=()=>s.book.river.halls[i],list=faculty(i)
+ join(s,i)
+ const held=new Set([0])
+ for(let t=0;t<36;t++){
+ s.activeTick+=1201;visit(s,list[t%6]);act(s,"serve")
+ held.add(grade(f()))
+ if([1,3,5,7,9].includes(t))act(s,"contest",s.activeTick<24000*f().season)
+ if([2,4,6,14,26].includes(t)){
+ const n=f().tutor+1
+ visit(s,list[n]);act(s,"mentor:"+list[n])
+ act(s,"study:"+list[n]+":"+syllabus[i][[0,2,3,4,1][n-1]])
+ }
+ }
+ assert.equal(held.size,9);assert.equal(f().tutor,5)
+ act(s,"lead:will");assert.equal(grade(f()),9)
+ visit(s,"npc.villager");act(s,"enlist:npc.villager")
+ act(s,"office:npc.villager:1");act(s,"heir:npc.villager")
+ act(s,"edict");act(s,"permit")
+ assert.equal(f().bench[0].job,"執事")
+ act(s,"abdicate");assert.equal(f().leader,"npc.villager")
+ assert.equal((await unpack(await pack(s))).book.river.debt,0)
+})

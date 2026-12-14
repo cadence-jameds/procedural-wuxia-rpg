@@ -11,7 +11,8 @@ export function render(s:GameSave,path:string){
  const [k,x]=path.split(":"),j=s.book!.river!,p=s.player
  const rows=(a:string[])=>a.join("")
  const info=(id:string)=>art[id].name+" · "+p.arts[id].level+" 級"
- if(k==="home")return link("sets","武學譜")
+ if(k==="home")return link("sets","武學譜")+clans.map((c,i)=>link("hall:"+i,c.name+" · 名冊")).join("")
+ if(k==="hall")return roster(s,+x)
  if(k==="sets")return rows(j.sets.map((v,i)=>line(v?.name??"空位 "+(i+1),(v?Object.values(v.skills).map(a=>a?info(a):"未配置").join("／")+`<input id="set${i}" maxlength="12" value="${safe(v.name)}">`+button("rename:"+i,"更名")+op("apply:"+i,"套用")+warn("preset:"+i,"覆蓋此譜"):op("preset:"+i,"保存目前配置")))))
  if(k==="slot")return (x!=="external"?op("set:"+x+":none","卸下"+kinds[x as keyof typeof kinds]):"")+rows(Object.keys(p.arts).filter(a=>art[a].category===x).map(id=>{
  const a=art[id],ok=x!=="external"||a.weaponTypes.includes(p.equipped.weapon?"sword":"unarmed")
@@ -22,4 +23,18 @@ export function render(s:GameSave,path:string){
  return line(m.name+" · "+m.requiredLevel+" 級",(extraMoves[id]??(m.effects.length?"破勢":m.impactOffsetsTicks.length>1?"連擊":"直擊"))+` · 內力 ${m.mpCost} · ${m.rangeMm/1000} 公尺 · 冷卻 ${m.cooldownTicks/20} 秒<br>`+(p.arts[x].level<m.requiredLevel?"尚未領悟":rows(["停用","尋常","偏好","優先"].map((n,i)=>op("weight:"+id+":"+i,n,(j.weights[id]??1)===i?"primary":"")))))
  }))
  return ""
+}
+import {faculty,gates,titles,house,grade,levelCap} from "../sim/school.ts"
+import {clans} from "../content/north.ts"
+import {ranks,limits,syllabus} from "../content/jiang.ts"
+import {loc} from "../content/data.ts"
+import {day} from "../sim/river.ts"
+function roster(s:GameSave,i:number){
+ const j=s.book!.river!,f=j.halls[i],list=faculty(i),own=house(s)===i,r=grade(f),chief=own&&r===9
+ const name=(id:string)=>id===s.player.id?s.player.name:s.actors[id]?.name??"未定"
+ const c=clans[i],duty=list[f.service%6]
+ return line(c.name+" · 掌門 "+name(f.leader),"首席 "+name(f.champ)+(own?`<p>${ranks[r]}　師承 ${name(list[f.tutor])}<br>貢獻 ${f.total} · 可用 ${f.credit} · 支持 ${f.support}<br>輪值 ${f.service} 次 · 下站 ${name(duty)}（${loc[s.actors[duty].locationId].name}）</p>`+button("travel:"+s.actors[duty].locationId,"引路")+op("serve",s.activeTick<f.next?"歇息至下一分":"當面交差"+(f.posted?" · 雙賞":""))+op("contest",day(s)>=f.season?"參加大比":chief?"加開大比":"下期 · 第"+(f.season+1)+"日")+(r===8?line("親拜掌門後可接任",op("lead:duel","大比首席")+op("lead:vote","推舉 · 支持85")+op("lead:will","指定 · 輪值36次")+(f.heir?op("lead:inherit","繼承遺命"):"")):"")+link("leave","出師與辭門"):"")+`<details><summary>職位與累計貢獻</summary>${limits.map((v,t)=>ranks[t]+" "+v).join(" · ")}</details>`)
+ +(chief?line("掌門令 · 繼承人 "+name(f.nominee),"可當面招攬遊俠與村民。"+op("edict","發布雙賞巡值")+op("permit",f.open?"收緊傳授":"開放藏書")+(f.challenger?op("answer",name(f.challenger)+"提議罷免 · 消耗3500力挽"):"")+warn("abdicate","退位")):"")
+ +list.map((id,t)=>line(name(id)+" · "+(t===5&&id!==f.leader?"太上長老":titles[t]),loc[s.actors[id].locationId].name+" · 第"+(6-t)+"代 · "+["爽朗","寡言","隨和","嚴謹","好勝","恬淡"][t]+(t<5?" · 師承"+name(list[t+1]):"開派")+"<br>"+button("travel:"+s.actors[id].locationId,"引路")+(own&&t===f.tutor+1?op("mentor:"+id,"拜師 · "+ranks[gates[t]]+"、巡值"+t+"次"):"")+(chief?op("heir:"+id,"指定繼承"):"")+["art."+c.id,...syllabus[i]].filter(a=>s.actors[id].arts[a]).map(a=>"<br>"+art[a].name+" "+s.actors[id].arts[a].level+" 級 "+(own&&t<=f.tutor?op("study:"+id+":"+a,"請教 · 上限"+levelCap(s,id,a)):"")).join(""))).join("")
+ +f.bench.map(d=>line(name(d.id),d.job+(chief?["親傳","執事","長老"].map((a,n)=>op("office:"+d.id+":"+n,a)).join("")+op("heir:"+d.id,"傳位指定"):""))).join("")
 }

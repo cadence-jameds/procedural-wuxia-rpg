@@ -1,3 +1,4 @@
+import {seasons} from "./school.ts"
 import {operate} from "./river.ts"
 import { activateRC2 } from "./revision.ts";
 import { story } from "./stories.ts";
@@ -378,6 +379,7 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     "指令重複或過量",
   );
   s.activeTick++;
+  seasons(s)
   const errors: string[] = [];
   let talking: string | undefined;
   for (const c of [...commands].sort((a, b) => a.seq - b.seq)) {
