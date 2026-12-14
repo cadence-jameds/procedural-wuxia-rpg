@@ -2,6 +2,7 @@ import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
 import { exits as portals } from "../world/portals.ts";
+import { wander } from "../sim/roaming.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
 import { field, compass, pitch, lift, seal } from "./field.ts";
@@ -328,7 +329,7 @@ export function scene(root: HTMLElement) {
               height(world, round(playerX), round(playerZ)),
             )
           : project(a.xMm, a.zMm, height(world, a.xMm, a.zMm));
-    const extras = street(s)
+    const extras = [...street(s), ...wander(s)]
       .map((a) => ({ ...a, pt: project(a.xMm, a.zMm) }))
       .filter(
         (a) =>
@@ -416,7 +417,14 @@ export function scene(root: HTMLElement) {
         undefined,
         a.id === "guide.porter",
       );
-      if (a.waiting)
+      if ("activity" in a)
+        label(
+          a.name + " · " + a.activity,
+          x,
+          y - 1.63 * S - 14 * dpi,
+          "#763e2ce6",
+        );
+      else if (a.waiting)
         label(a.name + "・問路", x, y - 1.63 * S - 14 * dpi, "#34584ee6");
       labels.push({
         id: a.id,

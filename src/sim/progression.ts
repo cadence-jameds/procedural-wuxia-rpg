@@ -33,6 +33,7 @@ export const ledger = () => ({
   ballots: [] as string[],
 });
 export const changes = () => ({
+  pending: {} as Record<number, number>,
   last: {} as Record<string, number>,
   spar: 0,
   season: -1,

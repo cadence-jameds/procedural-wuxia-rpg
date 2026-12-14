@@ -1,3 +1,4 @@
+import { find } from "./finds.ts";
 import { achieve } from "./duties.ts";
 import { insight } from "./progression.ts";
 import { art, loc, item, check, npc } from "../content/data.ts";
@@ -131,6 +132,7 @@ export function wildAction(s: GameSave, key: string, x: string) {
     const v = texts[seed(s.worldSeed, here, day(s)) % texts.length];
     pages(s, v);
     potential(s, 1);
+    find(s, 6 + (regions.indexOf(here) % 3));
     return log(
       s,
       loc[here].name +
@@ -221,4 +223,5 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
       (bonus ? "，委託已交付" : "") +
       (mat ? "、得" + item[a.resource].name : ""),
   );
+  if (a.elite) find(s, a.n >= 28 && a.n <= 30 ? 15 + a.n - 28 : 19 + (n % 2));
 }

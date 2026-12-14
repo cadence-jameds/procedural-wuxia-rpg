@@ -114,3 +114,20 @@ test("新招逐式結算及交手中重讀", async () => {
     assert.ok(hit, id);
   }
 });
+import { wander } from "../src/sim/roaming.ts";
+import { find } from "../src/sim/finds.ts";
+import { anchor } from "../src/world/world.ts";
+import { wildAction } from "../src/sim/wild.ts";
+test("地圖與懸榜同一人、冷卻不因重讀重抽，滿包保留遺珍", async () => {
+  const s = current();
+  Object.assign(s.player, anchor("loc.valley"), { locationId: "loc.valley" });
+  const v = wander(s)[0];
+  assert.ok(v);
+  const j = s.book.river;
+  j.cool[v.id] = 600;
+  assert.ok(!wander(await unpack(await pack(s))).some((a) => a.id === v.id));
+  assert.throws(() => wildAction(s, "hunt", v.id));
+  while (give(s, "item.sword", 1)) {}
+  find(s, 1);
+  assert.equal((await unpack(await pack(s))).book.river.change.pending[1], 1);
+});

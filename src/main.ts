@@ -217,6 +217,9 @@ function riverPage() {
   const q = s.book!.river!,
     route = folio.split(":")[0];
   const titles: Record<string, string> = {
+    encounter: "狹路相逢",
+    jobs: "師門差帖",
+    relics: "遺珍簿",
     life: "藥泉方箋",
     hall: "師門名冊",
     person: "江湖往來",
@@ -2688,6 +2691,8 @@ $("#scene").onclick = (e) => {
     else notify("請先停止修練");
     return;
   }
+  if (typeof hit === "string" && hit.startsWith("wild."))
+    return void act("river:encounter:" + hit);
   if (typeof hit === "string" && hit.startsWith("guide.")) {
     if (s.actors[hit]) {
       person(hit);

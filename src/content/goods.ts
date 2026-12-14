@@ -21,26 +21,31 @@ export const category = (id: string) =>
           : 2;
 export const filters = ["全部", "裝備", "消耗品", "材料", "秘籍", "任務"];
 export const note = (id: string) =>
-  id.startsWith("item.m")
-    ? "野外或市集 · 煉藥及典賣"
-    : id.startsWith("item.g")
-      ? "村鎮市集 · " + (item[id].weaponType ? "須習流雲劍法" : "可直接穿戴")
-      : id.startsWith("item.boo")
-        ? "藏書閣、書肆或野外 · 研讀習武"
-        : id.startsWith("item.pill")
-          ? "藥泉谷煉製 · " +
-            ["補氣血八十", "回內力八十", "縮短重傷一分鐘", "兩分鐘內命中添六"][
-              +id.slice(-1)
-            ]
-          : id === "item.writ"
-            ? "巡值信物 · 可換三張殘頁"
-            : id === "item.order"
-              ? "懸榜憑據 · 可換一張殘頁"
-              : id === "item.tip"
-                ? "市集 · 參悟主修外功"
-                : id === "item.herb"
-                  ? "青溪村 · 贈禮、救人及配藥"
-                  : "江湖所得 · 可裝備";
+  id.startsWith("item.find")
+    ? sources[+id.slice(9)]
+    : id.startsWith("item.m")
+      ? "野外或市集 · 煉藥及典賣"
+      : id.startsWith("item.g")
+        ? "村鎮市集 · " + (item[id].weaponType ? "須習流雲劍法" : "可直接穿戴")
+        : id.startsWith("item.boo")
+          ? "藏書閣、書肆或野外 · 研讀習武"
+          : id.startsWith("item.pill")
+            ? "藥泉谷煉製 · " +
+              [
+                "補氣血八十",
+                "回內力八十",
+                "縮短重傷一分鐘",
+                "兩分鐘內命中添六",
+              ][+id.slice(-1)]
+            : id === "item.writ"
+              ? "巡值信物 · 可換三張殘頁"
+              : id === "item.order"
+                ? "懸榜憑據 · 可換一張殘頁"
+                : id === "item.tip"
+                  ? "市集 · 參悟主修外功"
+                  : id === "item.herb"
+                    ? "青溪村 · 贈禮、救人及配藥"
+                    : "江湖所得 · 可裝備";
 for (const [n, name] of equipment.entries()) {
   const slot =
     n < 3
@@ -106,3 +111,62 @@ for (const [i, name] of [
   };
   if (i < 9 || i === 15) stock.push(id);
 }
+export const finds =
+  "潮紋令 青葦符 雪莊玉簡 江社薦書 渡門薦書 雪莊薦書 浪底手札 秋水劍譜 梅枝殘篇 冰心芝 碧髓丹 溫脈散 凝霜露 靜心丸 溪山參 浪紋腕甲 葦編護腰 雪狐披肩 掌門手諭 古劍銘 劍客筆記".split(
+    " ",
+  );
+export const sources = finds.map((name, n) => {
+  const id = "item.find" + n,
+    gear = n >= 15 && n <= 17;
+  item[id] = {
+    id,
+    name,
+    stackCap: gear ? 1 : 10,
+    basePrice: 10 + n,
+    category: gear ? "accessory" : "consumable",
+    quality: "fine",
+    ...(gear ? { equipSlot: "accessory" as const } : {}),
+    statModifiers:
+      n === 15
+        ? { blockBp: 450 }
+        : n === 16
+          ? { evasion: 4 }
+          : n === 17
+            ? { def: 5 }
+            : {},
+  };
+  return (
+    (n < 6 || n === 18
+      ? ["澄江社", "葦渡門", "照雪莊"][n % 3] + (n === 18 ? "守山" : "交差")
+      : n < 9
+        ? "野地探尋"
+        : n < 15
+          ? "野外採集"
+          : n < 18
+            ? "本派野地精英"
+            : "野外精英") +
+    " · " +
+    (n < 3
+      ? "本門聲望添五"
+      : n < 6
+        ? "本門破格引薦"
+        : n < 9
+          ? "換同派進階外功兩頁"
+          : n < 15
+            ? [
+                "氣血添六十",
+                "內力添九十",
+                "重傷減兩分鐘",
+                "凝神三分鐘",
+                "內力添五十",
+                "氣血添九十",
+              ][n - 9]
+            : gear
+              ? "可佩帶"
+              : n === 18
+                ? "門產添十"
+                : n === 19
+                  ? "枯木劍兩頁"
+                  : "潛能添二")
+  );
+});

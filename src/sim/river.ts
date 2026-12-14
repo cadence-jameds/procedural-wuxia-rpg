@@ -1,3 +1,4 @@
+import { give } from "./inventory.ts";
 import { duties } from "./duties.ts";
 import { life, lifeAction, validateLife } from "./life.ts";
 import { foes51, texts, wild, wildAction } from "./wild.ts";
@@ -165,6 +166,12 @@ export function operate(s: GameSave, input: string) {
   );
   j.serial++;
   j.notice = "已記入行冊";
+  if (key === "claim") {
+    const c = j.change;
+    check(c && c.pending[+x] > 0 && give(s, "item.find" + x, 1), "請騰出空格");
+    c.pending[+x]--;
+    return;
+  }
   if (key === "meet") {
     check(street(s).some((v) => v.id === x) && !s.actors[x], "過路人已走遠");
     visitor(s, x, 4 + guides.findIndex((v) => v.id === x) * 3);

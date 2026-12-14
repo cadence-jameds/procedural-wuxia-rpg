@@ -1,3 +1,4 @@
+import { find } from "./finds.ts";
 import type { GameSave } from "../content/types.ts";
 import { clans } from "../content/north.ts";
 import { limits, syllabus, ranks } from "../content/jiang.ts";
@@ -191,6 +192,8 @@ export function duties(s: GameSave, key: string, x: string) {
     s,
     d.title + " · " + (good ? "上評" : "完成") + "，貢獻 +" + reward + "。",
   );
+  if (n === 10) find(s, 18);
+  else if (v.missions % 4 === 0) find(s, i + (v.missions % 12 === 0 ? 3 : 0));
   promote(s, i);
   if (
     f.tutor < 5 &&

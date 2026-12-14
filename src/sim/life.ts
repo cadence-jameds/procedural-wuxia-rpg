@@ -1,3 +1,4 @@
+import { find, redeem } from "./finds.ts";
 import { stock, remedies } from "../content/goods.ts";
 import { item, check, R, valid } from "../content/data.ts";
 import { tuning } from "../content/jiang.ts";
@@ -89,6 +90,7 @@ export function lifeAction(s: GameSave, key: string, id: string, y: string) {
     j.harvest = s.activeTick + 600;
     j.gather = Math.min(100, j.gather + 1);
     j.notice = "採得" + item["item.m" + n].name;
+    if (Math.floor(s.activeTick / 600) % 3 === 0) find(s, 9 + (n % 6));
   } else if (key === "recipe") {
     check(
       here === "loc.valley" && j.learned < 4 && b.silver >= 5,
@@ -131,7 +133,8 @@ export function lifeAction(s: GameSave, key: string, id: string, y: string) {
         "村鎮只收新貨",
       );
       b.silver += n;
-    } else if (t === "item.writ" || t === "item.order") {
+    } else if (t.startsWith("item.find")) redeem(s, +t.slice(9));
+    else if (t === "item.writ" || t === "item.order") {
       check(texts.includes(y), "請先選定殘頁");
       pages(s, y, t === "item.writ" ? 3 : 1);
     } else if (t === "item.tip") {

@@ -8,6 +8,8 @@ import {
   family,
 } from "../content/scrolls.ts";
 import { stats } from "../core/math.ts";
+import { wander } from "../sim/roaming.ts";
+import { sources, finds } from "../content/goods.ts";
 import { estimate, standing } from "../sim/peers.ts";
 import { lesson } from "../sim/progression.ts";
 import { art, moves51 as move } from "../content/data.ts";
@@ -34,7 +36,8 @@ export function render(s: GameSave, path: string) {
         "行旅",
         link("market", "村鎮市集") +
           link("store", "個人倉庫") +
-          link("life", "採藥與煉藥"),
+          link("life", "採藥與煉藥") +
+          link("relics", "遺珍簿"),
       ) +
       line(
         "江湖",
@@ -47,6 +50,39 @@ export function render(s: GameSave, path: string) {
     );
   if (["life", "market", "store", "exchange"].includes(k))
     return market(s, k, x);
+  if (k === "relics")
+    return finds
+      .map((name, n) =>
+        line(
+          name,
+          sources[n] +
+            (j.change?.pending[n]
+              ? op("claim:" + n, "領取 · 待領 " + j.change.pending[n])
+              : ""),
+        ),
+      )
+      .join("");
+  if (k === "encounter") {
+    const a = wander(s).find((v) => v.id === x);
+    if (!a) return "那人已走遠，稍後再尋。";
+    const clan = regions.indexOf(a.place) - 4;
+    return line(
+      a.name + " · " + (a.master ? "隱士" : a.elite ? "精英" : "遊俠"),
+      (clans[clan]?.name + "地界").replace("undefined地界", "江湖散人") +
+        " · " +
+        a.activity +
+        " · " +
+        a.level +
+        " 級 · 交手勝過 " +
+        (j.kills[x] ?? 0) +
+        " 次<br>線索 · " +
+        art[a.drop].name +
+        op("hunt:" + x, "上前交手") +
+        (a.n < 15
+          ? op("order:" + x, j.errand === x ? "撤下委託" : "接下委託")
+          : ""),
+    );
+  }
   if (k === "field" || k === "books") return wilderness(s, k);
   if (k === "leave") return leave(s);
   if (k === "person") return person(s, x);
@@ -452,7 +488,7 @@ function wilderness(s: GameSave, k: string) {
       loc[here].name + " · 懸榜",
       "已交付 " +
         j.wins +
-        " 次。受託後擊敗指定對手得八兩、潛能四點。" +
+        " 次。追查得八兩。有效過招每日最多四人，實力相近得潛能。" +
         (j.errand ? "正追查" + npc[j.errand].name : "") +
         (regions.includes(here) ? op("seek", "探尋遺跡") : ""),
     ) +
