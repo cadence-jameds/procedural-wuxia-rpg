@@ -3028,7 +3028,7 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
-        if (!kit(s) && !s.activeCombat) rc3(rc2(s));
+        if (!kit(s)?.rules && !s.activeCombat) rc3(rc2(s));
         duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||

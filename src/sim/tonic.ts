@@ -38,6 +38,9 @@ export const remedy = names.map((name, n) => {
 });
 export const timer = { rest: 40, combat: 240, cure: 300, limit: 3 };
 export const road = () => ({
+  rules: 4,
+  lastExam: -1,
+  phase: 0,
   slots: [0, 4, 16],
   auto: false,
   hp: 40,
@@ -93,6 +96,8 @@ export function rc3(s: GameSave) {
       } else m.note = "舊帖續辦，已重訂時限，可無損退帖";
     }
   }
+  if (j?.road && !s.activeCombat && !j.road.rules)
+    Object.assign(j.road, { rules: 4, lastExam: -1, phase: 0 });
   return s;
 }
 export const kit = (s: GameSave) => s.book?.river?.road;
@@ -271,6 +276,7 @@ export function prepare(s: GameSave) {
   const d = kit(s);
   if (!d) return;
   Object.assign(d, {
+    phase: 0,
     next: 0,
     special: 0,
     last: -1,

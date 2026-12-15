@@ -76,7 +76,7 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
       foe.level,
       92,
     ][j];
-  const q = mirror ? 1 : "ABCD".indexOf(profile),
+  const q = mirror ? 1 : "ABCD".indexOf(profile[0]),
     style = mirror ? 0 : Math.floor(z / 9) % 5;
   // Vary initiative via the combat seed and reverse the approach axis.
   s.rngStreams.combat = seed("照影", j, z, L);
@@ -167,6 +167,10 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
       for (const a of ["art." + clans[c].id, syllabus[c][2]])
         p.arts[a] ??= { level: 65, xp: 0 };
       if (L >= 60) {
+        p.arts["art." + clans[c].id].level = Math.max(
+          60,
+          p.arts["art." + clans[c].id].level,
+        );
         p.arts[syllabus[c][2]].level = Math.max(
           45,
           p.arts[syllabus[c][2]].level,

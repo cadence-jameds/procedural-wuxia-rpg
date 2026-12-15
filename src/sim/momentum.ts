@@ -1,6 +1,8 @@
 import type { ActorState, GameSave, Move } from "../content/types.ts";
 import { family, techniques } from "../content/scrolls.ts";
 import { stats } from "../core/math.ts";
+export const core = (m: Move) =>
+  m.requiredLevel >= 40 || techniques[m.id]?.type === 3;
 export const posture = () => ({
   n: 0,
   last: 0,
@@ -66,6 +68,7 @@ export function change(
   const v = stance(s, a),
     w = stance(s, b);
   if (!v || !w) return "";
+  const revised = s.book?.river?.road?.rules === 4;
   const f = family(m.artId),
     o = family(b.loadout.external!),
     now = s.activeTick,
@@ -85,7 +88,7 @@ export function change(
     if (burst) {
       v.n = 0;
       v.bursts++;
-      notes.push("卸勢迸發");
+      notes.push(revised ? label[f] + "迸發 · " + m.name : "卸勢迸發");
     } else
       v.n = Math.min(
         4,
@@ -95,6 +98,17 @@ export function change(
             ? 2
             : 1),
       );
+    if (
+      revised &&
+      f === 1 &&
+      !burst &&
+      (m.impactOffsetsTicks.length > 1 || v.flow > now)
+    )
+      v.n = Math.min(4, v.n + 1);
+    if (revised && f === 2 && burst && now < w.resist) {
+      v.flow = now + 36;
+      notes.push("寒勁受阻，趁隙追擊");
+    }
     if (f === 1 && v.n > 1) notes.push("劍光連攜");
     if (f === 2 && (v.n >= 3 || burst) && now >= w.resist) {
       const duration = Math.max(
@@ -114,7 +128,7 @@ export function change(
       a.mp = Math.min(stats(s, a).mp, a.mp + 2);
     if (m.artId === "art.j20" && w.n) w.n--;
   } else if (result === "block" || result === "parry" || result === "dodge") {
-    if (f === 1) v.n = Math.max(0, v.n - 1);
+    if (f === 1 && (!revised || now - v.last > 40)) v.n = Math.max(0, v.n - 1);
     const evade = result === "dodge";
     if ((o === 0 && !evade) || (evade && b.loadout.lightness === "art.j03"))
       w.n = Math.min(4, w.n + 1);
@@ -123,6 +137,11 @@ export function change(
       b.loadout.external === "art.j10"
     )
       w.flow = now + 40;
+    if (revised && o === 1 && evade) {
+      w.n = Math.min(4, w.n + 1);
+      w.last = now;
+      w.flow = now + 40;
+    }
     if (
       !evade &&
       ["art.j04", "art.j14", "art.j24", "art.j34"].includes(
@@ -132,7 +151,8 @@ export function change(
       w.echo = now + 35;
       notes.push("架開來勢，伺機反擊");
       if (b.loadout.guard === "art.j24") w.ward = now + 30;
-      if (b.loadout.guard === "art.j04") w.n = Math.min(4, w.n + 1);
+      if (b.loadout.guard === "art.j04" && (!revised || o !== 0))
+        w.n = Math.min(4, w.n + 1);
     }
   }
   if (v.n !== old) notes.push(label[f] + " " + old + "→" + v.n);

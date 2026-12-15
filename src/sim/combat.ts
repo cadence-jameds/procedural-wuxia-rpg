@@ -7,6 +7,7 @@ import { repertoire, family } from "../content/scrolls.ts";
 import {
   stance,
   posture,
+  core,
   policy as tactics,
   change,
   momentum,
@@ -38,6 +39,7 @@ import {
 import {
   bag,
   stats,
+  seed,
   normal,
   need,
   progress,
@@ -158,7 +160,13 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     def = stats(s, e).defense,
     policy = a.combatPolicy;
   const score = (m: Move) => {
-    if (s.book && m.id.endsWith(".return") && b.actionSeq % 3 !== 0) return 1e8;
+    if (
+      !kit(s)?.rules &&
+      s.book &&
+      m.id.endsWith(".return") &&
+      b.actionSeq % 3 !== 0
+    )
+      return 1e8;
     const damage = m.powerBpByHit.reduce(
       (sum, power) => sum + normal(d.atk, power, def),
       0,
@@ -187,13 +195,50 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
         distance2(a, e) <= m.rangeMm ** 2 &&
         (b.cooldowns[a.id][m.id] ?? 0) <= s.activeTick &&
         (!m.mpCost || (a.mp - m.mpCost) * 10000 >= d.mp * r.reserveBp[policy]),
-    )
-    .sort(
-      (x, y) =>
-        tactics(s, a, y) * score(y) * (weights?.[y.id] ?? 1) -
-          tactics(s, a, x) * score(x) * (weights?.[x.id] ?? 1) ||
-        (x.id < y.id ? -1 : 1),
     );
+  if (kit(s)?.rules) {
+    const v = stance(s, a)!,
+      ready = v.n >= 3;
+    const legal = options.filter((m) => weights?.[m.id] !== 0);
+    const special = legal.filter(core);
+    const exposure = e.statuses.length > 0 || v.echo > s.activeTick;
+    const chance =
+      (exposure ? 13 : 8) *
+      Math.max(1, ...special.map((m) => weights?.[m.id] ?? 1));
+    const spend =
+      ready &&
+      special.length &&
+      seed(s.worldSeed, b.battleId, s.activeTick, b.actionSeq, "勢") % 100 <
+        chance;
+    const candidates = spend
+      ? special
+      : legal.filter((m) => !ready || !core(m));
+    let best = -1,
+      pick: Move | undefined;
+    for (const m of candidates) {
+      const merit =
+        (m.powerBpByHit.reduce((u, v) => u + v, 0) + m.hitBonusBp * 2) /
+        (12 + m.impactOffsetsTicks.at(-1)! + m.recoveryTicks);
+      const rank =
+        merit *
+        tactics(s, a, m) *
+        (weights?.[m.id] ?? 1) *
+        (exposure && m.impactOffsetsTicks.length > 1 ? 1.4 : 1);
+      if (rank > best) {
+        best = rank;
+        pick = m;
+      }
+    }
+    return (
+      pick ?? legal[0] ?? options.find((m) => !m.mpCost && !m.cooldownTicks)
+    );
+  }
+  options.sort(
+    (x, y) =>
+      tactics(s, a, y) * score(y) * (weights?.[y.id] ?? 1) -
+        tactics(s, a, x) * score(x) * (weights?.[x.id] ?? 1) ||
+      (x.id < y.id ? -1 : 1),
+  );
   return (
     options.find((m) => weights?.[m.id] !== 0) ??
     options.find((m) => !m.mpCost && !m.cooldownTicks)
@@ -600,7 +645,8 @@ function exchange(s: GameSave, world: number): FightEvent[] {
         b.approachDeadlineByActor[id] = t + r.approachTimeoutTicks;
     }
   }
-  for (const a of [p, e]) {
+  const order = med?.rules && b.combatPrngState & 1 ? [e, p] : [p, e];
+  for (const a of order) {
     const id = a.id,
       target = a === p ? e : p;
     if ((fleeing && a === p) || b.actionQueue.some((q) => q.actorId === id))
@@ -608,7 +654,11 @@ function exchange(s: GameSave, world: number): FightEvent[] {
     const v = stance(s, a);
     if (v && v.freeze > t) continue;
     if (med && (b.cooldowns[id]["beat"] ?? 0) > t) continue;
-    if (v?.n && family(a.loadout.external!) === 1 && t - v.last > 55) {
+    if (
+      v?.n &&
+      family(a.loadout.external!) === 1 &&
+      t - v.last > (med?.rules ? 85 : 55)
+    ) {
       v.last = t;
       v.n--;
     }
