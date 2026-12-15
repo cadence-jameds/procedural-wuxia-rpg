@@ -142,6 +142,7 @@ function execute(s: GameSave, c: Command) {
   check(!s.offlineActivity, "請先停止修練");
   switch (c.type) {
     case "MoveTo":
+      if (kit(s)?.mission) kit(s)!.mission!.guide = false;
       if (s.book) delete s.book.destination;
       if (c.xMm === p.xMm && c.zMm === p.zMm) delete s.movement[p.id];
       else go(s, p, c);

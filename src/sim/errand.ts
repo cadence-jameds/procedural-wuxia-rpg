@@ -1,4 +1,6 @@
 import type { GameSave } from "../content/types.ts";
+import { guideTo } from "../world/portals.ts";
+import { go } from "../world/world.ts";
 import { check, loc, item, R } from "../content/data.ts";
 import { clans } from "../content/north.ts";
 import { sites } from "../content/gates.ts";
@@ -45,7 +47,7 @@ export type Mission = {
   escort: string;
   paused: boolean;
   trail: { xMm: number; zMm: number; place: string }[];
-  foe: string;
+  guide: boolean;
   token: string;
   branch: number;
   failed: string;
@@ -76,7 +78,7 @@ export function issue(s: GameSave, i: number, n: number) {
     paused: false,
     trail: [],
     escort: ["渡船行商", "負劍門客", "送藥郎中"][i],
-    foe: "",
+    guide: false,
     token: "",
     branch: 0,
     failed: "",
@@ -93,11 +95,25 @@ export function archive(s: GameSave, result: string, title: string) {
   d.history.splice(18);
   d.mission = null;
 }
+// Keep investigation positions stable while local residents walk.
+const positions = new WeakMap<
+  GameSave,
+  Map<string, { xMm: number; zMm: number }>
+>();
 function marker(s: GameSave, place: string, name: string, k: number, who = "") {
-  const a = s.actors[who] ?? wander(s).find((x) => x.id === who);
+  const a = who
+    ? s.actors[who] && !who.startsWith("wild.")
+      ? s.actors[who]
+      : wander(s).find((x) => x.id === who)
+    : undefined;
   const base = anchor(place);
+  const cache = positions.get(s) ?? new Map();
+  positions.set(s, cache);
+  const key = place + ":" + k,
+    prior = cache.get(key);
   let pos = base;
   if (a) pos = point(a.xMm, a.zMm);
+  else if (prior) pos = prior;
   else
     for (let n = 0; n < 10; n++) {
       const angle = (k + n) * 2.4,
@@ -112,6 +128,7 @@ function marker(s: GameSave, place: string, name: string, k: number, who = "") {
         route(s, base, p)
       ) {
         pos = p;
+        cache.set(key, p);
         break;
       }
     }
@@ -155,6 +172,8 @@ export function objective(s: GameSave) {
       name: a.name + (waiting ? " · 追蹤行跡中" : ""),
     };
   };
+  if (m.paused)
+    return { ...m.trail[0], name: m.escort, who: "escort", options: [] };
   if (m.done) return meet(list[0], "交差");
   switch (n) {
     case 0:
@@ -250,6 +269,13 @@ export function attend(s: GameSave, x: string) {
   const m = current(s),
     p = s.player,
     a = objective(s);
+  if (m && a && x === "guide") {
+    if (p.locationId !== a.place) {
+      guideTo(s, p, a.place);
+      m.guide = true;
+    } else go(s, p, a);
+    return;
+  }
   check(m && a && !m.done, "差事已結束");
   const { n, i, step: k } = m,
     work = s.book!.river!.halls[i].path!.work!;
@@ -372,6 +398,7 @@ export function dutyBattle(s: GameSave, id: string, outcome: string) {
       return;
     }
   }
+  if ([7, 10].includes(m.n) && objective(s)?.who === id) m.fight = id;
   if (m.fight !== id && !(m.n === 6 && kit(s)!.kind === "大比")) return;
   m.fight = "";
   if (outcome !== "sparLoss" && !won) return;
@@ -396,7 +423,13 @@ export function dutyBattle(s: GameSave, id: string, outcome: string) {
 export function accompany(s: GameSave) {
   const m = current(s),
     p = s.player;
-  if (!m || m.done || m.failed || s.activeCombat) return;
+  if (!m || m.failed || s.activeCombat) return;
+  if (m.guide && !s.movement[p.id]) {
+    m.guide = false;
+    const a = objective(s);
+    if (a && a.place === p.locationId && route(s, p, a)) go(s, p, a);
+  }
+  if (m.done) return;
   if (m.end && s.activeTick > m.end) {
     m.failed = "錯過時限";
     log(s, m.failed + "，可退帖重接。");
@@ -438,4 +471,49 @@ export function remit(s: GameSave, i: number) {
     kit(s)!.choice = m.roll + m.branch;
   }
   return (m.n === 5 || m.n === 9) && m.branch === 1 ? 3 : 0;
+}
+
+export function figures(s: GameSave) {
+  const m = current(s),
+    a = m && objective(s),
+    place = s.player.locationId;
+  const icons: {
+    id: string;
+    xMm: number;
+    zMm: number;
+    angle: number;
+    robe: number;
+    phase: number;
+    name: string;
+    waiting: boolean;
+    activity: string;
+  }[] = [];
+  if (!m || !a || s.activeCombat) return icons;
+  const t = m.trail[0],
+    walking = !m.paused && !!s.movement[s.player.id];
+  if (t && t.place === place)
+    icons.push({
+      id: "duty.escort",
+      xMm: t.xMm + (walking ? 0 : 1420),
+      zMm: t.zMm,
+      angle: 0.8,
+      robe: 0x825033,
+      phase: walking ? Math.sin(s.activeTick * 0.4) : 0,
+      name: m.escort,
+      waiting: !walking,
+      activity: m.hp + " 氣血",
+    });
+  if (!a.who && a.place === place)
+    icons.push({
+      id: m.n === 11 ? "duty.help" : "duty.mark",
+      xMm: a.xMm,
+      zMm: a.zMm,
+      angle: 2,
+      robe: 0x956326,
+      phase: 0,
+      name: a.name,
+      waiting: true,
+      activity: "差帖",
+    });
+  return icons;
 }

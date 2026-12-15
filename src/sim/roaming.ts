@@ -40,9 +40,11 @@ export function wander(s: GameSave) {
         travel = Math.min(1, k / 400, Math.max(0, (1250 - k) / 400)),
         r = 3400 + travel * 1500;
       const activity = move
-        ? "巡行"
+        ? k > 800 && j.road
+          ? "返回據點"
+          : "巡行"
         : k < 850
-          ? ["採集", "修煉", "歇腳", "交談"][z % 4]
+          ? ["採集", "修煉", "歇腳", "交談", "切磋"][z % (j.road ? 5 : 4)]
           : "守望";
       return [
         {

@@ -51,3 +51,39 @@ for (let i = 0; i < 3; i++)
       assert.throws(() => duties(s, "deliver", ""));
       assert(!current(s));
     });
+
+import { step, command } from "../src/sim/game.ts";
+import { nearGoal } from "../src/sim/errand.ts";
+test("循路前往、護送同行並手動選擇，離線不代為決定", async () => {
+  let s = rc3(begin(0));
+  const act = (x) =>
+    assert.deepEqual(
+      step(s, [
+        command(s, {
+          type: "Interact",
+          targetId: "j." + s.book.river.serial + ":" + x,
+        }),
+      ]).errors,
+      [],
+    );
+  act("take:2");
+  for (const choice of [
+    "event:0",
+    "event:2",
+    "event:0",
+    "event:0",
+    "deliver",
+  ]) {
+    if (!nearGoal(s)) act("event:guide");
+    let t = 0;
+    while (s.movement[s.player.id]) {
+      step(s);
+      assert(++t < 2600);
+      if (t === 4) s = await unpack(await pack(s));
+    }
+    assert(nearGoal(s));
+    for (let z = 0; z < 25; z++) step(s);
+    act(choice);
+  }
+  assert(!current(s));
+});

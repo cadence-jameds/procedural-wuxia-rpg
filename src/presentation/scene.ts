@@ -2,6 +2,7 @@ import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
 import { exits as portals } from "../world/portals.ts";
+import { figures } from "../sim/errand.ts";
 import { wander } from "../sim/roaming.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
@@ -329,7 +330,7 @@ export function scene(root: HTMLElement) {
               height(world, round(playerX), round(playerZ)),
             )
           : project(a.xMm, a.zMm, height(world, a.xMm, a.zMm));
-    const extras = [...street(s), ...wander(s)]
+    const extras = [...street(s), ...wander(s), ...figures(s)]
       .map((a) => ({ ...a, pt: project(a.xMm, a.zMm) }))
       .filter(
         (a) =>
@@ -403,20 +404,30 @@ export function scene(root: HTMLElement) {
     for (const a of extras) {
       const [x, y] = a.pt;
       ellipse(o, x - 0.15 * S, y, S * 0.5, S * 0.14, "#242b2648", -0.14);
-      mesh.draw(
-        x - left,
-        y - top,
-        S * 0.92,
-        a.angle,
-        a.robe,
-        a.id !== "guide.herbalist",
-        false,
-        settings.reduced ? 0 : a.phase,
-        "walk",
-        0,
-        undefined,
-        a.id === "guide.porter",
-      );
+      if (a.id === "duty.mark") {
+        o.save();
+        o.fillStyle = "#933b21";
+        o.translate(x, y - S * 0.55);
+        o.rotate(0.7854);
+        o.fillRect(-0.25 * S, -0.25 * S, 0.5 * S, 0.5 * S);
+        o.strokeStyle = "#f8eac4";
+        o.strokeRect(-0.18 * S, -0.18 * S, 0.36 * S, 0.36 * S);
+        o.restore();
+      } else
+        mesh.draw(
+          x - left,
+          y - top,
+          S * 0.92,
+          a.angle,
+          a.robe,
+          a.id !== "guide.herbalist",
+          false,
+          settings.reduced ? 0 : a.phase,
+          "walk",
+          0,
+          undefined,
+          a.id === "guide.porter",
+        );
       if ("activity" in a)
         label(
           a.name + " · " + a.activity,

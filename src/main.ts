@@ -1,4 +1,12 @@
 /// <reference types="vite/client" />
+import { job as jobInfo } from "./sim/duties.ts";
+import {
+  current as duty,
+  objective as goalOf,
+  nearGoal,
+  figures,
+} from "./sim/errand.ts";
+import { wander } from "./sim/roaming.ts";
 import { kit, rc3 } from "./sim/tonic.ts";
 import { quick } from "./presentation/kit.ts";
 import { filters, category } from "./content/goods.ts";
@@ -308,7 +316,11 @@ function show(name: string, title: string, html: string, locked = false) {
           "river:" + (name === "npc" ? "person:" + selected : "home"),
           name === "npc" ? "江湖往來 · 查看人物" : issue.chapterTitle,
         )
-      : "") + html;
+      : "") +
+    (playing && name === "npc" && duty(s) && close(s, selected)
+      ? btn("inquire", "打聽差帖線索")
+      : "") +
+    html;
   $("article").scrollTop = top;
 }
 let paperParent = false;
@@ -456,7 +468,14 @@ function hud() {
           ) + btn("stop", "停止修練")
         : m
           ? btn("halt", s.book?.destination ? "停止引路" : "停步")
-          : (north.some((l) => l.id === p.locationId) &&
+          : (nearGoal(s)
+              ? btn(
+                  "duty",
+                  duty(s)?.done ? "交差" : "師門 · " + goalOf(s)!.name,
+                  "chosen",
+                )
+              : "") +
+            (north.some((l) => l.id === p.locationId) &&
             distance2(p, anchor(p.locationId)) < 8500 ** 2
               ? btn("explore", "探查此地")
               : "") +
@@ -1682,6 +1701,18 @@ function localMap() {
   const marks: { name: string; action: string; xMm: number; zMm: number }[] =
     [];
   const job = tracked();
+  const aJob = goalOf(s);
+  if (aJob && aJob.place === id)
+    marks.push({ ...aJob, name: "◆ " + aJob.name, action: "routeJob" });
+  for (const x of figures(s))
+    if (x.id === "duty.escort") marks.push({ ...x, action: "duty" });
+  for (const x of wander(s))
+    if (x.id !== aJob?.who)
+      marks.push({
+        ...x,
+        name: x.name + " · " + x.activity,
+        action: "river:encounter:" + x.id,
+      });
   for (const n of Object.values(s.actors))
     if (n.locationId === id && present(s, n.id)) {
       const role =
@@ -2068,6 +2099,22 @@ function taskRows() {
         reward: "潛能 +5",
       });
     }
+  const j = duty(s),
+    a = j && goalOf(s);
+  if (j && a) {
+    const t = jobInfo(s, j.i, j.n);
+    list.unshift({
+      id: "duty",
+      stage: j.done ? 2 : 0,
+      target: a.who,
+      giver: s.actors[b.teacher].name,
+      title: t.title,
+      goal: j.note,
+      next: (j.done ? "交差 · " : "") + a.name,
+      reward: "貢獻 " + t.base + " 起",
+      dest: a.place,
+    });
+  }
   return list;
 }
 function tracked() {
@@ -2112,6 +2159,7 @@ function tasks() {
     "tasks",
     "委託簿",
     tabs("jobs", names, taskTab) +
+      (duty(s) ? btn("duty", "師門差帖") : "") +
       (rows
         .map((q) =>
           block(
@@ -2397,7 +2445,38 @@ async function act(action: string) {
       collapsed = !trackedId;
       prefs();
       return tasks();
+    case "inquire": {
+      const a = goalOf(s);
+      if (a)
+        return show(
+          "clue",
+          s.actors[selected].name,
+          hint(
+            "「你問的" +
+              esc(a.name) +
+              "，應去" +
+              loc[a.place].name +
+              "尋。若已離開，循差帖上的足跡再找。」",
+          ) +
+            btn("routeJob", "循跡前往") +
+            btn("duty", "翻閱差帖"),
+        );
+      return act("duty");
+    }
+    case "duty":
+      if (duty(s)) return act("river:jobs:" + duty(s)!.i);
+      return tasks();
+    case "routeJob": {
+      if (!duty(s) || nearGoal(s)) return act("duty");
+      trackedId = "duty";
+      collapsed = false;
+      prefs();
+      hide();
+      arrivalHint = "差帖 · " + goalOf(s)?.name;
+      return act("do:event:guide");
+    }
     case "goTask": {
+      if (id === "duty") return act("routeJob");
       const q = taskRows().find((a) => a.id === id);
       if (!q) return tasks();
       trackedId = id;
@@ -2711,6 +2790,8 @@ $("#scene").onclick = (e) => {
     else notify("請先停止修練");
     return;
   }
+  if (typeof hit === "string" && hit.startsWith("duty."))
+    return void act(hit === "duty.escort" ? "duty" : "routeJob");
   if (typeof hit === "string" && hit.startsWith("wild."))
     return void act("river:encounter:" + hit);
   if (typeof hit === "string" && hit.startsWith("guide.")) {
@@ -2931,7 +3012,13 @@ async function frame(now: number) {
           $("#pad i").style.transform = "";
           if (!s.activeCombat && !events.length) {
             view.chime("travel");
-            if (!s.book?.destination)
+            const lead = goalOf(s),
+              wild = wander(s)[0];
+            if (lead?.place === s.player.locationId)
+              notify("差帖 · " + lead.name + "就在附近，點行程循跡。");
+            else if (wild && !s.book?.destination)
+              notify("路旁的" + wild.name + "正在" + wild.activity + "。");
+            else if (!s.book?.destination)
               notify(
                 "抵達" +
                   loc[s.player.locationId].name +
@@ -2942,6 +3029,17 @@ async function frame(now: number) {
         if (arrivalHint && !s.movement[s.player.id]) {
           if (!errors.length) notify("已停步 · " + arrivalHint);
           arrivalHint = "";
+        }
+        if (
+          !errors.length &&
+          inputs.some(
+            (c) => c.type === "Interact" && c.targetId.includes(":take:"),
+          ) &&
+          duty(s)
+        ) {
+          trackedId = "duty";
+          collapsed = false;
+          prefs();
         }
         if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);

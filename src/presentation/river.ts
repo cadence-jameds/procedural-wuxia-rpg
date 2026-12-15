@@ -155,6 +155,7 @@ export function render(s: GameSave, path: string) {
         "<br>線索 · 《" +
         art[a.drop].name +
         "》<br>" +
+        (j.road?.mission ? button("duty", "對照差帖") : "") +
         op("hunt:" + x, "上前交手") +
         (a.n < 15
           ? op("order:" + x, j.errand === x ? "撤下委託" : "接下委託")
@@ -642,7 +643,7 @@ export function useItem(i: ItemInstance, s?: GameSave) {
         ) +
         (s?.book?.river?.road && /^item\.(book|m|find)/.test(a)
           ? "野貨每日收六兩。" +
-            op("donate:" + i.instanceId, "整疊無償轉贈 ×" + i.quantity)
+            warn("donate:" + i.instanceId, "整疊無償轉贈 ×" + i.quantity)
           : "")
       : "")
   );

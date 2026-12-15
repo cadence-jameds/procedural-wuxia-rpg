@@ -205,7 +205,11 @@ function icon(k: string) {
 }
 let background = "",
   world = "";
+import { objective, current } from "../sim/errand.ts";
 export function diagram(s: GameSave, goal = s.book!.destination) {
+  const duty = objective(s),
+    m = current(s);
+  goal ??= duty?.place;
   if (!background || world !== s.worldSeed)
     background = paint((world = s.worldSeed));
   const here = s.player.locationId,
@@ -227,6 +231,7 @@ export function diagram(s: GameSave, goal = s.book!.destination) {
      return `<g data-dest="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><rect x="-39" y="-38" width="79" height="80" fill="transparent"/>
  ${open ? icon(k) : '<ellipse rx="40" ry="29" fill="#ebdfc5" opacity=".82"/><path d="M-19 0q5 -8 13 -5q4 -16 15 -5q9 -2 12 10Z" fill="#b9b59f"/>'}
  ${id === here || goal === id ? `<circle r="30" cy="-8" fill="none" stroke="${here === id ? "#b32a18" : "#c98a0e"}" stroke-width="4"/><path d="M-7 -47h14L0 -35Z" fill="${here === id ? "#b32a18" : "#c98a0e"}"/>` : ""}
+ ${duty?.place === id ? `<g transform="translate(30,-27)"><circle r="13" fill="#87391e"/><text style="fill:#fff4dc;font-size:16px" text-anchor="middle" y="6">${m?.done ? "交" : m?.paused ? "護" : m?.n === 3 ? "採" : m?.n === 7 ? "追" : "查"}</text></g>` : ""}
  <text y="32" text-anchor="middle" style="fill:${id === here ? "#9c2618" : open ? "#202c25" : "#726751"}">${label}</text></g>`;
    })
    .join("")}</svg>`;
