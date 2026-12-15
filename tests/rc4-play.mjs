@@ -45,7 +45,10 @@ try {
         .first()
         .tap();
     try {
-      const s = z === 3002 ? sample(j, z, "C階", 40) : sample(j, z);
+      const s =
+        z === 3002
+          ? sample(j, z, "C階", 40)
+          : sample(j, z, "B", 0, z % 3, -1, j === 5);
       kit(s).speed = 4;
       s.lastSettledWallMs = Date.now();
       const saved = await pack(s);
@@ -59,6 +62,20 @@ try {
       });
       await p.getByText(/離開/).first().waitFor();
       await tap("close");
+      if (j === 5) {
+        await p.keyboard.down("ArrowRight");
+        await p.waitForTimeout(650);
+        await p.keyboard.up("ArrowRight");
+        await shot("竹林");
+        await tap("bag");
+        await tap("river:home");
+        await tap("river:field");
+        const target = p.locator('[data-act="do:hunt:wild.n24"]');
+        await target.scrollIntoViewIfNeeded();
+        await target.locator("..").locator("summary").first().click();
+        await shot("交手前");
+        await tap("do:hunt:wild.n24");
+      }
       await p.locator("#enemy").waitFor();
       let shots = new Set(),
         until = Date.now() + 150000;

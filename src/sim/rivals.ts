@@ -6,7 +6,7 @@ import { clans } from "../content/north.ts";
 import { syllabus } from "../content/jiang.ts";
 import { faculty } from "./school.ts";
 import { techniques } from "../content/scrolls.ts";
-export const trials = [25, 32, 40];
+export const trials = [25, 32, 48];
 export function trial(id: string) {
   return sites
     .filter((x) => x.stage === 2)
@@ -96,9 +96,9 @@ export function academy(s: GameSave) {
       boss,
       i,
       trials[i],
-      [13, 13, 14][i],
-      [14, 16, 13][i],
-      0.56,
+      [13, 13, 11][i],
+      [14, 16, 12][i],
+      i === 2 ? 0.44 : 0.56,
       1,
       "art." + clans[i].id,
     );

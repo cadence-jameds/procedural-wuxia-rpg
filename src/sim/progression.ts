@@ -79,7 +79,7 @@ export function lesson(s: GameSave, teacher: string, id: string) {
     point =
       (5 + Math.floor((p.attributes.insight + Math.floor(l / 4)) / 4)) * 2,
     normal = (5 + Math.floor((10 + Math.floor(l / 4)) / 4)) * 2,
-    units = [3.5, 12, 29, 53, 94, 144, 213, 310, 466, 723][
+    units = [3.5, 12, 29, 53, 94, 144, 213, 310, 450, 699][
       Math.min(9, Math.floor(l / 10))
     ],
     rate = Math.max(

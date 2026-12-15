@@ -13,7 +13,7 @@ version = loads((root / "package.json").read_text(encoding="utf-8"))["gameVersio
 assert any(version.encode() in src.read_bytes() for src in players if src.suffix == ".js"), "請先建置目前版號"
 info = f"""青溪行記　{version}
 
-解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器。
+解壓後，Windows 可雙擊 青溪行記.cmd 來啟動本機伺服器與預設瀏覽器。
 其他系統請在解壓資料夾開啟終端機，執行 node play.mjs。
 需先安裝 Node.js 24。無須 npm install 或外部服務。
 保留終端機，在 Chromium 或 Chrome 開啟 http://127.0.0.1:4178/ 。
@@ -40,7 +40,7 @@ with ZipFile(target, "w", ZIP_DEFLATED, compresslevel=9) as z:
         z.write(src,src.relative_to(root))
     z.write(root / "tools/play.mjs", "play.mjs")
     z.writestr("遊玩說明.txt", info.encode("utf-8-sig"))
-    z.writestr("青溪行記.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode play.mjs\r\npause\r\n')
+    z.writestr("青溪行記.cmd", '@echo off\r\ncd /d "%~dp0"\r\nnode play.mjs --open\r\npause\r\n')
 with ZipFile(target) as z:
     assert z.testzip() is None
     for src in players:

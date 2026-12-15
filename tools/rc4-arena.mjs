@@ -20,7 +20,15 @@ export const kinds =
     ),
   teams = "澄江 葦渡 照雪 散傳 跨派".split(" ");
 const bases = new Map();
-export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
+export function sample(
+  j,
+  z,
+  profile = "B",
+  lvl = 0,
+  left = z % 3,
+  right = -1,
+  beforeHunt = false,
+) {
   const mirror = right >= 0,
     c = left % 3,
     iq = [10, 13, 16][Math.floor(z / 3) % 3],
@@ -153,7 +161,7 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
     at(s, foe.place);
     for (const x of foes51.filter((x) => x.place === foe.place))
       river.kills[x.id] = 1;
-    wildAction(s, "hunt", id);
+    if (!beforeHunt) wildAction(s, "hunt", id);
   } else {
     at(s, id);
     if (mirror) {
@@ -189,7 +197,8 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
         );
         school(s, "lead", "duel", "");
       }
-    } else if (j === 3 || j === 4) request(s, "spar", id, "");
+    } else if (j === 4 && profile === "B死") request(s, "death", id, "");
+    else if (j === 3 || j === 4) request(s, "spar", id, "");
     else {
       startBattle(s, id, "spar", false);
       if (j === 6) s.book.exam = s.activeCombat.battleId;

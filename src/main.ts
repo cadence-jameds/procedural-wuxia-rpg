@@ -292,7 +292,13 @@ function hide() {
   paused = false;
   last = performance.now();
 }
-function show(name: string, title: string, html: string, locked = false) {
+function show(
+  name: string,
+  title: string,
+  html: string,
+  locked = false,
+  mount?: () => void,
+) {
   if (page !== name) $("#toast").hidden = true;
   keys.clear();
   joy = [0, 0];
@@ -325,6 +331,7 @@ function show(name: string, title: string, html: string, locked = false) {
       ? btn("inquire", "打聽差帖線索")
       : "") +
     html;
+  mount?.();
   $("article").scrollTop = top;
 }
 let paperParent = false;
@@ -436,6 +443,34 @@ function vital(a: ActorState) {
     line("內力", "mp")
   );
 }
+// Keep the active touch targets mounted while the medicine timers count down.
+function refreshQuick(html: string) {
+  const bar = $("#quick");
+  if (bar.dataset.html === html) return;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const buttons = Array.from(template.content.children);
+  if (
+    buttons.length !== bar.children.length ||
+    buttons.some(
+      (next, i) =>
+        next.tagName !== bar.children[i].tagName ||
+        next.getAttribute("data-act") !==
+          bar.children[i].getAttribute("data-act"),
+    )
+  )
+    return set(bar, html);
+  bar.dataset.html = html;
+  buttons.forEach((next, i) => {
+    const prev = bar.children[i];
+    if (next.innerHTML !== prev.innerHTML) prev.innerHTML = next.innerHTML;
+    for (const key of ["disabled", "aria-label"]) {
+      const val = next.getAttribute(key);
+      if (val === null) prev.removeAttribute(key);
+      else prev.setAttribute(key, val);
+    }
+  });
+}
 function set(el: HTMLElement, html: string) {
   if (el.dataset.html !== html) {
     el.dataset.html = html;
@@ -472,7 +507,7 @@ function hud() {
     b = s.activeCombat,
     a = s.offlineActivity,
     m = s.movement[p.id];
-  set($("#quick"), kit(s) && !a ? quick(s) : "");
+  refreshQuick(kit(s) && !a ? quick(s) : "");
   set($("#hero"), vital(p));
   set(
     $("#where"),
@@ -1844,15 +1879,16 @@ function showMap() {
           " 公尺 · 南北 " +
           areas[id].depth +
           " 公尺。",
-      ) +
-      "",
+      ),
+    false,
+    () => {
+      if (local) return;
+      const map = sheet(s);
+      panel.querySelector("#mapSpot")!.replaceWith(map);
+      zoomMap = controls(map, id, previewMap);
+      previewMap(preview || d || id);
+    },
   );
-  if (!local) {
-    const map = sheet(s);
-    panel.querySelector("#mapSpot")!.replaceWith(map);
-    zoomMap = controls(map, id, previewMap);
-    previewMap(preview || d || id);
-  }
 }
 let pending: Input[] = [],
   arrivalHint = "";

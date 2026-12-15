@@ -12,7 +12,7 @@ try {
       const p = await browser.newPage({
         viewport: { width: 1440, height: 900 },
       });
-      const port = edition === "RC4" ? +(process.env.PORT || 4305) : 4298;
+      const port = edition === "RC4" ? +(process.env.PORT || 4309) : 4298;
       await p.goto("http://127.0.0.1:" + port + "/");
       await p.locator("#cover .edition").waitFor();
       assert.ok(
