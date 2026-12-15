@@ -129,3 +129,25 @@ test("同種子三速戰中存讀，世界只走真實前景步數", async () =>
   assert.deepEqual(runs[0], runs[1]);
   assert.deepEqual(runs[1], runs[2]);
 });
+import { experience } from "../src/sim/tempo.ts";
+test("心得依有效行為，撤退、懸殊差距與短期重挑皆受限", () => {
+  const s = rc3(begin(0)),
+    d = kit(s),
+    p = s.player;
+  at(s, "loc.valley");
+  wildAction(s, "hunt", "wild.n7");
+  const a = p.arts[p.loadout.external];
+  d.practice = [6, 17, 3, 3, 180, 2];
+  a.level = 42;
+  experience(s, "sparWin");
+  assert.equal(a.xp, 0);
+  a.level = 7;
+  experience(s, "retreat");
+  assert.equal(a.xp, 0);
+  experience(s, "sparWin");
+  assert.ok(a.xp > 0 && d.learned);
+  experience(s, "sparWin");
+  const x = a.xp;
+  experience(s, "sparWin");
+  assert.equal(a.xp, x);
+});

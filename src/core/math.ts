@@ -65,7 +65,8 @@ export function stats(s: GameSave, a = s.player) {
     a.id === s.book.teacher
   ) {
     const rank = s.player.realm;
-    const reed = a.id === "npc.reed";
+    const reed =
+      a.id === "npc.reed" && !(s.book?.river?.road && a.equipped.weapon);
     mods.push({
       atk: assessment.attack[rank] + (reed ? assessment.reedAttack : 0),
       def: assessment.defense[rank] + (reed ? assessment.reedDefense : 0),

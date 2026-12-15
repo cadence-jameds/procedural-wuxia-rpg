@@ -179,6 +179,7 @@ export function ledger() {
                       qty(s, remedy[+n].id),
                   )
                   .join("、") || "無"),
+              ...(kit(s)!.learned ? [kit(s)!.learned] : []),
               "合計恢復 " + kit(s)!.heal + "　溢出 " + kit(s)!.excess,
             ]
           : []),

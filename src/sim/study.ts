@@ -274,6 +274,10 @@ export function settleBattle(s: GameSave, outcome: string) {
   }
   let title = "";
   if (outcome === "victory" && !s.rewardLedger.includes("reward." + m.battle)) {
+    if (b.river?.road) {
+      if (m.damage) potential(s, 2);
+      return;
+    }
     if (m.damage) give(0, 8);
     if (m.dodge) give(1, 4);
     if (m.guarded) give(2, 4);
@@ -283,7 +287,10 @@ export function settleBattle(s: GameSave, outcome: string) {
       gains.push("潛能 +2");
     }
   } else if (outcome === "sparWin") {
-    const day = Math.floor(s.activeTick / R.world.dayTicks);
+    const day = Math.floor(
+      (b.river?.road ? s.activeCombat!.startedTick : s.activeTick) /
+        R.world.dayTicks,
+    );
     if (b.exam === m.battle) {
       if (b.river)
         b.river.halls[clans.findIndex((c) => c.teacher === b.teacher)].passed =
@@ -298,6 +305,7 @@ export function settleBattle(s: GameSave, outcome: string) {
     } else {
       if (day === b.sparDay) return;
       b.sparDay = day;
+      if (b.river?.road) return;
       if (b.river?.change) {
         const id = s.activeCombat?.actorIds[1] ?? b.river.duel?.id;
         if (m.damage && id) {

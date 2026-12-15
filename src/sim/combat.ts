@@ -1,6 +1,6 @@
 import { house, school, contest } from "./school.ts";
 import { achieve } from "./duties.ts";
-import { tempo, reserve } from "./tempo.ts";
+import { tempo, experience, reserve } from "./tempo.ts";
 import { prepare, kit, upkeep, allowed } from "./tonic.ts";
 import { repertoire, family } from "../content/scrolls.ts";
 import {
@@ -332,6 +332,19 @@ function exchange(s: GameSave, world: number): FightEvent[] {
         h.hpAfter = hpBefore - h.appliedDamage;
       }
       target.hp = h.hpAfter;
+      if (med) {
+        const r = med.practice;
+        if (a === p && h.appliedDamage) {
+          r[0]++;
+          if (i === 0) r[1] += q.paidMp;
+          if (i || m.effects.length) r[5]++;
+        }
+        if (target === p) {
+          r[4] += h.appliedDamage;
+          if (result === "dodge") r[2]++;
+          if (result === "parry" || result === "block") r[3]++;
+        }
+      }
       detail = change(s, a, target, m, result, h.appliedDamage);
       if (
         med &&
@@ -425,6 +438,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
           : null;
     events.push({ ...header(), type: "CombatEnded", outcome, winnerId });
     s.activeTick = world;
+    if (med) experience(s, outcome);
     if (outcome === "defeat") {
       p.locationId = nearest(p, true).id;
       Object.assign(p, anchor(p.locationId));
@@ -597,6 +611,8 @@ function exchange(s: GameSave, world: number): FightEvent[] {
       if (t >= b.approachDeadlineByActor[id]) return end("unreachable");
       b.stateByActor[id] = "approach";
       if (!s.movement[id] || t % 10 === 0) go(s, a, target);
+      if (med && a === p && s.movement[id])
+        med.practice[2] = Math.min(3, med.practice[2] + 0.025);
       walk(s, a);
       continue;
     }

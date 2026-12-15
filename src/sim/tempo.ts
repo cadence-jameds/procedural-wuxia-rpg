@@ -83,3 +83,69 @@ export function reserve(s: GameSave) {
     );
   }
 }
+
+import { grant, cost } from "./study.ts";
+import { art } from "../content/data.ts";
+import { letter } from "./chronicle.ts";
+// Account on the opening world tick: switching speed cannot buy another allowance.
+export function experience(s: GameSave, outcome: string) {
+  const d = kit(s)!,
+    b = s.activeCombat!,
+    p = s.player,
+    id = b.actorIds[1],
+    a = s.actors[id],
+    start = b.startedTick;
+  const [hits, inner, dodge, guard, hurt, combo] = d.practice;
+  const won = outcome === "sparWin" || outcome === "victory";
+  if (
+    !hits ||
+    d.kind === "考校" ||
+    (!won && !["sparLoss", "defeat"].includes(outcome))
+  )
+    return;
+  const gap = level(p, "external") - level(a, "external");
+  if (gap > 22) return;
+  const count = (d.repeats[id] ?? []).filter((t) => t > start - 24000);
+  d.repeats[id] = [...count, start].slice(-6);
+  d.budget = Math.min(2, d.budget + (start - d.stamp) / 6000);
+  d.stamp = start;
+  const amount = Math.min(1, d.budget);
+  if (!amount || count.length >= 6) return;
+  d.budget -= amount;
+  const pressure = Math.min(1, (hurt / stats(s).hp) * 3);
+  const scale =
+    amount *
+    (won ? 1 : 0.07) *
+    [1, 1, 1, 0.92, 0.35, 0.12][count.length] *
+    (1 + 0.025 * (p.attributes.insight - 10)) *
+    (1 - Math.max(0, gap - 11) * 0.075) *
+    (1 + Math.min(10, Math.max(0, -gap)) * 0.012) *
+    (0.88 + pressure * 0.12) *
+    (["精英", "隱士", "試煉", "爭掌"].includes(d.kind) ? 1.1 : 1);
+  const gain = [
+    Math.min(1, 0.73 + hits * 0.09 + combo * 0.05),
+    Math.min(0.68, inner / 16),
+    Math.min(0.68, dodge * 0.24),
+    Math.min(0.68, guard * 0.24),
+  ];
+  const text: string[] = [];
+  [
+    p.loadout.external,
+    p.loadout.internal,
+    p.loadout.lightness,
+    p.loadout.guard,
+  ].forEach((key, i) => {
+    if (!key || !gain[i]) return;
+    const l = p.arts[key].level;
+    if (l >= 100) return;
+    const n = Math.round((cost(l) * scale * gain[i]) / (2 + (l * l) / 90));
+    if (n > 0) {
+      const g = grant(s, key, n);
+      if (g) text.push(art[key].name + " +" + g);
+    }
+  });
+  if (text.length) {
+    d.learned = "交手所得　" + text.join("、");
+    letter(s, d.learned + "。");
+  }
+}

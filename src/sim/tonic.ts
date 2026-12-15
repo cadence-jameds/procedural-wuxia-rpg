@@ -66,7 +66,7 @@ export const road = () => ({
   practice: [0, 0, 0, 0, 0, 0],
   learned: "",
   repeats: {} as Record<string, number[]>,
-  budget: 0,
+  budget: 2,
   stamp: 0,
   mission: null as null | import("./errand.ts").Mission,
   history: [] as string[],

@@ -226,7 +226,7 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
     j.wins = Math.min(j.wins + 1, 999999);
   }
   inv.silver = Math.min(1e9, inv.silver + (bonus ? 8 : 2));
-  if (j.change) insight(s, id, a.level, true);
+  if (j.change && !j.road) insight(s, id, a.level, true);
   else potential(s, bonus ? 4 : 1);
   const mat = item[a.resource] && give(s, a.resource, 1);
   const pending = !mat && j.change;
