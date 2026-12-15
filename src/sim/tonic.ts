@@ -1,3 +1,4 @@
+import {academy} from "./rivals.ts";
 import { issue } from "./errand.ts";
 import type { GameSave } from "../content/types.ts";
 import { stats, bag } from "../core/math.ts";
@@ -38,7 +39,7 @@ export const remedy = names.map((name, n) => {
 });
 export const timer = { rest: 40, combat: 240, cure: 300, limit: 3 };
 export const road = () => ({
-  rules: 4,
+  rules: 0,
   lastExam: -1,
   phase: 0,
   slots: [0, 4, 16],
@@ -96,8 +97,8 @@ export function rc3(s: GameSave) {
       } else m.note = "舊帖續辦，已重訂時限，可無損退帖";
     }
   }
-  if (j?.road && !s.activeCombat && !j.road.rules)
-    Object.assign(j.road, { rules: 4, lastExam: -1, phase: 0 });
+  if (j?.road && !s.activeCombat && !j.road.rules){
+    academy(s);Object.assign(j.road, { rules: 4, lastExam: -1, phase: 0 });}
   return s;
 }
 export const kit = (s: GameSave) => s.book?.river?.road;

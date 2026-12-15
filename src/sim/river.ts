@@ -94,6 +94,7 @@ export function validateRiver(s: GameSave) {
   if (j.road)
     check(
       j.change &&
+        (j.road.rules===undefined||(j.road.rules===4&&Number.isSafeInteger(j.road.phase)&&j.road.phase>=0&&j.road.phase<=3&&Number.isSafeInteger(j.road.lastExam)&&j.road.lastExam>=-1&&j.road.lastExam<=s.activeTick))&&
         [1, 2, 4].includes(j.road.speed) &&
         j.road.slots.length === 3 &&
         j.road.slots.every((n) => Number.isInteger(n) && n >= 0 && n < 20) &&

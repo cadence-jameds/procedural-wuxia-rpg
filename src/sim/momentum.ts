@@ -39,7 +39,7 @@ export function policy(s: GameSave, a: ActorState, m: Move) {
     1 + m.mpCost / 9,
     t === 0 || t === 2 ? 2.6 : 1,
     (m.rangeMm / 1750) * (m.windupTicks <= 5 ? 1.6 : 1),
-    1 / (1 + m.mpCost),
+    1 / (1 + m.mpCost*(s.book?.river?.road?.rules?0.04:1)),
   ][style];
   return (
     base *

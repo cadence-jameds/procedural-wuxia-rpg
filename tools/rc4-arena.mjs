@@ -177,8 +177,10 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
         );
         school(s, "lead", "duel", "");
       } else {
-        request(s, "spar", id, "");
-        d.kind = "爭掌";
+        // Boundary fixture: dormant qualifying arts keep succession legal.
+        p.arts[syllabus[c][0]]={level:60,xp:0}
+        p.arts[syllabus[c][2]].level=Math.max(45,p.arts[syllabus[c][2]].level)
+        school(s,"lead","duel","")
       }
     } else if (j === 3 || j === 4) request(s, "spar", id, "");
     else {

@@ -141,6 +141,7 @@ export function result(s: GameSave, outcome: string) {
   if (mode === "spar") settleBattle(s, outcome);
   else delete b.study!.match;
   if (!win && !loss) {
+    if(mode==="death"&&j.road?.rules&&j.road.phase===3)return log(s,a.name+"傷重離去，恩怨未決。")
     if (mode === "death") {
       rememberBond(s, id, "生死關頭求饒", -5);
       log(s, "你抱拳告饒，趁隙脫身。");

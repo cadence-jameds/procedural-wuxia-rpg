@@ -42,7 +42,7 @@ export function render(s: GameSave, path: string) {
         ? line(
             "每三日一會 · 依修為爭席",
             (j.road
-              ? "擂主守臺有備，攻擊 +12、防禦 +18、命中 +9。決賽勝出即奪首席。<br>"
+              ? "擂主守臺有備，決賽勝出即奪首席。<br>"
               : "") + (f.path?.ballots.map(safe).join("<br>") || "尚無紀錄"),
           )
         : ids

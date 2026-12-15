@@ -83,6 +83,7 @@ export function pages(s: GameSave, a: string, n = 1) {
   const j = s.book!.river!;
   j.pages[a] = Math.min(j.change ? 1e9 : 30, (j.pages[a] ?? 0) + n);
 }
+import {fieldKit} from "./rivals.ts"
 export function summon(s: GameSave, a: (typeof foes51)[number]) {
   visitor(
     s,
@@ -90,6 +91,7 @@ export function summon(s: GameSave, a: (typeof foes51)[number]) {
     a.level,
     ["art.j00", "art.j20", "art.j30", "art.j21", "art.j01"][a.n % 5],
   );
+ if(s.book?.river?.road?.rules)fieldKit(s,a.id,a.n,a.level)
 }
 export function wildAction(s: GameSave, key: string, x: string) {
   const p = s.player,

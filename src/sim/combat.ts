@@ -1,3 +1,5 @@
+import {trial,plan,shifts} from "./rivals.ts";
+import {record} from "./tonic.ts"
 import { dutyBattle } from "./errand.ts";
 import { house, school, contest } from "./school.ts";
 import { achieve } from "./duties.ts";
@@ -203,7 +205,7 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     const special = legal.filter(core);
     const exposure = e.statuses.length > 0 || v.echo > s.activeTick;
     const chance =
-      (exposure ? 13 : 8) *
+      (a!==s.player&&kit(s)!.phase===2?36:exposure ? 13 : 8) *
       Math.max(1, ...special.map((m) => weights?.[m.id] ?? 1));
     const spend =
       ready &&
@@ -220,7 +222,7 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
         (m.powerBpByHit.reduce((u, v) => u + v, 0) + m.hitBonusBp * 2) /
         (12 + m.impactOffsetsTicks.at(-1)! + m.recoveryTicks);
       const rank =
-        merit *
+        merit *plan(s,a,e,m)*
         tactics(s, a, m) *
         (weights?.[m.id] ?? 1) *
         (exposure && m.impactOffsetsTicks.length > 1 ? 1.4 : 1);
@@ -269,6 +271,10 @@ function exchange(s: GameSave, world: number): FightEvent[] {
   if (med) {
     med.ticks++;
     if (med.ticks === 1) med.total = Math.round(tempo(s) * 10000);
+    if(med.rules&&med.kind==="試煉"&&med.phase<2){
+ const i=trial(e.id)
+ if(i>=0&&e.hp*10<stats(s,e).hp*(med.phase?3:6))record(s,e.name+" · "+shifts[i][med.phase++])
+ }
     if (med.foe) reserve(s);
     upkeep(s);
   }
@@ -335,7 +341,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
       const ours = style(a),
         theirs = style(target);
       const factor =
-        s.book && ours >= 0 && theirs >= 0 && ours !== theirs
+        !med?.rules && s.book && ours >= 0 && theirs >= 0 && ours !== theirs
           ? ours === (theirs + 1) % 3
             ? 112
             : 92
@@ -618,6 +624,10 @@ function exchange(s: GameSave, world: number): FightEvent[] {
   }
   for (const a of [p, e]) clear(a);
   if (t - b.startedTick >= r.battleTimeoutTicks) return end("timeout");
+  if(med?.rules&&med.kind==="死鬥"&&e.combatPolicy==="defense"&&e.hp*8<stats(s,e).hp&&e.mp<12){
+    med.phase=3;record(s,e.name+"見勢不妙，抽身離去。")
+    return end("retreat")
+  }
   const fleeing = b.stateByActor[p.id] === "retreat";
   for (const q of b.actionQueue)
     if (q.cancelled) q.hitTicks.forEach((_, i) => impact(q, i, true));

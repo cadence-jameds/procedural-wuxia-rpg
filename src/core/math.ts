@@ -55,7 +55,7 @@ export function stats(s: GameSave, a = s.player) {
   // Arena defenders have time to set their guard. Only the NPC in a formal final.
   if (
     s.activeCombat?.actorIds[1] === a.id &&
-    s.book?.river?.road?.kind === "大比"
+    !s.book?.river?.road?.rules && s.book?.river?.road?.kind === "大比"
   )
     mods.push({ def: 18, atk: 12, accuracy: 9 });
   const bonus = trialHealth[a.locationId];
@@ -66,7 +66,7 @@ export function stats(s: GameSave, a = s.player) {
   )
     mods.push({ hp: bonus });
   if (
-    s.book?.exam &&
+    !s.book?.river?.road?.rules && s.book?.exam &&
     s.book.exam === s.activeCombat?.battleId &&
     a.id === s.book.teacher
   ) {

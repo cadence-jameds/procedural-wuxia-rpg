@@ -162,6 +162,7 @@ export function completion(s: GameSave, list: Site[]) {
       : "";
   return { jobs, notes, won, title };
 }
+import {trials} from "./rivals.ts"
 export function validateStories(s: GameSave) {
   const v = s.book?.stories;
   if (v === undefined) return;
@@ -202,8 +203,8 @@ export function validateStories(s: GameSave) {
     if (t.stage === 2)
       check(
         e.loadout.external === "art." + t.clan.id &&
-          e.arts[e.loadout.external]?.level === 8 + 4 * Math.floor(t.i / 3) &&
-          e.loadout.internal === "art.breath" &&
+          e.arts[e.loadout.external]?.level === (s.book?.river?.road?.rules ? trials[Math.floor(t.i/3)] : 8 + 4 * Math.floor(t.i / 3)) &&
+          e.loadout.internal === (s.book?.river?.road?.rules?"art.j"+Math.floor(t.i/3)+"2":"art.breath") &&
           e.arts["art.breath"]?.level === 4 + 2 * Math.floor(t.i / 3) &&
           Boolean(e.equipped.weapon) === t.clan.weapon,
         "試煉者武學有誤",
