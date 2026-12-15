@@ -1,3 +1,4 @@
+import { dutyBattle } from "./errand.ts";
 import { house, school, contest } from "./school.ts";
 import { achieve } from "./duties.ts";
 import { tempo, experience, reserve } from "./tempo.ts";
@@ -438,7 +439,10 @@ function exchange(s: GameSave, world: number): FightEvent[] {
           : null;
     events.push({ ...header(), type: "CombatEnded", outcome, winnerId });
     s.activeTick = world;
-    if (med) experience(s, outcome);
+    if (med) {
+      experience(s, outcome);
+      dutyBattle(s, e.id, outcome);
+    }
     if (outcome === "defeat") {
       p.locationId = nearest(p, true).id;
       Object.assign(p, anchor(p.locationId));

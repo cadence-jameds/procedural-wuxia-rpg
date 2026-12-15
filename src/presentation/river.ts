@@ -610,9 +610,9 @@ function wilderness(s: GameSave, k: string) {
 }
 import { note, grades, stock, remedies, category } from "../content/goods.ts";
 import { item } from "../content/data.ts";
-import { depot, recipe } from "../sim/life.ts";
+import { pawnValue, depot, recipe } from "../sim/life.ts";
 import type { ItemInstance } from "../content/types.ts";
-export function useItem(i: ItemInstance) {
+export function useItem(i: ItemInstance, s?: GameSave) {
   const a = i.templateId,
     c = category(a);
   if (a.startsWith("item.rx")) return rxItem(+a.slice(7));
@@ -636,8 +636,14 @@ export function useItem(i: ItemInstance) {
     ].includes(a) && c !== 5
       ? op(
           "pawn:" + i.instanceId,
-          "典賣一件 · " + Math.floor(item[a].basePrice / 2) + "兩",
-        )
+          "典賣一件 · " +
+            (s ? pawnValue(s, a) : Math.floor(item[a].basePrice / 2)) +
+            "兩",
+        ) +
+        (s?.book?.river?.road && /^item\.(book|m|find)/.test(a)
+          ? "野貨每日收六兩。" +
+            op("donate:" + i.instanceId, "整疊無償轉贈 ×" + i.quantity)
+          : "")
       : "")
   );
 }

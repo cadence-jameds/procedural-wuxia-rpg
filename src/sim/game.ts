@@ -1,3 +1,4 @@
+import { accompany } from "./errand.ts";
 import { kit, upkeep } from "./tonic.ts";
 import { rememberBond } from "./bonds.ts";
 import { seasons } from "./school.ts";
@@ -430,7 +431,10 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     discover(s);
   }
   if (s.book && !s.movement[s.player.id]) delete s.book.destination;
-  if (!battle && kit(s)) upkeep(s);
+  if (!battle && kit(s)) {
+    upkeep(s);
+    accompany(s);
+  }
   schedule(s, talking);
   if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.

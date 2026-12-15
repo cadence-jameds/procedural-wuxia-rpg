@@ -21,7 +21,14 @@ export function wander(s: GameSave) {
               (a.master ? b.elite && !b.master : !b.elite) &&
               j.kills[b.id],
           );
-      if (!unlocked || j.cool[a.id] > t || (k >= 1600 && a.id !== j.errand))
+      const hunt = j.road?.mission;
+      const needed =
+        hunt && !hunt.done && !hunt.failed && [7, 10].includes(hunt.n);
+      if (
+        !unlocked ||
+        j.cool[a.id] > t ||
+        (k >= 1600 && a.id !== j.errand && !needed)
+      )
         return [];
       const move = k < 400 || (k >= 850 && k < 1250),
         angle =

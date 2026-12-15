@@ -99,6 +99,7 @@ export function depart(s: GameSave, reason: string) {
   }
   if (f.path) {
     f.path.work = null;
+    if (j.road) j.road.mission = null;
     f.path.mandate = f.path.scandal = f.path.fast = false;
     f.path.dispute = false;
   }

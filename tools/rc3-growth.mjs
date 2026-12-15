@@ -1,3 +1,4 @@
+import { objective, attend } from "../src/sim/errand.ts";
 import { writeFileSync } from "node:fs";
 import { stats, bag } from "../src/core/math.ts";
 import { training } from "../src/sim/study.ts";
@@ -9,7 +10,7 @@ import { syllabus, ranks } from "../src/content/jiang.ts";
 import { startActivity, settle } from "../src/sim/time.ts";
 import { fight, startBattle } from "../src/sim/combat.ts";
 import { wildAction, foes51 } from "../src/sim/wild.ts";
-import { lifeAction } from "../src/sim/life.ts";
+import { pawnValue, lifeAction } from "../src/sim/life.ts";
 import { fresh } from "./rc2-model.mjs";
 import { go } from "../src/world/world.ts";
 import { advance, guideTo } from "../src/world/portals.ts";
@@ -212,10 +213,12 @@ function play(i, iq, mode, limit) {
         for (const x of bag(s).items.slice())
           if (/^item\.(book|m|find)/.test(x.templateId)) {
             const prev = bag(s).silver;
-            for (let m = x.quantity; m > 0; m--) {
+            for (let m = x.quantity; m > 0 && pawnValue(s, x.templateId); m--) {
               lifeAction(s, "pawn", x.instanceId, "");
               wait(5);
             }
+            if (bag(s).items.includes(x))
+              lifeAction(s, "donate", x.instanceId, "");
             pawn += bag(s).silver - prev;
             if (bag(s).items.length <= 18) break;
           }
@@ -241,11 +244,20 @@ function play(i, iq, mode, limit) {
         if (s.activeTick < v.nextJob) wait(v.nextJob - s.activeTick);
         const task = boost || (mode === 7 && v.crisis < 3) ? 9 : 1;
         duties(s, "take", String(task));
-        if (task === 9) {
-          visit(list[0]);
-          duties(s, "witness", "");
+        const target = objective(s);
+        visit(target.who || target.place);
+        if (!target.who) {
+          go(s, p, target);
+          let moves = 0;
+          while (s.movement[p.id]) {
+            advance(s, p);
+            if (++moves > 2400) throw Error("卡住");
+          }
+          travel += moves;
+          wait(moves);
         }
-        visit(v.work.who);
+        attend(s, "0");
+        visit(list[0]);
         duties(s, "deliver", "");
       }
       if (mode >= 4 && !field) {
@@ -370,13 +382,13 @@ function play(i, iq, mode, limit) {
 }
 for (const mode of process.argv[2]?.split(",").map(Number) ??
   plans.map((_, i) => i))
-  for (const iq of process.argv[3] ? [10] : [10, 16])
+  for (const iq of process.argv[3] && process.argv[3] !== "0" ? [10] : [10, 16])
     for (let i = 0; i < 3; i++)
       play(
         i,
         iq,
         mode,
-        +(process.argv[3] ?? ([0, 5, 6].includes(mode) ? 320 : 200)),
+        +(Number(process.argv[3]) || ([0, 5, 6].includes(mode) ? 320 : 200)),
       );
 writeFileSync(
   process.argv[4] ?? "docs/p51/RC3_GROWTH.csv",

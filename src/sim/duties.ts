@@ -1,3 +1,4 @@
+import { issue, remit, archive } from "./errand.ts";
 import { give } from "./inventory.ts";
 import { find } from "./finds.ts";
 import type { GameSave } from "../content/types.ts";
@@ -118,6 +119,7 @@ export function achieve(s: GameSave, code: number) {
       Math.ceil(contribution[rewardBand(s.book!.river!.halls[i].total)] * 0.15),
     );
   }
+  if (s.book?.river?.road) return;
   if (v.work?.n === code || (code === 10 && v.work?.n === 7))
     v.work.progress = 1;
 }
@@ -139,35 +141,44 @@ export function duties(s: GameSave, key: string, x: string) {
     );
     const { distance, who, place, title } = job(s, i, +x);
     v.work = { n: +x, distance, who, place, start: s.activeTick, progress: 0 };
+    if (j.road) issue(s, i, +x);
     return log(s, "領命 · " + title);
   }
   check(w, "無委託");
   if (key === "cancelJob") {
+    if (j.road)
+      archive(s, j.road.mission?.failed || "放棄", job(s, i, w.n).title);
     v.work = null;
     return log(s, "已交回差帖，未收取物資。");
   }
   const { n, who, start } = w,
     d = job(s, i, n);
-  if (key === "witness") {
-    check(
-      !w.progress &&
-        (([2, 9].includes(n) && close(s, clans[i].teacher)) ||
-          (n === 8 && close(s, faculty(i)[5]))),
-      "請先到指定人物身邊",
-    );
-    w.progress = 1;
-    return log(s, "線索已齊，可前往交差。");
-  }
-  check(key === "deliver" && close(s, who), "請走近" + s.actors[who].name);
-  check(![2, 5, 6, 7, 8, 9, 10].includes(n) || w.progress, d.hint);
-  if (d.mat) {
-    const items = bag(s).items,
-      h = items.find((x) => x.templateId === d.mat);
-    check(h, d.hint);
-    if (!--h.quantity) items.splice(items.indexOf(h), 1);
+  let extra = 0;
+  if (j.road) {
+    check(key === "deliver", "須實地調查");
+    extra = remit(s, i);
+  } else {
+    if (key === "witness") {
+      check(
+        !w.progress &&
+          (([2, 9].includes(n) && close(s, clans[i].teacher)) ||
+            (n === 8 && close(s, faculty(i)[5]))),
+        "請先到指定人物身邊",
+      );
+      w.progress = 1;
+      return log(s, "線索已齊，可前往交差。");
+    }
+    check(key === "deliver" && close(s, who), "請走近" + s.actors[who].name);
+    check(![2, 5, 6, 7, 8, 9, 10].includes(n) || w.progress, d.hint);
+    if (d.mat) {
+      const items = bag(s).items,
+        h = items.find((x) => x.templateId === d.mat);
+      check(h, d.hint);
+      if (!--h.quantity) items.splice(items.indexOf(h), 1);
+    }
   }
   const good = s.activeTick - start <= 3600,
-    reward = Math.ceil(d.base * (good ? 1.08 : 1));
+    reward = extra + Math.ceil(d.base * (good ? 1.08 : 1));
   v.missions = Math.min(99999, v.missions + 1);
   v.fame = Math.min(999, v.fame + 1 + d.risk);
   v.approval = Math.min(100, v.approval + 1);
@@ -193,6 +204,7 @@ export function duties(s: GameSave, key: string, x: string) {
     good ? 3 : 1,
   );
   v.work = null;
+  if (j.road) archive(s, "完成", d.title);
   v.nextJob = s.activeTick + 5400;
   log(
     s,

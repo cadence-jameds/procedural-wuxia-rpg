@@ -1,3 +1,4 @@
+import { attend } from "./errand.ts";
 import { pharmacy, type Road } from "./tonic.ts";
 import { parcel } from "./finds.ts";
 import { give } from "./inventory.ts";
@@ -265,6 +266,7 @@ export function operate(s: GameSave, input: string) {
     ["drink", "assign", "dose", "shop", "brewRx", "barter"].includes(key)
   )
     return pharmacy(s, key, x, y);
+  if (j.road && key === "event") return attend(s, x);
   if (key === "claim") {
     const c = j.change;
     check(c && c.pending[+x] > 0 && give(s, parcel(+x), 1), "請騰出空格");
@@ -331,6 +333,7 @@ export function operate(s: GameSave, input: string) {
       "get",
       "use",
       "pawn",
+      "donate",
     ].includes(key)
   )
     lifeAction(s, key, x, y);

@@ -46,6 +46,8 @@ export const road = () => ({
   reserve: 0,
   rare: false,
   speed: 1,
+  pawnDay: -1,
+  paid: 0,
   stock: {} as Record<string, number>,
   rest: 0,
   post: false,

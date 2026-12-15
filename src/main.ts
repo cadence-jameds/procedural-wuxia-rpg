@@ -781,7 +781,7 @@ function character() {
           (worn ? " · 裝備中" : "") +
           "</b>" +
           (slot ? compare(slot, worn ? null : i.instanceId) : "") +
-          (s.book?.river ? useItem(i) : "")
+          (s.book?.river ? useItem(i, s) : "")
         : hint(
             b.items.length
               ? "點選格子查看物品。"

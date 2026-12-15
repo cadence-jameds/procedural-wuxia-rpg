@@ -47,6 +47,13 @@ export function depot(s: GameSave) {
   return close(s, "npc.villager") || close(s, "npc.reed");
 }
 export const recipe = (i: number) => ["item.m7", "item.m" + [0, 5, 1, 6][i]];
+export function pawnValue(s: GameSave, t: string) {
+  const d = s.book?.river?.road,
+    value = Math.floor(item[t].basePrice / 2);
+  return d && /^item\.(book|m|find)/.test(t)
+    ? Math.min(value, 6 - (d.pawnDay === day(s) ? d.paid : 0))
+    : value;
+}
 export function lifeAction(s: GameSave, key: string, id: string, y: string) {
   const p = s.player,
     b = bag(s),
@@ -124,8 +131,23 @@ export function lifeAction(s: GameSave, key: string, id: string, y: string) {
       check(j.road.rest <= s.activeTick, "服藥間隔兩秒");
       j.road.rest = s.activeTick + 40;
     }
+    if (key === "donate") {
+      check(
+        town && !a.boundFlag && /^item\.(book|m|find)/.test(t),
+        "限村鎮寄贈未綁定的野外收穫",
+      );
+      b.items.splice(b.items.indexOf(a), 1);
+      j.notice = "已寄贈鄉里。";
+      return;
+    }
     if (key === "pawn") {
-      const n = Math.floor(item[t].basePrice / 2);
+      const n = pawnValue(s, t);
+      check(n, "今日野貨收足六兩，可寄存或轉贈");
+      if (j.road && /^item\.(book|m|find)/.test(t)) {
+        const d = j.road;
+        d.paid = (day(s) === d.pawnDay ? d.paid : 0) + n;
+        d.pawnDay = day(s);
+      }
       check(
         town &&
           n &&
