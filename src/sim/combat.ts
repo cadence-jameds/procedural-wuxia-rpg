@@ -1,3 +1,4 @@
+import { prepare, kit, upkeep, allowed } from "./tonic.ts";
 import { repertoire, family } from "../content/scrolls.ts";
 import {
   stance,
@@ -134,6 +135,7 @@ export function startBattle(
   };
   if (s.book?.river?.change)
     s.book.river.change.flow = { [p.id]: posture(), [id]: posture() };
+  prepare(s);
   snapshot(s);
 }
 export function retreat(s: GameSave) {
@@ -197,6 +199,11 @@ export function fight(s: GameSave): FightEvent[] {
     p = s.player,
     e = s.actors[b.actorIds[1]];
   const events: FightEvent[] = [];
+  const med = kit(s);
+  if (med) {
+    med.ticks++;
+    upkeep(s);
+  }
   function header() {
     const eventSeq = s.nextGlobalEventSeq++;
     return {
@@ -225,7 +232,9 @@ export function fight(s: GameSave): FightEvent[] {
         clamp(
           r.hitBaseBp +
             Math.floor(((d.accuracy - f.evasion) * 10000) / 300) +
-            m.hitBonusBp +
+            m.hitBonusBp -
+            (med?.fx[2] && a === p ? 1200 : 0) +
+            (med?.fx[1] && target === p ? 900 : 0) +
             ((stance(s, a)?.flow ?? 0) > t ? 900 : 0) -
             ((stance(s, target)?.ward ?? 0) > t ? 1200 : 0) -
             (stance(s, target)
@@ -285,6 +294,17 @@ export function fight(s: GameSave): FightEvent[] {
       result = h.result;
       target.hp = h.hpAfter;
       detail = change(s, a, target, m, result, h.appliedDamage);
+      if (
+        med &&
+        target === p &&
+        h.appliedDamage &&
+        e.id.startsWith("wild.") &&
+        q.actionSeq % 7 === 0
+      ) {
+        const ix = Number(e.id.slice(6)) % 3;
+        med.fx[ix] = 160;
+        detail += " · " + ["中毒", "遲滯", "恍惚"][ix];
+      }
       if (h.appliedDamage && extraMoves[m.id]?.includes("回氣"))
         a.mp = Math.min(d.mp, a.mp + 6);
       const match = s.book?.study?.match;
@@ -457,6 +477,14 @@ export function fight(s: GameSave): FightEvent[] {
         });
       }
     }
+    if (med)
+      med.post =
+        !!med.after &&
+        med.auto &&
+        allowed(s) &&
+        outcome !== "retreat" &&
+        outcome !== "sparLoss" &&
+        outcome !== "defeat";
     s.activeCombat = null;
     return events;
   }

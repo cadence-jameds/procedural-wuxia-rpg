@@ -1,3 +1,4 @@
+import { pharmacy, type Road } from "./tonic.ts";
 import { parcel } from "./finds.ts";
 import { give } from "./inventory.ts";
 import { duties } from "./duties.ts";
@@ -16,6 +17,7 @@ type SetUp = ActorState["loadout"];
 export function initialRiver() {
   return {
     ...life(),
+    ...({} as { road?: Road }),
     change: null as
       null | undefined | ReturnType<typeof import("./progression.ts").changes>,
     ...wild(),
@@ -88,6 +90,29 @@ export function validateRiver(s: GameSave) {
       (!j.pursuit || s.actors[j.pursuit]),
     "師承或恩怨簿損壞",
   );
+  if (j.road)
+    check(
+      j.change &&
+        [1, 2, 4].includes(j.road.speed) &&
+        j.road.slots.length === 3 &&
+        j.road.slots.every((n) => Number.isInteger(n) && n >= 0 && n < 20) &&
+        j.road.fx.length === 3 &&
+        [
+          ...j.road.fx,
+          j.road.rest,
+          j.road.ticks,
+          j.road.next,
+          j.road.special,
+          j.road.hp,
+          j.road.mp,
+          j.road.after,
+          j.road.reserve,
+        ].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+        j.road.used <= 3 &&
+        j.road.used >= 0 &&
+        (!j.road.food || [200, 300, 400].includes(j.road.food.len)),
+      "藥囊或戰時計錄損壞",
+    );
   const integer = (n: number, max = Number.MAX_SAFE_INTEGER) =>
     Number.isSafeInteger(n) && n >= 0 && n <= max;
   check(
@@ -223,11 +248,19 @@ export function operate(s: GameSave, input: string) {
     j = b.river,
     p = s.player;
   check(
-    j && serial === String(j.serial) && !s.activeCombat && !s.offlineActivity,
+    j &&
+      serial === String(j.serial) &&
+      (!s.activeCombat || (j.road && ["drink", "speed"].includes(key))) &&
+      !s.offlineActivity,
     "狀態已變，請重新操作",
   );
   j.serial++;
   j.notice = "已記入行冊";
+  if (
+    j.road &&
+    ["drink", "assign", "dose", "shop", "brewRx", "barter"].includes(key)
+  )
+    return pharmacy(s, key, x, y);
   if (key === "claim") {
     const c = j.change;
     check(c && c.pending[+x] > 0 && give(s, parcel(+x), 1), "請騰出空格");

@@ -115,6 +115,15 @@ export function lifeAction(s: GameSave, key: string, id: string, y: string) {
     const a = b.items.find((x) => x.instanceId === id);
     check(a && !Object.values(p.equipped).includes(id), "請先卸裝");
     const t = a.templateId;
+    check(!t.startsWith("item.rx"), "補品請從藥囊使用，不得轉賣");
+    if (
+      j.road &&
+      key === "use" &&
+      (t.startsWith("item.pill") || /^item\.find(9|1[0-4])$/.test(t))
+    ) {
+      check(j.road.rest <= s.activeTick, "服藥間隔兩秒");
+      j.road.rest = s.activeTick + 40;
+    }
     if (key === "pawn") {
       const n = Math.floor(item[t].basePrice / 2);
       check(

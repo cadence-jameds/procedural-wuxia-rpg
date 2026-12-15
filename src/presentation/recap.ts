@@ -1,4 +1,5 @@
 import type { GameSave, FightEvent } from "../content/types.ts";
+import { kit, remedy, qty } from "../sim/tonic.ts";
 import { art, item, moves51 as move, R } from "../content/data.ts";
 import { bag } from "../core/math.ts";
 import { cost } from "../sim/study.ts";
@@ -165,6 +166,22 @@ export function ledger() {
         `造成傷害 ${d.dealt}　承受傷害 ${d.taken}`,
         `閃避 ${d.dodge}　招架 ${d.parry}　暴擊 ${d.crit}`,
         "最高傷害　" + (d.best ? move[d.move].name + " · " + d.best : "無"),
+        ...(kit(s)
+          ? [
+              "用藥　" +
+                (Object.entries(kit(s)!.spent)
+                  .map(
+                    ([n, q]) =>
+                      remedy[+n].name +
+                      " × " +
+                      q +
+                      "，餘 " +
+                      qty(s, remedy[+n].id),
+                  )
+                  .join("、") || "無"),
+              "合計恢復 " + kit(s)!.heal + "　溢出 " + kit(s)!.excess,
+            ]
+          : []),
         "熟練度　" + (gains.join("、") || "無"),
         "潛能　" + (delta >= 0 ? "+" : "") + delta,
         "獲得物品　" + (items.join("、") || "無"),

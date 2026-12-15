@@ -1,3 +1,4 @@
+import { give } from "./inventory.ts";
 import { find } from "./finds.ts";
 import type { GameSave } from "../content/types.ts";
 import { clans } from "../content/north.ts";
@@ -182,6 +183,7 @@ export function duties(s: GameSave, key: string, x: string) {
     v.scandal = true;
     log(s, "調閱門中舊帳，掌門私扣賑銀，眾長老願另推賢能。");
   }
+  if (j.road) give(s, "item.rx" + (n === 10 ? 2 : 0), 1);
   grantCredit(f, reward);
   potential(s, 4 + Math.floor(d.risk / 2));
   rememberBond(

@@ -1,3 +1,4 @@
+import { medicine, rxItem } from "./kit.ts";
 import { advancement, dutiesPage } from "./duties.ts";
 import { required } from "../sim/duties.ts";
 import {
@@ -89,11 +90,13 @@ export function render(s: GameSave, path: string) {
             .join(""))
     );
   }
+  if (j.road && (k === "kit" || k === "rx")) return medicine(s, k);
   if (k === "home")
     return (
       line(
         "行旅",
-        link("market", "村鎮市集") +
+        (j.road ? link("kit", "隨身藥囊") + link("rx", "藥鋪與丹房") : "") +
+          link("market", "村鎮市集") +
           link("store", "個人倉庫") +
           link("life", "採藥與煉藥") +
           link("relics", "遺珍簿"),
@@ -612,6 +615,7 @@ import type { ItemInstance } from "../content/types.ts";
 export function useItem(i: ItemInstance) {
   const a = i.templateId,
     c = category(a);
+  if (a.startsWith("item.rx")) return rxItem(+a.slice(7));
   return (
     "<p>" +
     note(a) +

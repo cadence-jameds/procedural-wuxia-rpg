@@ -1,0 +1,107 @@
+import {
+  kit,
+  remedy,
+  reason,
+  qty,
+  available,
+  brewCost,
+  issues,
+} from "../sim/tonic.ts";
+import { item } from "../content/data.ts";
+import { bag } from "../core/math.ts";
+import type { GameSave } from "../content/types.ts";
+import { line, op, link } from "./river.ts";
+const labels = ["氣血", "內力", "解厄"];
+export function quick(s: GameSave) {
+  const d = kit(s)!;
+  return s.activeCombat
+    ? d.slots
+        .map((n, i) =>
+          op(
+            "drink:" + n,
+            labels[i] + (reason(s, n) || " ×" + qty(s, remedy[n].id)),
+          ),
+        )
+        .join("")
+    : link("kit", "藥囊");
+}
+export function rxItem(n: number) {
+  const a = remedy[n];
+  return (
+    a.desc +
+    op("drink:" + n, "服用") +
+    (a.seconds
+      ? ""
+      : [!!a.h, !!a.m, n >= 16]
+          .map((ok, i) =>
+            ok ? op("assign:" + n + ":" + i, "指定" + labels[i]) : "",
+          )
+          .join("")) +
+    link("kit", "藥囊")
+  );
+}
+export function medicine(s: GameSave, k: string) {
+  const d = kit(s)!,
+    j = s.book!.river!;
+  if (k === "rx")
+    return (
+      link("kit", "藥囊") +
+      line(
+        "藥鋪 · " + bag(s).silver + " 兩",
+        "村鎮或藥泉谷每五分鐘補貨。珍藥限谷內煉藥五級以上購製。煉藥取雙份，門派兌換用可花費貢獻。",
+      ) +
+      remedy
+        .map((a) =>
+          line(
+            a.name + " ×" + a.pack + " · 餘 " + available(s, a.n),
+            a.desc +
+              (a.rare ? " · 珍" : "") +
+              "<br>" +
+              op("shop:" + a.n, a.price + " 兩") +
+              op("barter:" + a.n, a.price * 60 + " 貢獻") +
+              (a.seconds
+                ? ""
+                : "<br>" +
+                  brewCost(a.n)
+                    .map((x) => item[x].name + "(" + qty(s, x) + ")")
+                    .join("、") +
+                  op("brewRx:" + a.n, "煉製")),
+          ),
+        )
+        .join("")
+    );
+  return (
+    link("rx", "藥鋪與丹房") +
+    line(
+      "自動服藥 · " + (d.auto ? "開" : "關"),
+      "優先補血，門檻每按一次加五，超過百回到零。" +
+        op("dose:auto", d.auto ? "關閉" : "啟用") +
+        op("dose:hp", "氣血 " + d.hp + "%") +
+        op("dose:mp", "內力 " + d.mp + "%") +
+        op("dose:after", "戰後 " + d.after + "%") +
+        op("dose:policy", ["只用指定", "先用低階", "貼合缺口"][d.policy]) +
+        op("dose:reserve", "每種保留 " + d.reserve) +
+        op("dose:rare", d.rare ? "允用珍藥" : "禁用珍藥"),
+    ) +
+    line(
+      "快捷欄",
+      d.slots
+        .map(
+          (n, i) =>
+            labels[i] +
+            " · " +
+            remedy[n].name +
+            " ×" +
+            qty(s, remedy[n].id) +
+            "　" +
+            (reason(s, n) || op("drink:" + n, "服用")),
+        )
+        .join("<br>") +
+        d.fx.map((t, i) => (t ? "　" + issues[i] : "")).join(""),
+    ) +
+    remedy
+      .filter((a) => qty(s, a.id))
+      .map((a) => line(a.name + " ×" + qty(s, a.id), rxItem(a.n)))
+      .join("")
+  );
+}

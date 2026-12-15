@@ -1,3 +1,4 @@
+import { kit, upkeep } from "./tonic.ts";
 import { rememberBond } from "./bonds.ts";
 import { seasons } from "./school.ts";
 import { operate } from "./river.ts";
@@ -128,6 +129,8 @@ function execute(s: GameSave, c: Command) {
     readNews(s, c.eventId);
     return;
   }
+  if (s.activeCombat && c.type === "Interact" && c.targetId.startsWith("j."))
+    return operate(s, c.targetId.slice(2));
   if (c.type === "Retreat") return retreat(s);
   check(!s.activeCombat, "請先結束交手");
   if (c.type === "StopActivity") {
@@ -427,6 +430,7 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     discover(s);
   }
   if (s.book && !s.movement[s.player.id]) delete s.book.destination;
+  if (!battle && kit(s)) upkeep(s);
   schedule(s, talking);
   if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.

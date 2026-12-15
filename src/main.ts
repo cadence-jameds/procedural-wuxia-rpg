@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { kit, rc3 } from "./sim/tonic.ts";
+import { quick } from "./presentation/kit.ts";
 import { filters, category } from "./content/goods.ts";
 import { useItem } from "./presentation/river.ts";
 import { render, safe } from "./presentation/river.ts";
@@ -100,6 +102,7 @@ const view = scene($("#scene")),
   shade = $("#shade"),
   cover = $("#cover"),
   game = $("#game");
+game.insertAdjacentHTML("beforeend", '<div id="quick"></div>');
 let hasOriginal = false,
   has52 = false,
   has51 = false,
@@ -218,6 +221,8 @@ function riverPage() {
   const q = s.book!.river!,
     route = folio.split(":")[0];
   const titles: Record<string, string> = {
+    kit: "隨身藥囊",
+    rx: "藥鋪與丹房",
     encounter: "狹路相逢",
     jobs: "師門差帖",
     relics: "遺珍簿",
@@ -417,6 +422,7 @@ function hud() {
     b = s.activeCombat,
     a = s.offlineActivity,
     m = s.movement[p.id];
+  set($("#quick"), kit(s) && !a ? quick(s) : "");
   set($("#hero"), vital(p));
   set(
     $("#where"),
@@ -2820,7 +2826,7 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
-    rc2(s);
+    rc3(rc2(s));
     bagFilter = 0;
     picked = undefined;
     if (!returning) {
@@ -2904,7 +2910,7 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
-        if (!s.book?.river?.change && !s.activeCombat) rc2(s);
+        if (!kit(s) && !s.activeCombat) rc3(rc2(s));
         duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||

@@ -205,6 +205,8 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
     achieve(s, a.elite ? 10 : 7);
   const n = (j.kills[id] = Math.min(999999, (j.kills[id] ?? 0) + 1)),
     inv = bag(s);
+  if (j.road && (a.elite || n % 3 === 0))
+    give(s, "item.rx" + (a.master ? 9 : a.elite ? 1 : 4), 1);
   const full = seed(s.worldSeed, id, n) % 100 < a.rate;
   const whole = full && give(s, scrollId(a.drop), 1);
   if (!whole) pages(s, a.drop, full ? 3 : 1);
