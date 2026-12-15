@@ -11,6 +11,7 @@ import {
 import { stats } from "../core/math.ts";
 import { wander } from "../sim/roaming.ts";
 import { sources, finds } from "../content/goods.ts";
+import { scout } from "./scout.ts";
 import { estimate, standing } from "../sim/peers.ts";
 import { lesson } from "../sim/progression.ts";
 import { parcel } from "../sim/finds.ts";
@@ -41,9 +42,8 @@ export function render(s: GameSave, path: string) {
       (k === "arena"
         ? line(
             "每三日一會 · 依修為爭席",
-            (j.road
-              ? "擂主守臺有備，決賽勝出即奪首席。<br>"
-              : "") + (f.path?.ballots.map(safe).join("<br>") || "尚無紀錄"),
+            (j.road ? "擂主守臺有備，決賽勝出即奪首席。<br>" : "") +
+              (f.path?.ballots.map(safe).join("<br>") || "尚無紀錄"),
           )
         : ids
             .map((id, t) => {
@@ -158,6 +158,7 @@ export function render(s: GameSave, path: string) {
         art[a.drop].name +
         "》<br>" +
         (j.road?.mission ? button("duty", "對照差帖") : "") +
+        scout(preview, x) +
         op("hunt:" + x, "上前交手") +
         (a.n < 15
           ? op("order:" + x, j.errand === x ? "撤下委託" : "接下委託")
@@ -317,6 +318,7 @@ function roster(s: GameSave, i: number) {
                 ? "再候 " + Math.ceil((f.next - s.activeTick) / 20) + " 秒"
                 : "當面交差" + (f.posted ? " · 雙賞" : ""),
             ) +
+            scout(s, list[1]) +
             op(
               "contest",
               day(s) >= f.season
@@ -328,7 +330,8 @@ function roster(s: GameSave, i: number) {
             (r === 8
               ? line(
                   "親拜掌門後可接任",
-                  op("lead:duel", "大比首席") +
+                  scout(s, list[5]) +
+                    op("lead:duel", "大比首席") +
                     op("lead:vote", "失德推舉 · 平事三次並解紛") +
                     op("lead:will", "指定 · 平事兩次、再守山門") +
                     (f.heir ? op("lead:inherit", "繼承遺命") : ""),
@@ -531,6 +534,7 @@ function duels(s: GameSave, id: string) {
   if (npc[id].hostile) return "此人不受約鬥，請從當地交手。";
   const c = clans.findIndex((_, i) => faculty(i).includes(id));
   return (
+    scout(s, id) +
     (j.pursuit === id ? op("settle:" + id, "迎戰追兵") : "") +
     (feeling(s, id).hate ? op("peace:" + id, "賠禮十兩") : "") +
     op("spar:" + id, "切磋") +
@@ -546,6 +550,11 @@ function duels(s: GameSave, id: string) {
 }
 import { summon, regions, texts, scrollId, foes51 } from "../sim/wild.ts";
 import { bag } from "../core/math.ts";
+function details(s: GameSave, a: (typeof foes51)[number]) {
+  const t = structuredClone(s);
+  summon(t, a);
+  return scout(t, a.id);
+}
 function wilderness(s: GameSave, k: string) {
   const j = s.book!.river!,
     p = s.player,
@@ -598,7 +607,7 @@ function wilderness(s: GameSave, k: string) {
             "%<br>" +
             (j.cool[a.id] > s.activeTick
               ? "再候 " + Math.ceil((j.cool[a.id] - s.activeTick) / 20) + " 秒"
-              : op("hunt:" + a.id, "尋訪交手")) +
+              : details(s, a) + op("hunt:" + a.id, "尋訪交手")) +
             (a.n < 15
               ? op("order:" + a.id, j.errand === a.id ? "撤下委託" : "接下委託")
               : ""),

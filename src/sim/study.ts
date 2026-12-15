@@ -304,8 +304,8 @@ export function settleBattle(s: GameSave, outcome: string) {
       const review =
         road?.rules && road.lastExam >= 0 && tick - road.lastExam < 216000;
       if (road?.rules && !review) road.lastExam = tick;
-      give(0, rates.externalPercent / (review ? 5 : 1));
-      give(3, rates.innerPercent / (review ? 5 : 1));
+      give(0, rates.externalPercent / (review ? 8 : 1));
+      give(3, rates.innerPercent / (review ? 8 : 1));
       title = review ? "師門考校通過 · 複習" : "師門考校通過";
     } else {
       if (day === b.sparDay) return;

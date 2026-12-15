@@ -34,7 +34,7 @@ function doseButton(s: GameSave, n: number, i: number) {
     .replace(" 秒", "秒")
     .replace("已達三次", "已滿")
     .replace("並無", "無");
-  return `<button data-act="do:drink:${n}" aria-label="${labels[i]} ${a.name} 尚餘${left} ${why}" ${why ? "disabled" : ""}>${a.name}<small>${state || labels[i] + " ×" + left}</small></button>`;
+  return `<button data-act="do:drink:${n}" aria-label="${labels[i]} ${a.name} 尚餘${left} ${why}" ${why ? "disabled" : ""}>${a.name}<small>${(state || labels[i]) + " ×" + left}</small></button>`;
 }
 export function rxItem(n: number) {
   const a = remedy[n];

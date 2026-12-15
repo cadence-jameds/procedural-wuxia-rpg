@@ -31,7 +31,7 @@ import {
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
-import { diagram, controls, surveyPaper } from "./presentation/atlas.ts";
+import { sheet, controls, surveyPaper } from "./presentation/atlas.ts";
 import { issue, flag, paper } from "./chapters.ts";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
@@ -113,6 +113,7 @@ const view = scene($("#scene")),
   game = $("#game");
 game.insertAdjacentHTML("beforeend", '<div id="quick"></div>');
 let hasOriginal = false,
+  has54 = false,
   has53 = false,
   has52 = false,
   has51 = false,
@@ -365,6 +366,39 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(paintCover, 100);
 });
+import { family as lineage } from "./content/scrolls.ts";
+import { stance } from "./sim/momentum.ts";
+import { scout } from "./presentation/scout.ts";
+function postureText(a: ActorState) {
+  const v = stance(s, a),
+    now = s.activeTick;
+  if (!v || !s.activeCombat) return "";
+  const fx = a === s.player ? s.book!.river!.road?.fx : undefined;
+  const status =
+    v.freeze > now
+      ? "寒封"
+      : fx?.[0]
+        ? "中毒"
+        : fx?.[1]
+          ? "遲滯"
+          : fx?.[2]
+            ? "恍惚"
+            : a.statuses.some((x) => x.kind === "stun" && x.expiresTick > now)
+              ? "暈眩"
+              : a.mp < 5
+                ? "氣竭"
+                : v.echo > now
+                  ? "反擊"
+                  : "";
+  return (
+    status +
+    " " +
+    ["浪勢", "劍勢", "寒氣", "拳意"][lineage(a.loadout.external ?? "")] +
+    " " +
+    v.n +
+    "/4"
+  );
+}
 function vital(a: ActorState) {
   const d = stats(s, a);
   const line = (text: string, k: "hp" | "mp") =>
@@ -385,17 +419,18 @@ function vital(a: ActorState) {
     "<b>" +
     esc(a.name) +
     "<small>" +
-    (a.hp * 4 < d.hp
-      ? "重傷"
-      : a.hp * 2 < d.hp
-        ? "負傷"
-        : a === s.player
-          ? realms[a.realm]
-          : npc[a.id].hostile
-            ? "敵手"
-            : siteAt(a.locationId)?.stage === 2
-              ? "試煉"
-              : "切磋") +
+    (postureText(a) ||
+      (a.hp * 4 < d.hp
+        ? "重傷"
+        : a.hp * 2 < d.hp
+          ? "負傷"
+          : a === s.player
+            ? realms[a.realm]
+            : npc[a.id].hostile
+              ? "敵手"
+              : siteAt(a.locationId)?.stage === 2
+                ? "試煉"
+                : "切磋")) +
     "</small></b>" +
     line("氣血", "hp") +
     line("內力", "mp")
@@ -1116,29 +1151,30 @@ function person(id: string) {
     return show(
       "npc",
       a.name,
-      block(
-        "<b>" +
-          person.clan.name +
-          " · " +
-          person.temper +
-          "</b><p>" +
-          person.past +
-          "。</p>" +
-          hint(
-            "氣血 " +
-              a.hp +
-              "/" +
-              d.hp +
-              "　攻 " +
-              d.atk +
-              "　防禦 " +
-              d.defense +
-              "　交情 " +
-              favour +
-              "　" +
-              bonds,
-          ),
-      ) +
+      scout(s, id) +
+        block(
+          "<b>" +
+            person.clan.name +
+            " · " +
+            person.temper +
+            "</b><p>" +
+            person.past +
+            "。</p>" +
+            hint(
+              "氣血 " +
+                a.hp +
+                "/" +
+                d.hp +
+                "　攻 " +
+                d.atk +
+                "　防禦 " +
+                d.defense +
+                "　交情 " +
+                favour +
+                "　" +
+                bonds,
+            ),
+        ) +
         (!closeBy
           ? btn("approach:" + id, "走近交談")
           : n.hostile
@@ -1157,7 +1193,7 @@ function person(id: string) {
                                 assessmentRC2.externalPercent +
                                 "%、" +
                                 assessmentRC2.innerPercent +
-                                "% 熟練度。期間複習只得兩成。",
+                                "% 熟練度。期間複習只得八分之一。",
                             ) +
                             ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)
@@ -1199,6 +1235,7 @@ function person(id: string) {
         "/" +
         d.mp,
     ) +
+      scout(s, id) +
       (closeBy ? block(esc(talk[id])) : btn("approach:" + id, "走近交談")) +
       (closeBy
         ? C.quests
@@ -1338,6 +1375,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        has54 ? btn("pre54", "匯出江湖恩仇三版備份") : "",
         has53 ? btn("pre53", "匯出江湖恩仇二版備份") : "",
         has52 ? btn("pre52", "匯出江湖恩仇初版備份") : "",
         has51 ? btn("pre51", "匯出升級前備份") : "",
@@ -1614,7 +1652,9 @@ function exchange(t: Site, id: string, intro: string) {
               t.clan.finish +
               "。點到為止，" +
               (a.proof ? "再戰無獎。" : "首勝得 8 潛能。"),
-          ) + btn("battle:spar", "挑戰試煉", "red")
+          ) +
+          scout(s, id) +
+          btn("battle:spar", "挑戰試煉", "red")
         : t.stage
           ? btn("battle:spar", "友好切磋")
           : ""),
@@ -1796,7 +1836,7 @@ function showMap() {
     tabs("chart", ["世界輿圖", "當地地圖"], +local) +
       (local
         ? localMap()
-        : `<div class="folio"><div>${diagram(s)}<div class="atlasKey"><i></i>通路　<i></i>未探　<i></i>引路　朱印所在</div></div><div class="mapAside"><div class="mapTools">${["－", "＋", "定位", "全圖", "重置"].map((v, i) => btn("lens:" + ["out", "in", "here", "all", "reset"][i], v)).join("")}</div><div class="atlasKey">所在 · ${loc[id].name}${d ? "　引路至" + loc[d].name : ""}</div><div id="route"></div>${local ? "" : "<h3>相鄰傳送陣</h3>" + row(...portals(id).map((g) => btn("travel:" + g.id, g.direction + " · " + loc[g.id].name))) + hint("世界種子 · " + esc(s.worldSeed))}</div></div>`) +
+        : `<div class="folio"><div><span id="mapSpot"></span><div class="atlasKey"><i></i>通路　<i></i>未探　<i></i>引路　朱印所在</div></div><div class="mapAside"><div class="mapTools">${["－", "＋", "定位", "全圖", "重置"].map((v, i) => btn("lens:" + ["out", "in", "here", "all", "reset"][i], v)).join("")}</div><div class="atlasKey">所在 · ${loc[id].name}${d ? "　引路至" + loc[d].name : ""}</div><div id="route"></div>${local ? "" : "<h3>相鄰傳送陣</h3>" + row(...portals(id).map((g) => btn("travel:" + g.id, g.direction + " · " + loc[g.id].name))) + hint("世界種子 · " + esc(s.worldSeed))}</div></div>`) +
       hint(
         loc[id].name +
           "　東西 " +
@@ -1808,7 +1848,9 @@ function showMap() {
       "",
   );
   if (!local) {
-    zoomMap = controls(panel.querySelector("svg.atlas")!, id, previewMap);
+    const map = sheet(s);
+    panel.querySelector("#mapSpot")!.replaceWith(map);
+    zoomMap = controls(map, id, previewMap);
     previewMap(preview || d || id);
   }
 }
@@ -2405,21 +2447,24 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "pre54":
     case "pre53":
     case "pre52":
     case "pre51":
     case "rc1":
     case "original": {
       const old = await store.read(
-        k === "pre53"
-          ? "pre53"
-          : k === "pre52"
-            ? "pre52"
-            : k === "pre51"
-              ? "pre51"
-              : k === "rc1"
-                ? "preRC2"
-                : "preP5",
+        k === "pre54"
+          ? "pre54"
+          : k === "pre53"
+            ? "pre53"
+            : k === "pre52"
+              ? "pre52"
+              : k === "pre51"
+                ? "pre51"
+                : k === "rc1"
+                  ? "preRC2"
+                  : "preP5",
       );
       check(old, "沒有舊版備份");
       return transfer(old);
@@ -2934,7 +2979,8 @@ async function enter(next: GameSave, returning: boolean) {
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
         (next.rulesVersion === 5 && !next.book?.river && !has51) ||
         (next.book?.river && !next.book.river.change && !has52) ||
-        (next.book?.river?.change && !next.book.river.road && !has53))
+        (next.book?.river?.change && !next.book.river.road && !has53) ||
+        (next.book?.river?.road && !next.book.river.road.rules && !has54))
         ? structuredClone(next)
         : undefined;
     s = activateRC2(
@@ -2942,7 +2988,8 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
-    rc3(rc2(s));
+    // Keep the migration checkpoint separate from the first world outfitting.
+    rc3(rc2(s), returning);
     if (!returning && kit(s)) kit(s)!.intro = 0;
     bagFilter = 0;
     picked = undefined;
@@ -2952,7 +2999,9 @@ async function enter(next: GameSave, returning: boolean) {
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.book?.river?.change) has53 = true;
+    if (returning) rc3(s);
+    if (backup?.book?.river?.road) has54 = true;
+    else if (backup?.book?.river?.change) has53 = true;
     else if (backup?.book?.river) has52 = true;
     else if (backup?.rulesVersion === 5) {
       has51 = true;
@@ -2960,6 +3009,7 @@ async function enter(next: GameSave, returning: boolean) {
     } else if (backup) hasOriginal = true;
     view.reset();
     playing = true;
+    if (s.book?.gates) sheet(s);
     cover.hidden = true;
     cover.replaceChildren();
     game.hidden = false;
@@ -3186,7 +3236,7 @@ async function frame(now: number) {
       s.worldSeed,
       s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
     );
-    view.render(s, now);
+    if (page !== "map" || shade.hidden) view.render(s, now);
   }
   requestAnimationFrame(loop);
 }
@@ -3218,6 +3268,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  has54 = !!(await store.read("pre54"));
   has53 = !!(await store.read("pre53"));
   has52 = !!(await store.read("pre52"));
   has51 = !!(await store.read("pre51"));

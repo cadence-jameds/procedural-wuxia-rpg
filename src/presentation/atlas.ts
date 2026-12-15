@@ -31,7 +31,13 @@ const roads = new Set(
     exits("loc." + k).map((e) => key("loc." + k, e.id)),
   ),
 );
+const arcs = new Map<string, string>();
 function road(a: string, b: string) {
+  const k = a + "/" + b;
+  if (!arcs.has(k)) arcs.set(k, curve(a, b));
+  return arcs.get(k)!;
+}
+function curve(a: string, b: string) {
   const [x, y] = pt(a),
     [u, v] = pt(b),
     dx = u - x,
@@ -235,6 +241,28 @@ export function diagram(s: GameSave, goal = s.book!.destination) {
  <text y="32" text-anchor="middle" style="fill:${id === here ? "#9c2618" : open ? "#202c25" : "#726751"}">${label}</text></g>`;
    })
    .join("")}</svg>`;
+}
+// Keep just the current sheet. Never reuse a route after travel, discovery or a change of errand.
+let cache: { key: string; node: SVGSVGElement } | undefined;
+export function sheet(s: GameSave) {
+  const m = current(s);
+  const key = JSON.stringify([
+    s.worldSeed,
+    s.player.locationId,
+    s.book?.destination,
+    s.book?.gates?.seen,
+    objective(s)?.place,
+    m?.done,
+    m?.paused,
+    m?.n,
+  ]);
+  if (!cache || cache.key !== key) {
+    const paper = document.createElement("template");
+    paper.innerHTML = diagram(s);
+    cache = { key, node: paper.content.firstElementChild as SVGSVGElement };
+  }
+  cache.node.setAttribute("viewBox", "0 0 560 610");
+  return cache.node;
 }
 export function controls(
   svg: SVGSVGElement,
