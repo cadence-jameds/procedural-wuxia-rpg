@@ -1,3 +1,4 @@
+import { issue } from "../chapters.ts";
 import { brushes, paper } from "./ink.ts";
 import { traveller } from "./traveller.ts";
 import { bleed, mountains, pine } from "./shanshui.ts";
@@ -221,8 +222,8 @@ export function frontispiece(c: HTMLCanvasElement) {
       g.strokeRect(1.8, 1.8, 16.4, 35.4);
       g.fillStyle = "#f6ebcf";
       g.font = "bold 15px serif";
-      g.fillText("卷", 2, 17);
-      g.fillText("壹", 2, 33);
+      g.fillText(issue.chapterSubtitle[0], 2, 17);
+      g.fillText(issue.chapterSubtitle[1], 2, 33);
     },
     0.052,
   );

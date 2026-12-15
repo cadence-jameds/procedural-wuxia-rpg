@@ -226,3 +226,4 @@ export function validateContent(c: Content) {
     );
 }
 validateContent(C);
+export const moves51: typeof move = Object.create(move);

@@ -1,3 +1,7 @@
+import { achieve } from "./duties.ts";
+import { instruct, insight } from "./progression.ts";
+import { levelCap } from "./school.ts";
+import { groups as newGroups } from "../content/jiang.ts";
 import schema from "../../contracts/p5.schema.json" with { type: "json" };
 import { art, loc, check, R, valid } from "../content/data.ts";
 import { clans, assessment, assessmentRC2 } from "../content/north.ts";
@@ -9,6 +13,7 @@ const U = 100000000;
 export const cost = (l: number) =>
   Math.floor(((l + 1) ** 2 * (l + 100)) / 100) + 1;
 const groups: Record<string, string> = {
+  ...newGroups,
   "art.palm": "基本掌法",
   "art.tide": "基本掌法",
   "art.plum": "基本掌法",
@@ -93,7 +98,7 @@ function initial(s: GameSave) {
       p.loadout.external,
       p.loadout.lightness,
       p.loadout.guard,
-      "art.breath",
+      s.book?.river ? p.loadout.internal : "art.breath",
     ];
   return {
     battle: s.activeCombat!.battleId,
@@ -177,7 +182,7 @@ export function potential(s: GameSave, n: number) {
     letter(s, "潛能已滿，超出的 " + (v.potential + n - 9999) + " 點無法留存。");
   v.potential = Math.min(9999, v.potential + n);
 }
-function grant(s: GameSave, id: string, n: number) {
+export function grant(s: GameSave, id: string, n: number) {
   const a = s.player.arts[id],
     [level, xp, gain, stop] = progress(
       a.level,
@@ -208,7 +213,10 @@ export function quote(s: GameSave, id: string) {
     gain,
     count: Math.ceil((n - xp) / gain),
     compatible,
-    eligible: !c || (s.book!.teacher === c.teacher && s.book!.heir),
+    eligible:
+      (!s.book?.river || level < levelCap(s, c?.teacher ?? "npc.master", id)) &&
+      !newGroups[id] &&
+      (!c || (s.book!.teacher === c.teacher && s.book!.heir)),
   };
 }
 export function teach(
@@ -235,6 +243,11 @@ export function teach(
     q.eligible && q.compatible && p.arts[id].level < art[id].levelGate,
     "請確認師承、兵器及等級",
   );
+  if (s.book?.river?.change) {
+    const n = instruct(s, q.teacher, id, up);
+    letter(s, "請教" + art[id].name + "，耗潛能 " + n + "。");
+    return;
+  }
   const n = up ? q.count : 1;
   check(v.potential >= n, "潛能不足");
   v.potential -= n;
@@ -261,6 +274,10 @@ export function settleBattle(s: GameSave, outcome: string) {
   }
   let title = "";
   if (outcome === "victory" && !s.rewardLedger.includes("reward." + m.battle)) {
+    if (b.river?.road) {
+      if (m.damage) potential(s, 2);
+      return;
+    }
     if (m.damage) give(0, 8);
     if (m.dodge) give(1, 4);
     if (m.guarded) give(2, 4);
@@ -270,18 +287,39 @@ export function settleBattle(s: GameSave, outcome: string) {
       gains.push("潛能 +2");
     }
   } else if (outcome === "sparWin") {
-    const day = Math.floor(s.activeTick / R.world.dayTicks);
+    const day = Math.floor(
+      (b.river?.road ? s.activeCombat!.startedTick : s.activeTick) /
+        R.world.dayTicks,
+    );
     if (b.exam === m.battle) {
+      if (b.river)
+        b.river.halls[clans.findIndex((c) => c.teacher === b.teacher)].passed =
+          true;
       if (day === v.examDay) return;
       v.examDay = day;
+      achieve(s, 5);
       const rates = v.edition === 2 ? assessmentRC2 : assessment;
-      give(0, rates.externalPercent);
-      give(3, rates.innerPercent);
-      title = "師門考校通過";
+      const road = b.river?.road,
+        tick = s.activeCombat!.startedTick;
+      const review =
+        road?.rules && road.lastExam >= 0 && tick - road.lastExam < 216000;
+      if (road?.rules && !review) road.lastExam = tick;
+      give(0, rates.externalPercent / (review ? 8 : 1));
+      give(3, rates.innerPercent / (review ? 8 : 1));
+      title = review ? "師門考校通過 · 複習" : "師門考校通過";
     } else {
       if (day === b.sparDay) return;
       b.sparDay = day;
-      give(0, 5);
+      if (b.river?.road) return;
+      if (b.river?.change) {
+        const id = s.activeCombat?.actorIds[1] ?? b.river.duel?.id;
+        if (m.damage && id) {
+          const a = s.actors[id];
+          gains.push(
+            "主修 +" + insight(s, id, a.arts[a.loadout.external!].level, false),
+          );
+        }
+      } else give(0, 5);
       title = "今日初勝切磋";
     }
   }

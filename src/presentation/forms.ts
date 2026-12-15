@@ -1,3 +1,5 @@
+import { techniques } from "../content/scrolls.ts";
+import { extraMoves } from "../content/jiang.ts";
 // Keyframes in model space. The simulation is the sole source of impact times.
 // step, elevation, sink, lean, turn (rad), front knee, hand x/y, blade pitch,
 // trailing hand x/y. Hand offsets are relative to the shoulder.
@@ -185,6 +187,7 @@ export function trail(
     }
   }
   const out = d + 0.72 + t * 0.65;
+  id = traces[id] ?? id;
   switch (id) {
     case "dust.low":
       sweep(-0.75, 0.15, d * 0.28, 1.14, out, h + 0.14, 0.16);
@@ -318,4 +321,29 @@ export function trail(
     if ((damage || guard) && j % 2 === 0)
       sweep(d, h, (x + d) * 0.5, (y + h) * 0.5, x, y, 0.042);
   }
+}
+const traces: Record<string, string> = {};
+for (const [id, effect] of Object.entries(extraMoves)) {
+  const family = +id.slice(-3, -2),
+    sword = family === 1 || id.startsWith("move.j31");
+  traces[id] = (
+    sword
+      ? ["move.wind", "move.willow", "move.cloud", "move.reed.return"]
+      : ["move.dust", "move.stone", "move.tide", "move.plum.return"]
+  )[+id.slice(-1)];
+  forms[id] = {
+    ...forms[traces[id]],
+    verse:
+      [
+        "踏浪沉肩，掌風一波接著一波",
+        "劍尖顫如秋葦，擦著衣角掠過",
+        "旋身如飛雪，袖中忽探一掌",
+        sword ? "回鋒藏在肘後，劍影驟長" : "墊步鑽進空門，斜肩撞去",
+      ][family] + (effect.includes("連擊") ? "，後招緊隨" : ""),
+  };
+}
+
+for (const [id, t] of Object.entries(techniques)) {
+  traces[id] = t.trace;
+  forms[id] = { ...forms[t.trace], verse: t.verse };
 }

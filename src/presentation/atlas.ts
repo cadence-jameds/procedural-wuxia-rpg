@@ -31,7 +31,13 @@ const roads = new Set(
     exits("loc." + k).map((e) => key("loc." + k, e.id)),
   ),
 );
+const arcs = new Map<string, string>();
 function road(a: string, b: string) {
+  const k = a + "/" + b;
+  if (!arcs.has(k)) arcs.set(k, curve(a, b));
+  return arcs.get(k)!;
+}
+function curve(a: string, b: string) {
   const [x, y] = pt(a),
     [u, v] = pt(b),
     dx = u - x,
@@ -205,7 +211,11 @@ function icon(k: string) {
 }
 let background = "",
   world = "";
+import { objective, current } from "../sim/errand.ts";
 export function diagram(s: GameSave, goal = s.book!.destination) {
+  const duty = objective(s),
+    m = current(s);
+  goal ??= duty?.place;
   if (!background || world !== s.worldSeed)
     background = paint((world = s.worldSeed));
   const here = s.player.locationId,
@@ -227,9 +237,32 @@ export function diagram(s: GameSave, goal = s.book!.destination) {
      return `<g data-dest="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><rect x="-39" y="-38" width="79" height="80" fill="transparent"/>
  ${open ? icon(k) : '<ellipse rx="40" ry="29" fill="#ebdfc5" opacity=".82"/><path d="M-19 0q5 -8 13 -5q4 -16 15 -5q9 -2 12 10Z" fill="#b9b59f"/>'}
  ${id === here || goal === id ? `<circle r="30" cy="-8" fill="none" stroke="${here === id ? "#b32a18" : "#c98a0e"}" stroke-width="4"/><path d="M-7 -47h14L0 -35Z" fill="${here === id ? "#b32a18" : "#c98a0e"}"/>` : ""}
+ ${duty?.place === id ? `<g transform="translate(30,-27)"><circle r="13" fill="#87391e"/><text style="fill:#fff4dc;font-size:16px" text-anchor="middle" y="6">${m?.done ? "交" : m?.paused ? "護" : m?.n === 3 ? "採" : m?.n === 7 ? "追" : "查"}</text></g>` : ""}
  <text y="32" text-anchor="middle" style="fill:${id === here ? "#9c2618" : open ? "#202c25" : "#726751"}">${label}</text></g>`;
    })
    .join("")}</svg>`;
+}
+// Keep just the current sheet. Never reuse a route after travel, discovery or a change of errand.
+let cache: { key: string; node: SVGSVGElement } | undefined;
+export function sheet(s: GameSave) {
+  const m = current(s);
+  const key = JSON.stringify([
+    s.worldSeed,
+    s.player.locationId,
+    s.book?.destination,
+    s.book?.gates?.seen,
+    objective(s)?.place,
+    m?.done,
+    m?.paused,
+    m?.n,
+  ]);
+  if (!cache || cache.key !== key) {
+    const paper = document.createElement("template");
+    paper.innerHTML = diagram(s);
+    cache = { key, node: paper.content.firstElementChild as SVGSVGElement };
+  }
+  cache.node.setAttribute("viewBox", "0 0 560 610");
+  return cache.node;
 }
 export function controls(
   svg: SVGSVGElement,

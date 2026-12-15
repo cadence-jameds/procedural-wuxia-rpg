@@ -45,6 +45,7 @@ export function street(s: GameSave) {
   const night = s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75;
   return guides.flatMap((g, i) => {
     if (
+      s.book?.river?.visitors.includes(g.id) ||
       (night && i !== 0) ||
       l.id === g.where ||
       (i === 2 && l.id !== "loc.market")

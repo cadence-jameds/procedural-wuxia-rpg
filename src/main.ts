@@ -1,4 +1,22 @@
 /// <reference types="vite/client" />
+import { handbook } from "./presentation/handbook.ts";
+import { job as jobInfo } from "./sim/duties.ts";
+import {
+  current as duty,
+  objective as goalOf,
+  nearGoal,
+  figures,
+} from "./sim/errand.ts";
+import { wander } from "./sim/roaming.ts";
+import { kit, rc3 } from "./sim/tonic.ts";
+import { quick } from "./presentation/kit.ts";
+import { filters, category } from "./content/goods.ts";
+import { useItem } from "./presentation/river.ts";
+import { render, safe } from "./presentation/river.ts";
+import { repertoire } from "./content/scrolls.ts";
+import { rc2, lesson } from "./sim/progression.ts";
+import { openRiver } from "./sim/river.ts";
+import { manuals } from "./content/jiang.ts";
 import { levels, theme, type Channel } from "./presentation/music.ts";
 import { activateRC2 } from "./sim/revision.ts";
 import { assessmentRC2 } from "./content/north.ts";
@@ -13,8 +31,8 @@ import {
 } from "./sim/study.ts";
 import { openStories, status, jobs, completion } from "./sim/stories.ts";
 import { slots } from "./presentation/pouch.ts";
-import { diagram, controls, surveyPaper } from "./presentation/atlas.ts";
-import { gameVersion } from "../package.json";
+import { sheet, controls, surveyPaper } from "./presentation/atlas.ts";
+import { issue, flag, paper } from "./chapters.ts";
 import { allPlaces, siteAt, sites, type Site } from "./content/gates.ts";
 import { openGates } from "./sim/visits.ts";
 import { itinerary, exits as portals } from "./world/portals.ts";
@@ -45,7 +63,7 @@ import {
   item,
   npc,
   quest,
-  move,
+  moves51 as move,
   check,
   fresh,
 } from "./content/data.ts";
@@ -93,7 +111,12 @@ const view = scene($("#scene")),
   shade = $("#shade"),
   cover = $("#cover"),
   game = $("#game");
+game.insertAdjacentHTML("beforeend", '<div id="quick"></div>');
 let hasOriginal = false,
+  has54 = false,
+  has53 = false,
+  has52 = false,
+  has51 = false,
   hasRC1 = false;
 let store: Awaited<ReturnType<typeof openStore>>,
   s = fresh(),
@@ -203,7 +226,56 @@ function returnLabel() {
     visits: "返回訪門",
   }[trail.at(-1)!.page];
 }
+let folio = "",
+  sheets: { path: string; top: number }[] = [];
+function riverPage() {
+  const q = s.book!.river!,
+    route = folio.split(":")[0];
+  const titles: Record<string, string> = {
+    kit: "隨身藥囊",
+    rx: "藥鋪與丹房",
+    encounter: "狹路相逢",
+    jobs: "師門差帖",
+    relics: "遺珍簿",
+    life: "藥泉方箋",
+    hall: "師門名冊",
+    person: "江湖往來",
+    store: "個人倉庫",
+    relations: "恩怨簿",
+    books: "秘籍收藏",
+    field: "野外探訪",
+    market: "村鎮市集",
+    slot: "更換武學",
+    moves: "招式偏好",
+    sets: "武學譜",
+    leave: "辭門",
+  };
+  show(
+    "river",
+    titles[route] ?? issue.chapterTitle,
+    (q.notice && route !== "encounter"
+      ? '<p class="seal">' + safe(q.notice) + "</p>"
+      : "") + render(s, folio),
+  );
+}
 function back() {
+  if (page === "river" && sheets.length) {
+    const v = sheets.pop()!;
+    if (v.path.startsWith("@")) {
+      const q = v.path.slice(1);
+      if (q === "npc") person(selected);
+      else if (q === "news") gazette();
+      else if (q) void act(q);
+      else hide();
+    } else {
+      folio = v.path;
+      riverPage();
+    }
+    $("article").scrollTop = v.top;
+    return;
+  }
+
+  if (page === "paper" && paperParent) return settings();
   const parent = trail.pop();
   if (!parent) return hide();
   paused = parent.paused;
@@ -220,7 +292,14 @@ function hide() {
   paused = false;
   last = performance.now();
 }
-function show(name: string, title: string, html: string, locked = false) {
+function show(
+  name: string,
+  title: string,
+  html: string,
+  locked = false,
+  mount?: () => void,
+) {
+  if (page !== name) $("#toast").hidden = true;
   keys.clear();
   joy = [0, 0];
   const top = page === name ? $("article").scrollTop : 0;
@@ -232,8 +311,32 @@ function show(name: string, title: string, html: string, locked = false) {
   dismiss.hidden = locked;
   dismiss.textContent = trail.length ? "←" : "×";
   dismiss.setAttribute("aria-label", trail.length ? returnLabel() : "關閉");
-  panel.innerHTML = html;
+  if (
+    (name === "river" && sheets.length) ||
+    (name === "paper" && paperParent)
+  ) {
+    dismiss.textContent = "←";
+    dismiss.setAttribute("aria-label", "返回上一頁");
+  }
+  panel.innerHTML =
+    (playing &&
+    s.book?.river &&
+    ["npc", "settings", "news", "bag", "explore"].includes(name)
+      ? btn(
+          "river:" + (name === "npc" ? "person:" + selected : "home"),
+          name === "npc" ? "江湖往來 · 查看人物" : issue.chapterTitle,
+        )
+      : "") +
+    (playing && name === "npc" && duty(s) && close(s, selected)
+      ? btn("inquire", "打聽差帖線索")
+      : "") +
+    html;
+  mount?.();
   $("article").scrollTop = top;
+}
+let paperParent = false;
+function paperLink() {
+  return btn("paper:0", "江湖邸報", flag("read") ? "" : "unread");
 }
 function home() {
   playing = false;
@@ -246,14 +349,19 @@ function home() {
     btn("new", revision ? "另起新篇" : "初入江湖", revision ? "" : "chosen"),
     btn("import", "匯入存檔"),
     revision ? btn("export", "匯出存檔") : "",
+    paperLink(),
     btn("settings", "遊戲設定"),
   ];
   cover.innerHTML =
     '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
-    esc(gameVersion) +
-    '</small><div class="front"><div class="chapter">初入門庭</div>' +
+    esc(issue.version) +
+    `</small><div class="front ${issue.theme.ornament}" style="--chapter:${issue.theme.ink}"><div class="chapter">${issue.chapterTitle}</div><div class="poem">${issue.chapterPoem}</div>` +
     actions.join("") +
-    "</div>";
+    "</div>" +
+    (flag("intro")
+      ? ""
+      : `<aside id="prologue"><strong>${issue.chapterSubtitle}　${issue.chapterTitle}</strong><p>${issue.highlights}</p>${btn("paper:0", "查看詳情") + btn("skip", "進入江湖", "primary")}</aside>`);
+  flag("intro", true);
   paintCover();
 }
 function paintCover() {
@@ -265,6 +373,39 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(paintCover, 100);
 });
+import { family as lineage } from "./content/scrolls.ts";
+import { stance } from "./sim/momentum.ts";
+import { scout } from "./presentation/scout.ts";
+function postureText(a: ActorState) {
+  const v = stance(s, a),
+    now = s.activeTick;
+  if (!v || !s.activeCombat) return "";
+  const fx = a === s.player ? s.book!.river!.road?.fx : undefined;
+  const status =
+    v.freeze > now
+      ? "寒封"
+      : fx?.[0]
+        ? "中毒"
+        : fx?.[1]
+          ? "遲滯"
+          : fx?.[2]
+            ? "恍惚"
+            : a.statuses.some((x) => x.kind === "stun" && x.expiresTick > now)
+              ? "暈眩"
+              : a.mp < 5
+                ? "氣竭"
+                : v.echo > now
+                  ? "反擊"
+                  : "";
+  return (
+    status +
+    " " +
+    ["浪勢", "劍勢", "寒氣", "拳意"][lineage(a.loadout.external ?? "")] +
+    " " +
+    v.n +
+    "/4"
+  );
+}
 function vital(a: ActorState) {
   const d = stats(s, a);
   const line = (text: string, k: "hp" | "mp") =>
@@ -285,21 +426,50 @@ function vital(a: ActorState) {
     "<b>" +
     esc(a.name) +
     "<small>" +
-    (a.hp * 4 < d.hp
-      ? "重傷"
-      : a.hp * 2 < d.hp
-        ? "負傷"
-        : a === s.player
-          ? realms[a.realm]
-          : npc[a.id].hostile
-            ? "敵手"
-            : siteAt(a.locationId)?.stage === 2
-              ? "試煉"
-              : "切磋") +
+    (postureText(a) ||
+      (a.hp * 4 < d.hp
+        ? "重傷"
+        : a.hp * 2 < d.hp
+          ? "負傷"
+          : a === s.player
+            ? realms[a.realm]
+            : npc[a.id].hostile
+              ? "敵手"
+              : siteAt(a.locationId)?.stage === 2
+                ? "試煉"
+                : "切磋")) +
     "</small></b>" +
     line("氣血", "hp") +
     line("內力", "mp")
   );
+}
+// Keep the active touch targets mounted while the medicine timers count down.
+function refreshQuick(html: string) {
+  const bar = $("#quick");
+  if (bar.dataset.html === html) return;
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const buttons = Array.from(template.content.children);
+  if (
+    buttons.length !== bar.children.length ||
+    buttons.some(
+      (next, i) =>
+        next.tagName !== bar.children[i].tagName ||
+        next.getAttribute("data-act") !==
+          bar.children[i].getAttribute("data-act"),
+    )
+  )
+    return set(bar, html);
+  bar.dataset.html = html;
+  buttons.forEach((next, i) => {
+    const prev = bar.children[i];
+    if (next.innerHTML !== prev.innerHTML) prev.innerHTML = next.innerHTML;
+    for (const key of ["disabled", "aria-label"]) {
+      const val = next.getAttribute(key);
+      if (val === null) prev.removeAttribute(key);
+      else prev.setAttribute(key, val);
+    }
+  });
 }
 function set(el: HTMLElement, html: string) {
   if (el.dataset.html !== html) {
@@ -337,6 +507,7 @@ function hud() {
     b = s.activeCombat,
     a = s.offlineActivity,
     m = s.movement[p.id];
+  refreshQuick(kit(s) && !a ? quick(s) : "");
   set($("#hero"), vital(p));
   set(
     $("#where"),
@@ -355,7 +526,11 @@ function hud() {
   set(
     $("#actions"),
     b
-      ? btn("retreat", "撤退", "red")
+      ? btn(
+          "retreat",
+          s.book?.river?.duel?.mode === "death" ? "告饒" : "撤退",
+          "red",
+        )
       : a
         ? btn(
             "arts",
@@ -366,7 +541,14 @@ function hud() {
           ) + btn("stop", "停止修練")
         : m
           ? btn("halt", s.book?.destination ? "停止引路" : "停步")
-          : (north.some((l) => l.id === p.locationId) &&
+          : (nearGoal(s)
+              ? btn(
+                  "duty",
+                  duty(s)?.done ? "交差" : "師門 · " + goalOf(s)!.name,
+                  "chosen",
+                )
+              : "") +
+            (north.some((l) => l.id === p.locationId) &&
             distance2(p, anchor(p.locationId)) < 8500 ** 2
               ? btn("explore", "探查此地")
               : "") +
@@ -599,6 +781,7 @@ function compare(slot: keyof ActorState["equipped"], id: string | null) {
     (p.equipped.weapon ? "持劍 · " : "徒手 · ") + art[p.loadout.external!].name;
   return `<div class="compare">${itemName(s.player.equipped[slot])} → ${itemName(id)}${changes || "<div>戰力不變</div>"}${slot === "weapon" ? "<div>" + style(s.player) + " → " + style(actor) + "</div>" : ""}</div>`;
 }
+let bagFilter = 0;
 function character() {
   const p = s.player,
     d = stats(s),
@@ -607,7 +790,11 @@ function character() {
   if (picked === undefined && b.items.length)
     picked = (b.items.find((i) => item[i.templateId].equipSlot) ?? b.items[0])
       .instanceId;
-  const i = b.items.find((x) => x.instanceId === picked);
+  const i = b.items.find(
+    (x) =>
+      x.instanceId === picked &&
+      (!bagFilter || category(x.templateId) === bagFilter),
+  );
   const worn = i && Object.values(p.equipped).includes(i.instanceId);
   const scroll = panel.querySelector(".slots")?.scrollTop ?? 0;
   const slot = i && item[i.templateId].equipSlot;
@@ -663,7 +850,17 @@ function character() {
       "/" +
       R.character.inventorySlots +
       "</h3>" +
-      slots(s, picked ?? "") +
+      (s.book?.river
+        ? row(
+            ...filters.map((v, n) =>
+              btn("filter:" + n, v, bagFilter === n ? "primary" : "").replace(
+                "<button",
+                '<button aria-label="篩選' + v + '"',
+              ),
+            ),
+          )
+        : "") +
+      slots(s, picked ?? "", bagFilter) +
       '<div class="picked" aria-live="polite">' +
       (i
         ? (item[i.templateId].equipSlot
@@ -675,9 +872,8 @@ function character() {
           i.quantity +
           (worn ? " · 裝備中" : "") +
           "</b>" +
-          (slot
-            ? compare(slot, worn ? null : i.instanceId)
-            : hint("藥材 · 可售予村民或贈予北境友人。"))
+          (slot ? compare(slot, worn ? null : i.instanceId) : "") +
+          (s.book?.river ? useItem(i, s) : "")
         : hint(
             b.items.length
               ? "點選格子查看物品。"
@@ -750,6 +946,24 @@ function lessons(teacher: string) {
   const html = Object.keys(s.player.arts)
     .map((id) => {
       const q = quote(s, id);
+      if (
+        s.book?.river?.change &&
+        q.teacher === teacher &&
+        s.actors[teacher].arts[id]
+      ) {
+        const l = lesson(s, teacher, id);
+        return block(
+          l.detail +
+            (!q.compatible
+              ? hint("兵器不符")
+              : !l.reason && q.eligible
+                ? row(
+                    btn("lesson:once." + id, "請教一次"),
+                    btn("lesson:up." + id, "請教至下一級 · " + l.count + " 點"),
+                  )
+                : ""),
+        );
+      }
       if (
         q.teacher !== teacher ||
         !q.eligible ||
@@ -856,11 +1070,13 @@ function arts() {
     );
   }
   const config = () =>
+    (s.book?.river ? btn("river:sets", "武學譜 · 三組配置") : "") +
     Object.entries(kinds)
       .map(([key, label]) => {
         const id = p.loadout[key as keyof typeof kinds];
         return block(
           `<span class="seal">${label}</span><b>${id ? name(id) : "未配置"}</b> ${id ? weapon(id) : ""}` +
+            (s.book?.river ? btn("river:slot:" + key, "更換" + label) : "") +
             (key === "internal" && p.arts["art.breath"]
               ? options("art.breath")
               : ""),
@@ -894,11 +1110,15 @@ function arts() {
         ids
           .filter((id) => art[id].category === key)
           .map((id) => {
-            const clan = clans.find((c) => "art." + c.id === id),
+            const clan = clans.find(
+                (c) => "art." + c.id === id || c.id === art[id].schoolId,
+              ),
               source = clan
                 ? clan.name + " · " + s.actors[clan.teacher].name
-                : "雲松武館";
-            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(notes[id.slice(4)])}${progress(id)}${art[id].moveIds.map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
+                : manuals[id]
+                  ? "江湖散傳"
+                  : "雲松武館";
+            return `<details class="folio"><summary>${label}　${name(id)} ${Object.values(p.loadout).includes(id) ? "· 已配置" : ""}</summary>${source}　${weapon(id)}${hint(manuals[id] ?? notes[id.slice(4)])}${progress(id)}${(repertoire[id] ?? art[id].moveIds).map((m) => move[m].name + (move[m].requiredLevel > p.arts[id].level ? "（" + move[m].requiredLevel + " 級開啟）" : "")).join("、")}${id === "art.breath" ? "" : options(id)}</details>`;
           })
           .join(""),
       )
@@ -936,6 +1156,12 @@ function arts() {
 }
 const pFavor = (id: string) => s.player.relationships[id] ?? 0;
 function person(id: string) {
+  if (s.book?.river?.visitors.includes(id)) {
+    selected = id;
+    hide();
+    void act("river:person:" + id);
+    return;
+  }
   selected = id;
   const a = s.actors[id],
     d = stats(s, a),
@@ -960,29 +1186,30 @@ function person(id: string) {
     return show(
       "npc",
       a.name,
-      block(
-        "<b>" +
-          person.clan.name +
-          " · " +
-          person.temper +
-          "</b><p>" +
-          person.past +
-          "。</p>" +
-          hint(
-            "氣血 " +
-              a.hp +
-              "/" +
-              d.hp +
-              "　攻 " +
-              d.atk +
-              "　防禦 " +
-              d.defense +
-              "　交情 " +
-              favour +
-              "　" +
-              bonds,
-          ),
-      ) +
+      scout(s, id) +
+        block(
+          "<b>" +
+            person.clan.name +
+            " · " +
+            person.temper +
+            "</b><p>" +
+            person.past +
+            "。</p>" +
+            hint(
+              "氣血 " +
+                a.hp +
+                "/" +
+                d.hp +
+                "　攻 " +
+                d.atk +
+                "　防禦 " +
+                d.defense +
+                "　交情 " +
+                favour +
+                "　" +
+                bonds,
+            ),
+        ) +
         (!closeBy
           ? btn("approach:" + id, "走近交談")
           : n.hostile
@@ -997,11 +1224,11 @@ function person(id: string) {
                       (b.teacher === id
                         ? b.heir
                           ? hint(
-                              "考校隨境界加深。考校每日首勝另計，外功與內功各得當級 " +
+                              "考校每日首勝另計。首次及距上次正課三小時後，外功與內功各得當級 " +
                                 assessmentRC2.externalPercent +
                                 "%、" +
                                 assessmentRC2.innerPercent +
-                                "% 熟練度。",
+                                "% 熟練度。期間複習只得八分之一。",
                             ) +
                             ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)
@@ -1043,6 +1270,7 @@ function person(id: string) {
         "/" +
         d.mp,
     ) +
+      scout(s, id) +
       (closeBy ? block(esc(talk[id])) : btn("approach:" + id, "走近交談")) +
       (closeBy
         ? C.quests
@@ -1121,23 +1349,25 @@ function settings() {
   show(
     "settings",
     "設定 · 存檔",
-    Object.entries({
-      quiet: "靜音（取消勾選即可聆聽）",
-      low: "低畫質",
-      reduced: "減少動態",
-      hat: "佩戴斗笠",
-    })
-      .map(
-        ([k, v]) =>
-          '<label><input type="checkbox" data-setting="' +
-          k +
-          '" ' +
-          (view.settings[k as keyof typeof view.settings] ? "checked" : "") +
-          ">　" +
-          v +
-          "</label>",
-      )
-      .join("") +
+    paperLink() +
+      (playing && kit(s) ? btn("leaf:all", "江湖指南") : "") +
+      Object.entries({
+        quiet: "靜音（取消勾選即可聆聽）",
+        low: "低畫質",
+        reduced: "減少動態",
+        hat: "佩戴斗笠",
+      })
+        .map(
+          ([k, v]) =>
+            '<label><input type="checkbox" data-setting="' +
+            k +
+            '" ' +
+            (view.settings[k as keyof typeof view.settings] ? "checked" : "") +
+            ">　" +
+            v +
+            "</label>",
+        )
+        .join("") +
       '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
       Object.entries({
         master: "總音量",
@@ -1180,6 +1410,10 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        has54 ? btn("pre54", "匯出江湖恩仇三版備份") : "",
+        has53 ? btn("pre53", "匯出江湖恩仇二版備份") : "",
+        has52 ? btn("pre52", "匯出江湖恩仇初版備份") : "",
+        has51 ? btn("pre51", "匯出升級前備份") : "",
         hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
         hasOriginal ? btn("original", "匯出升級前存檔") : "",
         revision > 1 ? btn("backup", "還原上一版") : "",
@@ -1453,7 +1687,9 @@ function exchange(t: Site, id: string, intro: string) {
               t.clan.finish +
               "。點到為止，" +
               (a.proof ? "再戰無獎。" : "首勝得 8 潛能。"),
-          ) + btn("battle:spar", "挑戰試煉", "red")
+          ) +
+          scout(s, id) +
+          btn("battle:spar", "挑戰試煉", "red")
         : t.stage
           ? btn("battle:spar", "友好切磋")
           : ""),
@@ -1545,6 +1781,18 @@ function localMap() {
   const marks: { name: string; action: string; xMm: number; zMm: number }[] =
     [];
   const job = tracked();
+  const aJob = goalOf(s);
+  if (aJob && aJob.place === id)
+    marks.push({ ...aJob, name: "◆ " + aJob.name, action: "routeJob" });
+  for (const x of figures(s))
+    if (x.id === "duty.escort") marks.push({ ...x, action: "duty" });
+  for (const x of wander(s))
+    if (x.id !== aJob?.who)
+      marks.push({
+        ...x,
+        name: x.name + " · " + x.activity,
+        action: "river:encounter:" + x.id,
+      });
   for (const n of Object.values(s.actors))
     if (n.locationId === id && present(s, n.id)) {
       const role =
@@ -1623,7 +1871,7 @@ function showMap() {
     tabs("chart", ["世界輿圖", "當地地圖"], +local) +
       (local
         ? localMap()
-        : `<div class="folio"><div>${diagram(s)}<div class="atlasKey"><i></i>通路　<i></i>未探　<i></i>引路　朱印所在</div></div><div class="mapAside"><div class="mapTools">${["－", "＋", "定位", "全圖", "重置"].map((v, i) => btn("lens:" + ["out", "in", "here", "all", "reset"][i], v)).join("")}</div><div class="atlasKey">所在 · ${loc[id].name}${d ? "　引路至" + loc[d].name : ""}</div><div id="route"></div>${local ? "" : "<h3>相鄰傳送陣</h3>" + row(...portals(id).map((g) => btn("travel:" + g.id, g.direction + " · " + loc[g.id].name))) + hint("世界種子 · " + esc(s.worldSeed))}</div></div>`) +
+        : `<div class="folio"><div><span id="mapSpot"></span><div class="atlasKey"><i></i>通路　<i></i>未探　<i></i>引路　朱印所在</div></div><div class="mapAside"><div class="mapTools">${["－", "＋", "定位", "全圖", "重置"].map((v, i) => btn("lens:" + ["out", "in", "here", "all", "reset"][i], v)).join("")}</div><div class="atlasKey">所在 · ${loc[id].name}${d ? "　引路至" + loc[d].name : ""}</div><div id="route"></div>${local ? "" : "<h3>相鄰傳送陣</h3>" + row(...portals(id).map((g) => btn("travel:" + g.id, g.direction + " · " + loc[g.id].name))) + hint("世界種子 · " + esc(s.worldSeed))}</div></div>`) +
       hint(
         loc[id].name +
           "　東西 " +
@@ -1631,22 +1879,36 @@ function showMap() {
           " 公尺 · 南北 " +
           areas[id].depth +
           " 公尺。",
-      ) +
-      "",
+      ),
+    false,
+    () => {
+      if (local) return;
+      const map = sheet(s);
+      panel.querySelector("#mapSpot")!.replaceWith(map);
+      zoomMap = controls(map, id, previewMap);
+      previewMap(preview || d || id);
+    },
   );
-  if (!local) {
-    zoomMap = controls(panel.querySelector("svg.atlas")!, id, previewMap);
-    previewMap(preview || d || id);
-  }
 }
 let pending: Input[] = [],
   arrivalHint = "";
 function send(input: Input) {
   if (input.type === "MoveTo") scrollFeed.close();
-  if (input.type === "StartCombat") $("#toast").hidden = true;
+  if (
+    input.type === "StartCombat" ||
+    (input.type === "Interact" && input.targetId.startsWith("j."))
+  )
+    $("#toast").hidden = true;
   pending.push(input);
 }
 function current() {
+  if (page === "guide" && s.activeCombat) hide();
+  else if (page === "guide" && s.actors[selected]?.id.startsWith("guide."))
+    person(selected);
+  if (page === "river") {
+    if (s.activeCombat) hide();
+    else riverPage();
+  }
   if (page === "visits") void act("visits");
   if (page === "map") showMap();
   if (page === "relic") itemPanel(examined);
@@ -1924,6 +2186,22 @@ function taskRows() {
         reward: "潛能 +5",
       });
     }
+  const j = duty(s),
+    a = j && goalOf(s);
+  if (j && a) {
+    const t = jobInfo(s, j.i, j.n);
+    list.unshift({
+      id: "duty",
+      stage: j.done ? 2 : 0,
+      target: a.who,
+      giver: s.actors[b.teacher].name,
+      title: t.title,
+      goal: j.note,
+      next: (j.done ? "交差 · " : "") + a.name,
+      reward: "貢獻 " + t.base + " 起",
+      dest: a.place,
+    });
+  }
   return list;
 }
 function tracked() {
@@ -1948,6 +2226,9 @@ function trackHUD() {
       (collapsed ? "＋ " : "－ ") + (d ? "引路 · " + loc[d].name : "行程"),
       "trackToggle",
     ) +
+      (kit(s)?.intro === 0 && collapsed
+        ? btn("leaf:0", "新手引導") + btn("skipGuide", "略過")
+        : "") +
       (collapsed
         ? ""
         : `<div>${loc[here].name} · ${q ? esc(q.title) : "未追蹤委託"}<br>${q ? esc(q.next) : ""}${goal ? "<br>往" + loc[goal].name + " · " + directions(goal) : ""}</div>` +
@@ -1968,6 +2249,7 @@ function tasks() {
     "tasks",
     "委託簿",
     tabs("jobs", names, taskTab) +
+      (duty(s) ? btn("duty", "師門差帖") : "") +
       (rows
         .map((q) =>
           block(
@@ -2040,7 +2322,71 @@ async function act(action: string) {
     id = args.join(":"),
     p = s.player,
     shopId = shopHere();
+  if (!playing) document.querySelector("#prologue")?.remove();
   switch (k) {
+    case "river":
+      if (s.activeCombat) return notify("請先結束交手");
+      if (paused && playing) paused = false;
+      if (page !== "river") sheets = [];
+      sheets.push({
+        path: page === "river" ? folio : "@" + page,
+        top: $("article").scrollTop,
+      });
+      folio = id;
+      riverPage();
+      $("article").scrollTop = 0;
+      return;
+    case "rename":
+      return act(
+        "do:rename:" +
+          id +
+          ":" +
+          Array.from(
+            new TextEncoder().encode(
+              ($("#set" + id) as HTMLInputElement).value.trim(),
+            ),
+            (b) => b.toString(16).padStart(2, "0"),
+          ).join(""),
+      );
+    case "warn": {
+      const label = Array.from(panel.querySelectorAll("button")).find(
+        (el) => el.dataset.act === action,
+      )?.textContent;
+      if (
+        !(await decision(
+          "確定要" +
+            label +
+            "？" +
+            (args[0] === "death"
+              ? "落敗折銀一成半、潛能一成、參戰熟練度半成，重傷五分鐘。勝者遭通緝，傷同門會被逐。"
+              : "此事無法撤銷。"),
+          "確定",
+        ))
+      )
+        return;
+      return act("do:" + id);
+    }
+    case "do":
+      if (paused || !s.book?.river) return notify("請先繼續行旅");
+      return send({
+        type: "Interact",
+        targetId: "j." + s.book!.river!.serial + ":" + id,
+      });
+    case "paper":
+      if (page !== "paper") paperParent = page === "settings";
+      document.querySelector("#prologue")?.remove();
+      show("paper", "江湖邸報 · 篇章回顧", paper(Number(id)));
+      $("article").scrollTop = 0;
+      return;
+    case "readpaper":
+      flag("read", true);
+      document
+        .querySelectorAll(".unread")
+        .forEach((el) => el.classList.remove("unread"));
+      return back();
+    case "skip":
+      document.querySelector("#prologue")?.remove();
+      return act(revision ? "continue" : "new");
     case "continue":
       return enter(s, true);
     case "new":
@@ -2137,9 +2483,25 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "pre54":
+    case "pre53":
+    case "pre52":
+    case "pre51":
     case "rc1":
     case "original": {
-      const old = await store.read(k === "rc1" ? "preRC2" : "preP5");
+      const old = await store.read(
+        k === "pre54"
+          ? "pre54"
+          : k === "pre53"
+            ? "pre53"
+            : k === "pre52"
+              ? "pre52"
+              : k === "pre51"
+                ? "pre51"
+                : k === "rc1"
+                  ? "preRC2"
+                  : "preP5",
+      );
       check(old, "沒有舊版備份");
       return transfer(old);
     }
@@ -2179,7 +2541,48 @@ async function act(action: string) {
       collapsed = !trackedId;
       prefs();
       return tasks();
+    case "inquire": {
+      const a = goalOf(s);
+      if (a)
+        return show(
+          "clue",
+          s.actors[selected].name,
+          hint(
+            "「你問的" +
+              esc(a.name) +
+              "，應去" +
+              loc[a.place].name +
+              "尋。若已離開，循差帖上的足跡再找。」",
+          ) +
+            btn("routeJob", "循跡前往") +
+            btn("duty", "翻閱差帖"),
+        );
+      return act("duty");
+    }
+    case "leaf":
+      show("handbook", "江湖指南", handbook(+id));
+      $("article").scrollTop = 0;
+      return;
+    case "finishGuide":
+    case "skipGuide":
+      if (kit(s)) kit(s)!.intro = 1;
+      void checkpoint();
+      if (k === "finishGuide") hide();
+      return;
+    case "duty":
+      if (duty(s)) return act("river:jobs:" + duty(s)!.i);
+      return tasks();
+    case "routeJob": {
+      if (!duty(s) || nearGoal(s)) return act("duty");
+      trackedId = "duty";
+      collapsed = false;
+      prefs();
+      hide();
+      arrivalHint = "差帖 · " + goalOf(s)?.name;
+      return act("do:event:guide");
+    }
     case "goTask": {
+      if (id === "duty") return act("routeJob");
       const q = taskRows().find((a) => a.id === id);
       if (!q) return tasks();
       trackedId = id;
@@ -2376,6 +2779,7 @@ async function act(action: string) {
         "行旅戰報",
         (result ? btn("result", "上回交手 · " + result.title, "red") : "") +
           btn("visits", "訪門 · 三派地誌", "primary") +
+          (kit(s) ? btn("leaf:all", "江湖指南") : "") +
           block(
             "<b>下一步</b><p>" +
               adviceSafe() +
@@ -2398,6 +2802,12 @@ async function act(action: string) {
         type: "SetLoadout",
         loadout: { ...p.loadout, external: id },
       });
+    case "filter":
+      bagFilter = +id;
+      picked = bag(s).items.find(
+        (v) => !bagFilter || category(v.templateId) === bagFilter,
+      )?.instanceId;
+      return character();
     case "slot": {
       check(
         bag(s).items.some((i) => i.instanceId === id),
@@ -2468,7 +2878,15 @@ document.onclick = (e) => {
   }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
-  if (busy && id !== "retreat" && id !== "halt" && !(playing && id === "map")) {
+  if (
+    busy &&
+    id !== "retreat" &&
+    id !== "halt" &&
+    !(
+      playing &&
+      (["map", "close", "do:speed"].includes(id) || id.startsWith("do:drink:"))
+    )
+  ) {
     notify("存檔中，請稍候");
     return;
   }
@@ -2487,13 +2905,26 @@ $("#scene").onclick = (e) => {
     else notify("請先停止修練");
     return;
   }
+  if (typeof hit === "string" && hit.startsWith("duty."))
+    return void act(hit === "duty.escort" ? "duty" : "routeJob");
+  if (typeof hit === "string" && hit.startsWith("wild."))
+    return void act("river:encounter:" + hit);
   if (typeof hit === "string" && hit.startsWith("guide.")) {
+    if (s.actors[hit]) {
+      person(hit);
+      return;
+    }
     const guide = guides.find((g) => g.id === hit);
+    selected = hit;
     if (guide)
       show(
         "guide",
         guide.name,
         block("「" + guide.line + "」") +
+          (s.book?.river
+            ? btn("do:meet:" + guide.id, "請留步 · 江湖往來") +
+              btn("do:spar:" + guide.id, "邀請切磋")
+            : "") +
           btn(
             "travel:" + guide.where,
             "前往" + loc[guide.where].name,
@@ -2582,7 +3013,10 @@ async function enter(next: GameSave, returning: boolean) {
     const backup =
       returning &&
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
-        (next.rulesVersion === 5 && !next.book?.study?.edition && !hasRC1))
+        (next.rulesVersion === 5 && !next.book?.river && !has51) ||
+        (next.book?.river && !next.book.river.change && !has52) ||
+        (next.book?.river?.change && !next.book.river.road && !has53) ||
+        (next.book?.river?.road && !next.book.river.road.rules && !has54))
         ? structuredClone(next)
         : undefined;
     s = activateRC2(
@@ -2590,6 +3024,10 @@ async function enter(next: GameSave, returning: boolean) {
         upgrade(openGates(expand(returning ? catchUp(next, wall()) : next))),
       ),
     );
+    // Keep the migration checkpoint separate from the first world outfitting.
+    rc3(rc2(s), returning);
+    if (!returning && kit(s)) kit(s)!.intro = 0;
+    bagFilter = 0;
     picked = undefined;
     if (!returning) {
       trackedId = "";
@@ -2597,10 +3035,17 @@ async function enter(next: GameSave, returning: boolean) {
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.rulesVersion === 5) hasRC1 = true;
-    else if (backup) hasOriginal = true;
+    if (returning) rc3(s);
+    if (backup?.book?.river?.road) has54 = true;
+    else if (backup?.book?.river?.change) has53 = true;
+    else if (backup?.book?.river) has52 = true;
+    else if (backup?.rulesVersion === 5) {
+      has51 = true;
+      if (!backup.book?.study?.edition) hasRC1 = true;
+    } else if (backup) hasOriginal = true;
     view.reset();
     playing = true;
+    if (s.book?.gates) sheet(s);
     cover.hidden = true;
     cover.replaceChildren();
     game.hidden = false;
@@ -2669,6 +3114,7 @@ async function frame(now: number) {
           s,
           inputs.map((x, j) => command(s, x, j)),
         );
+        if (!kit(s)?.rules && !s.activeCombat) rc3(rc2(s));
         duel.observe(s, events, before);
         if (
           inputs.some((c) => c.type !== "MoveTo") ||
@@ -2689,7 +3135,13 @@ async function frame(now: number) {
           $("#pad i").style.transform = "";
           if (!s.activeCombat && !events.length) {
             view.chime("travel");
-            if (!s.book?.destination)
+            const lead = goalOf(s),
+              wild = wander(s)[0];
+            if (lead?.place === s.player.locationId)
+              notify("差帖 · " + lead.name + "就在附近，點行程循跡。");
+            else if (wild && !s.book?.destination)
+              notify("路旁的" + wild.name + "正在" + wild.activity + "。");
+            else if (!s.book?.destination)
               notify(
                 "抵達" +
                   loc[s.player.locationId].name +
@@ -2701,8 +3153,21 @@ async function frame(now: number) {
           if (!errors.length) notify("已停步 · " + arrivalHint);
           arrivalHint = "";
         }
+        if (
+          !errors.length &&
+          inputs.some(
+            (c) => c.type === "Interact" && c.targetId.includes(":take:"),
+          ) &&
+          duty(s)
+        ) {
+          trackedId = "duty";
+          collapsed = false;
+          prefs();
+        }
         if (inputs.length) clearMissing();
         if (errors.length) notify(errors[0]);
+        else if (inputs.some((x) => x.type === "Equip" && x.slot === "weapon"))
+          notify("目前外功 · " + art[s.player.loadout.external!].name);
         else if (
           inputs.some(
             (c) =>
@@ -2788,6 +3253,16 @@ async function frame(now: number) {
           Math.floor(s.offlineActivity.elapsedEligibleMs / 1000),
         );
     }
+    if (page === "river" && folio.startsWith("jobs:")) {
+      const timer = panel.querySelector("#jobSeconds"),
+        m = duty(s);
+      if (timer && m) {
+        const seconds = String(
+          Math.max(0, Math.ceil((m.end - s.activeTick) / 20)),
+        );
+        if (timer.textContent !== seconds) timer.textContent = seconds;
+      }
+    }
     hud();
     if (!paused && shade.hidden) scrollFeed.advance(elapsed);
   }
@@ -2797,7 +3272,7 @@ async function frame(now: number) {
       s.worldSeed,
       s.activeTick % R.world.dayTicks >= R.world.dayTicks * 0.75,
     );
-    view.render(s, now);
+    if (page !== "map" || shade.hidden) view.render(s, now);
   }
   requestAnimationFrame(loop);
 }
@@ -2829,6 +3304,10 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  has54 = !!(await store.read("pre54"));
+  has53 = !!(await store.read("pre53"));
+  has52 = !!(await store.read("pre52"));
+  has51 = !!(await store.read("pre51"));
   hasRC1 = !!(await store.read("preRC2"));
   hasOriginal = !!(await store.read("preP5"));
   const entry = await store.read();

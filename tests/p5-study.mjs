@@ -41,7 +41,7 @@ try {
         a.level = 10;
         s.book.study.potential = 12;
       }
-      await p.goto("http://localhost:4173/");
+      await p.goto(process.env.QINGXI_URL ?? "http://localhost:4173/");
       await p.locator("#cover").waitFor();
       await p.setInputFiles("#file", {
         name: "sample.json",

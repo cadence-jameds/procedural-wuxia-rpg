@@ -392,6 +392,7 @@ export function walk(s: GameSave, a: ActorState, pace?: number) {
   if (m.nextWaypoint >= m.path.length) delete s.movement[a.id];
 }
 export function present(s: GameSave, id: string) {
+  if (id.startsWith("wild.") && s.book?.river?.duel?.id !== id) return false;
   return (
     !!s.actors[id]?.alive &&
     (id !== "npc.merchant" || s.regionEvents.visitor?.actorId === id)
