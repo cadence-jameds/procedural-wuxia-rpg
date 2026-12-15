@@ -1,5 +1,5 @@
-import {trial,plan,shifts} from "./rivals.ts";
-import {record} from "./tonic.ts"
+import { trial, plan, shifts } from "./rivals.ts";
+import { record } from "./tonic.ts";
 import { dutyBattle } from "./errand.ts";
 import { house, school, contest } from "./school.ts";
 import { achieve } from "./duties.ts";
@@ -205,7 +205,7 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     const special = legal.filter(core);
     const exposure = e.statuses.length > 0 || v.echo > s.activeTick;
     const chance =
-      (a!==s.player&&kit(s)!.phase===2?36:exposure ? 13 : 8) *
+      (a !== s.player && kit(s)!.phase === 2 ? 36 : exposure ? 11 : 6) *
       Math.max(1, ...special.map((m) => weights?.[m.id] ?? 1));
     const spend =
       ready &&
@@ -222,7 +222,8 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
         (m.powerBpByHit.reduce((u, v) => u + v, 0) + m.hitBonusBp * 2) /
         (12 + m.impactOffsetsTicks.at(-1)! + m.recoveryTicks);
       const rank =
-        merit *plan(s,a,e,m)*
+        merit *
+        plan(s, a, e, m) *
         tactics(s, a, m) *
         (weights?.[m.id] ?? 1) *
         (exposure && m.impactOffsetsTicks.length > 1 ? 1.4 : 1);
@@ -271,10 +272,11 @@ function exchange(s: GameSave, world: number): FightEvent[] {
   if (med) {
     med.ticks++;
     if (med.ticks === 1) med.total = Math.round(tempo(s) * 10000);
-    if(med.rules&&med.kind==="試煉"&&med.phase<2){
- const i=trial(e.id)
- if(i>=0&&e.hp*10<stats(s,e).hp*(med.phase?3:6))record(s,e.name+" · "+shifts[i][med.phase++])
- }
+    if (med.rules && med.kind === "試煉" && med.phase < 2) {
+      const i = trial(e.id);
+      if (i >= 0 && e.hp * 10 < stats(s, e).hp * (med.phase ? 3 : 6))
+        record(s, e.name + " · " + shifts[i][med.phase++]);
+    }
     if (med.foe) reserve(s);
     upkeep(s);
   }
@@ -313,7 +315,9 @@ function exchange(s: GameSave, world: number): FightEvent[] {
             ((stance(s, target)?.ward ?? 0) > t ? 1200 : 0) -
             (stance(s, target)
               ? target.loadout.lightness === "art.j23"
-                ? 450
+                ? med?.rules
+                  ? 180
+                  : 450
                 : target.loadout.lightness === "art.j33" &&
                     target.hp * 2 <= f.hp
                   ? 750
@@ -346,6 +350,12 @@ function exchange(s: GameSave, world: number): FightEvent[] {
             ? 112
             : 92
           : 100;
+      const ripple =
+        med?.rules &&
+        a.loadout.guard === "art.j04" &&
+        (stance(s, a)?.n ?? 0) >= 2
+          ? 750
+          : 0;
       const h = {
         ...hit({
           atk: d.atk,
@@ -357,6 +367,12 @@ function exchange(s: GameSave, world: number): FightEvent[] {
           power: Math.floor(
             ((m.powerBpByHit[i] +
               momentum(s, a, m) +
+              ripple +
+              (med?.rules &&
+              a.loadout.internal === "art.j12" &&
+              m.impactOffsetsTicks.length > 1
+                ? 500
+                : 0) +
               (extraMoves[m.id]?.includes("反擊") && a.hp * 2 <= d.hp
                 ? 3500
                 : 0)) *
@@ -624,9 +640,16 @@ function exchange(s: GameSave, world: number): FightEvent[] {
   }
   for (const a of [p, e]) clear(a);
   if (t - b.startedTick >= r.battleTimeoutTicks) return end("timeout");
-  if(med?.rules&&med.kind==="死鬥"&&e.combatPolicy==="defense"&&e.hp*8<stats(s,e).hp&&e.mp<12){
-    med.phase=3;record(s,e.name+"見勢不妙，抽身離去。")
-    return end("retreat")
+  if (
+    med?.rules &&
+    med.kind === "死鬥" &&
+    e.combatPolicy === "defense" &&
+    e.hp * 8 < stats(s, e).hp &&
+    e.mp < 12
+  ) {
+    med.phase = 3;
+    record(s, e.name + "見勢不妙，抽身離去。");
+    return end("retreat");
   }
   const fleeing = b.stateByActor[p.id] === "retreat";
   for (const q of b.actionQueue)

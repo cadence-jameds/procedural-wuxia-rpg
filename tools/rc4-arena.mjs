@@ -74,7 +74,7 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
       35,
       42,
       foe.level,
-      92,
+      96,
     ][j];
   const q = mirror ? 1 : "ABCD".indexOf(profile[0]),
     style = mirror ? 0 : Math.floor(z / 9) % 5;
@@ -87,12 +87,13 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
   river.change.style = style;
   const load = (a, n) => {
     const tied = n % 3;
+    const candidate = j === 12 && profile === "B";
     const path =
       n === 4
         ? [syllabus[1][1], syllabus[0][2], syllabus[2][3], syllabus[3][4]]
         : syllabus[n].slice(1);
     const ids =
-      mirror || q >= 2
+      mirror || q >= 2 || candidate
         ? path
         : [
             q === 0 ? "art.palm" : "art." + clans[tied].id,
@@ -111,7 +112,10 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
         level:
           !k || mirror
             ? L
-            : Math.max(1, Math.round(L * [0.25, 0.55, 0.9, 1][q])),
+            : Math.max(
+                1,
+                Math.round(L * [0.25, candidate ? 0.93 : 0.55, 0.9, 1][q]),
+              ),
         xp: 0,
       };
       a.loadout[slot] = id;
@@ -132,7 +136,7 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
     if (art[ids[0]].weaponTypes.includes("sword"))
       gear("g0q" + [1, 1, 2, 4][q]);
     gear("g5q" + [1, 1, 2, 4][q]);
-    if (q >= 2) {
+    if (q >= 2 || candidate) {
       gear("g10q" + (q === 3 ? 4 : 2));
       gear("g11q" + (q === 3 ? 4 : 2));
     }
@@ -178,9 +182,12 @@ export function sample(j, z, profile = "B", lvl = 0, left = z % 3, right = -1) {
         school(s, "lead", "duel", "");
       } else {
         // Boundary fixture: dormant qualifying arts keep succession legal.
-        p.arts[syllabus[c][0]]={level:60,xp:0}
-        p.arts[syllabus[c][2]].level=Math.max(45,p.arts[syllabus[c][2]].level)
-        school(s,"lead","duel","")
+        p.arts[syllabus[c][0]] = { level: 60, xp: 0 };
+        p.arts[syllabus[c][2]].level = Math.max(
+          45,
+          p.arts[syllabus[c][2]].level,
+        );
+        school(s, "lead", "duel", "");
       }
     } else if (j === 3 || j === 4) request(s, "spar", id, "");
     else {
