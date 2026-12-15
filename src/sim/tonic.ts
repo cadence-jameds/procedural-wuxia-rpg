@@ -1,4 +1,4 @@
-import {academy} from "./rivals.ts";
+import { academy } from "./rivals.ts";
 import { issue } from "./errand.ts";
 import type { GameSave } from "../content/types.ts";
 import { stats, bag } from "../core/math.ts";
@@ -97,8 +97,10 @@ export function rc3(s: GameSave) {
       } else m.note = "舊帖續辦，已重訂時限，可無損退帖";
     }
   }
-  if (j?.road && !s.activeCombat && !j.road.rules){
-    academy(s);Object.assign(j.road, { rules: 4, lastExam: -1, phase: 0 });}
+  if (j?.road && !s.activeCombat && !j.road.rules) {
+    academy(s);
+    Object.assign(j.road, { rules: 4, lastExam: -1, phase: 0 });
+  }
   return s;
 }
 export const kit = (s: GameSave) => s.book?.river?.road;
@@ -131,6 +133,14 @@ export function brewCost(n: number) {
     ? ["item.m7", "item.m3", "item.m" + (4 + (n % 3))]
     : ["item.m7", "item.m" + (n % 7)];
 }
+export function portions(s: GameSave, n: number) {
+  const j = s.book!.river!;
+  return j.road?.rules &&
+    remedy[n].pack === 6 &&
+    Object.values(j.kills).reduce((v, x) => v + x, 0) >= 10
+    ? 16
+    : remedy[n].pack;
+}
 export function supply(s: GameSave, key: string, n: number) {
   const a = remedy[n],
     d = kit(s)!,
@@ -138,7 +148,7 @@ export function supply(s: GameSave, key: string, n: number) {
     b = bag(s),
     here = s.player.locationId;
   check(a, "無此補品");
-  let count = a.pack;
+  let count = portions(s, n);
   if (key === "shop") {
     check(
       (here === "loc.valley" ||

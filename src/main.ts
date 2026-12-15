@@ -1153,11 +1153,11 @@ function person(id: string) {
                       (b.teacher === id
                         ? b.heir
                           ? hint(
-                              "考校隨境界加深。考校每日首勝另計，外功與內功各得當級 " +
+                              "考校每日首勝另計。首次及距上次正課三小時後，外功與內功各得當級 " +
                                 assessmentRC2.externalPercent +
                                 "%、" +
                                 assessmentRC2.innerPercent +
-                                "% 熟練度。",
+                                "% 熟練度。期間複習只得兩成。",
                             ) +
                             ((b.study?.examDay ?? b.sparDay) ===
                             Math.floor(s.activeTick / R.world.dayTicks)

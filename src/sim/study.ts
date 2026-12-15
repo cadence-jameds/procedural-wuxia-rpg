@@ -299,9 +299,14 @@ export function settleBattle(s: GameSave, outcome: string) {
       v.examDay = day;
       achieve(s, 5);
       const rates = v.edition === 2 ? assessmentRC2 : assessment;
-      give(0, rates.externalPercent);
-      give(3, rates.innerPercent);
-      title = "師門考校通過";
+      const road = b.river?.road,
+        tick = s.activeCombat!.startedTick;
+      const review =
+        road?.rules && road.lastExam >= 0 && tick - road.lastExam < 216000;
+      if (road?.rules && !review) road.lastExam = tick;
+      give(0, rates.externalPercent / (review ? 5 : 1));
+      give(3, rates.innerPercent / (review ? 5 : 1));
+      title = review ? "師門考校通過 · 複習" : "師門考校通過";
     } else {
       if (day === b.sparDay) return;
       b.sparDay = day;

@@ -1,7 +1,7 @@
 import { objective, attend } from "../src/sim/errand.ts";
 import { writeFileSync } from "node:fs";
 import { stats, bag } from "../src/core/math.ts";
-import { cost,training } from "../src/sim/study.ts";
+import { cost, training } from "../src/sim/study.ts";
 import { lesson } from "../src/sim/progression.ts";
 import { seasons, faculty, school, grade, gates } from "../src/sim/school.ts";
 import { duties, required, qualifications } from "../src/sim/duties.ts";
@@ -18,6 +18,7 @@ import { discover } from "../src/sim/visits.ts";
 import { inspect, order } from "../src/sim/chronicle.ts";
 import { step, command, equip, loadout } from "../src/sim/game.ts";
 import { rc3, supply, qty, kit, eat, reason } from "../src/sim/tonic.ts";
+const logs = ["門派,悟性,玩法,種子,時數,對手,武學等級,勝,經過秒,用藥,主修熟練"];
 const rows = [
   "門派,悟性,玩法,時數,主修,心法,貢獻,職位,差事,勝考校,行走秒,用藥支出,銀收入,野勝,戰數,調息秒,用藥數,支出占賞銀%,典賣收入,種子,閉關熟練,請教熟練,實戰熟練,考校熟練,藥鋪次數,餘銀",
 ];
@@ -33,13 +34,18 @@ const plans = [
   "四速用藥",
 ];
 function play(i, iq, mode, limit, world) {
-  const s = rc3(fresh(iq,world)),
+  const s = rc3(fresh(iq, world)),
     c = clans[i],
     list = faculty(i),
     main = "art." + c.id,
     inner = syllabus[i][2];
-  const gains=[0,0,0,0]
-  function xp(){let a=s.player.arts[main],n=a.xp;for(let k=1;k<a.level;k++)n+=cost(k);return n}
+  const gains = [0, 0, 0, 0];
+  function xp() {
+    let a = s.player.arts[main],
+      n = a.xp;
+    for (let k = 1; k < a.level; k++) n += cost(k);
+    return n;
+  }
   let pawn = 0,
     travel = 0,
     expense = 0,
@@ -149,21 +155,30 @@ function play(i, iq, mode, limit, world) {
       Math.round(rest / 20),
       used,
       +((expense * 100) / (earn || 1)).toFixed(2),
-      pawn,world,...gains,expense,bag(s).silver,
+      pawn,
+      world,
+      ...gains,
+      expense,
+      bag(s).silver,
     ].join(",");
     if (row !== rows.at(-1)) rows.push(row);
   }
   function study(key) {
     const id = list[f.tutor];
     visit(id);
-    const start=xp();while (!lesson(s, id, key).reason) {
+    const start = xp();
+    while (!lesson(s, id, key).reason) {
       school(s, "study", id, key);
       wait(10);
     }
-    gains[1]+=xp()-start
+    gains[1] += xp() - start;
   }
   function battle() {
-   const start=xp(), source=b.exam?3:2;
+    const start = xp(),
+      source = b.exam ? 3 : 2,
+      begin = s.activeTick,
+      opponent = s.activeCombat.actorIds[1],
+      rank = lv();
     let won = false;
     while (s.activeCombat) {
       s.activeTick++;
@@ -171,8 +186,25 @@ function play(i, iq, mode, limit, world) {
       for (const e of fight(s))
         if (e.type === "CombatEnded") won = e.outcome === "sparWin";
     }
-    gains[source]+=xp()-start;count++;
+    gains[source] += xp() - start;
+    count++;
     used += d.used;
+    if (process.env.FIGHTS)
+      logs.push(
+        [
+          c.name,
+          iq,
+          plans[mode],
+          world,
+          (begin / 72000).toFixed(3),
+          opponent,
+          rank,
+          +won,
+          (s.activeTick - begin) / 20,
+          d.used,
+          xp() - start,
+        ].join(","),
+      );
     return won;
   }
   function meditate(t) {
@@ -185,8 +217,10 @@ function play(i, iq, mode, limit, world) {
   }
   function train(t, k) {
     if (t > 0 && p.arts[k].level < 100) {
-      const start=xp();startActivity(s, k);
-      wait(t);gains[0]+=xp()-start;
+      const start = xp();
+      startActivity(s, k);
+      wait(t);
+      gains[0] += xp() - start;
       s.offlineActivity = null;
     }
   }
@@ -386,15 +420,19 @@ function play(i, iq, mode, limit, world) {
 }
 for (const mode of process.argv[2]?.split(",").map(Number) ??
   plans.map((_, i) => i))
-  for(const world of (process.env.SEEDS??"溪,煙雨").split(",")) for(const iq of (process.env.IQS??"10,13,16").split(",").map(Number))
-    for (let i = 0; i < 3; i++)
-      play(
-        i,
-        iq,
-        mode,
-        +(Number(process.argv[3]) || ([0, 5, 6].includes(mode) ? 320 : 200)),world,
-      );
+  for (const world of (process.env.SEEDS ?? "溪,煙雨").split(","))
+    for (const iq of (process.env.IQS ?? "10,13,16").split(",").map(Number))
+      for (let i = 0; i < 3; i++)
+        play(
+          i,
+          iq,
+          mode,
+          +(Number(process.argv[3]) || ([0, 5, 6].includes(mode) ? 320 : 200)),
+          world,
+        );
 writeFileSync(
   process.argv[4] ?? "docs/p51/RC4_GROWTH.csv",
   rows.join("\n") + "\n",
 );
+if (process.env.FIGHTS)
+  writeFileSync(process.env.FIGHTS, logs.join("\n") + "\n");

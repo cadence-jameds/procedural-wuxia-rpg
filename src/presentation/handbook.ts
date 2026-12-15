@@ -53,7 +53,7 @@ export function handbook(i: number) {
     ],
     [
       "拜師請益",
-      "石渡、白沙鎮、藥泉谷各有接引師父。拜師後完成兩封急信，請師父傳真傳。花潛能請教，到頂依名冊求引薦。考校當日首勝，外功得 " +
+      "石渡、白沙鎮、藥泉谷各有接引師父。拜師後完成兩封急信，請師父傳真傳。花潛能請教，到頂依名冊求引薦。考校當日首勝，距上回正課未滿三小時只得兩成。正課外功得 " +
         assessmentRC2.externalPercent +
         "%，心法得 " +
         assessmentRC2.innerPercent +

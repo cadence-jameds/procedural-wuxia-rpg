@@ -116,6 +116,9 @@ export function experience(s: GameSave, outcome: string) {
   const scale =
     (amount / 6000) *
     (won ? 1 : 0.07) *
+    (d.rules && a.id.startsWith("wild.") && gap <= 11
+      ? 1 + pressure * 0.29
+      : 1) *
     [1, 1, 1, 0.92, 0.35, 0.12][count.length] *
     (1 + 0.025 * (p.attributes.insight - 10)) *
     (1 - Math.max(0, gap - 11) * 0.075) *

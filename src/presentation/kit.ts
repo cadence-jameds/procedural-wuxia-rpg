@@ -6,6 +6,7 @@ import {
   qty,
   available,
   brewCost,
+  portions,
   issues,
 } from "../sim/tonic.ts";
 import { item } from "../content/data.ts";
@@ -58,12 +59,12 @@ export function medicine(s: GameSave, k: string) {
       link("kit", "藥囊") +
       line(
         "藥鋪 · " + bag(s).silver + " 兩",
-        "村鎮或藥泉谷每五分鐘補貨。珍藥限谷內煉藥五級以上購製。煉藥取雙份，門派兌換用可花費貢獻。",
+        "野外累計十勝，金創藥與回氣散改供十六份行裝包。村鎮或藥泉谷每五分鐘補貨。珍藥限谷內煉藥五級以上購製。煉藥取雙份，門派兌換用可花費貢獻。",
       ) +
       remedy
         .map((a) =>
           line(
-            a.name + " ×" + a.pack + " · 餘 " + available(s, a.n),
+            a.name + " ×" + portions(s, a.n) + " · 餘 " + available(s, a.n),
             a.desc +
               (a.rare ? " · 珍" : "") +
               "<br>" +
