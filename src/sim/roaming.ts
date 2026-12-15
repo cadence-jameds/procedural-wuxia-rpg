@@ -24,9 +24,14 @@ export function wander(s: GameSave) {
       if (!unlocked || j.cool[a.id] > t || (k >= 1600 && a.id !== j.errand))
         return [];
       const move = k < 400 || (k >= 850 && k < 1250),
-        angle = i * 1.57 + 0.65 + (z % 9) / 40,
+        angle =
+          i *
+            ((Math.PI * 2) /
+              foes51.filter((a) => a.place === p.locationId).length) +
+          0.65 +
+          (z % 9) / 40,
         travel = Math.min(1, k / 400, Math.max(0, (1250 - k) / 400)),
-        r = 3850 + travel * 2200;
+        r = 3400 + travel * 1500;
       const activity = move
         ? "巡行"
         : k < 850

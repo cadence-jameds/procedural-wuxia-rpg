@@ -6,15 +6,24 @@ import { pages } from "./wild.ts";
 import { house } from "./school.ts";
 import { give } from "./inventory.ts";
 import { potential } from "./study.ts";
+export const parcel = (n: number) =>
+  n < 21
+    ? "item.find" + n
+    : n === 31
+      ? "item.writ"
+      : n === 30
+        ? "item.order"
+        : "item.m" + (n - 21);
 export function find(s: GameSave, n: number) {
   const j = s.book!.river!,
     c = j.change;
   if (!c) return;
-  const id = "item.find" + n;
+  const id = parcel(n);
   if (give(s, id, 1)) j.notice += "　取得" + item[id].name;
   else {
-    c.pending[n] = Math.min(99, (c.pending[n] ?? 0) + 1);
+    c.pending[n] = Math.min(1e9, (c.pending[n] ?? 0) + 1);
     j.notice += "　行囊滿，請往遺珍簿領取。";
+    j.notice = j.notice.slice(-300);
   }
 }
 export function redeem(s: GameSave, n: number) {

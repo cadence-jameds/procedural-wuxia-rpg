@@ -1,4 +1,4 @@
-import { openRiver } from "../src/sim/river.ts";
+import { rc2 as openRiver } from "../src/sim/progression.ts";
 import { chromium } from "playwright-core";
 import { loc } from "../src/content/data.ts";
 import { traveler } from "./story-fixtures.mjs";

@@ -1,3 +1,4 @@
+import { parcel } from "./finds.ts";
 import { give } from "./inventory.ts";
 import { duties } from "./duties.ts";
 import { life, lifeAction, validateLife } from "./life.ts";
@@ -98,7 +99,7 @@ export function validateRiver(s: GameSave) {
       j.learned > 0 &&
       j.history.every((t) => typeof t === "string" && t.length <= 300) &&
       Object.entries(j.pages).every(
-        ([id, n]) => texts.includes(id) && integer(n, 30),
+        ([id, n]) => texts.includes(id) && integer(n, j.change ? 1e9 : 30),
       ) &&
       (!j.errand || foes51.some((a) => a.n < 15 && a.id === j.errand)) &&
       j.visitors.length <= 4 &&
@@ -125,7 +126,8 @@ export function validateRiver(s: GameSave) {
         c.memories.length <= 40 &&
         c.memories.every((x) => typeof x === "string" && x.length <= 260) &&
         Object.entries(c.pending).every(
-          ([id, n]) => integer(+id, 20) && String(+id) === id && integer(n, 99),
+          ([id, n]) =>
+            integer(+id, 31) && String(+id) === id && integer(n, 1e9),
         ) &&
         Object.entries(c.peers).every(
           ([id, v]) =>
@@ -228,7 +230,7 @@ export function operate(s: GameSave, input: string) {
   j.notice = "已記入行冊";
   if (key === "claim") {
     const c = j.change;
-    check(c && c.pending[+x] > 0 && give(s, "item.find" + x, 1), "請騰出空格");
+    check(c && c.pending[+x] > 0 && give(s, parcel(+x), 1), "請騰出空格");
     c.pending[+x]--;
     return;
   }

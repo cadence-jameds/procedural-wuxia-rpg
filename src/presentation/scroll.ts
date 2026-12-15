@@ -210,6 +210,13 @@ export function battleScroll(game: HTMLElement) {
     if (!b && finished) return true;
     const id = s.journal.at(-1)?.id ?? "";
     if (last !== id || !b) {
+      // An input scroll can land before the browser dispatches its scroll event.
+      if (
+        live &&
+        list.scrollTop < previous - 2 &&
+        list.scrollHeight - list.clientHeight - list.scrollTop > 8
+      )
+        hold();
       const start = last ? s.journal.findIndex((e) => e.id === last) + 1 : 0;
       for (const entry of s.journal.slice(start))
         if (

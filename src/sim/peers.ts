@@ -26,12 +26,11 @@ export function estimate(s: GameSave, id: string) {
   ];
 }
 export function member(s: GameSave, id: string) {
-  const a = s.actors[id],
-    j = s.book!.river!,
+  const j = s.book!.river!,
     roll = seed(s.worldSeed, id, j.generations[id] ?? 0);
   return {
     apt: 6 + (roll % 11),
-    xp: 0,
+
     credit: 0,
     rank: 0,
     fame: 0,
@@ -91,6 +90,20 @@ export function develop(s: GameSave) {
         (a.locationId !== s.player.locationId && slot % 4)
       )
         continue;
+      // A sword instructor needs a real, bound weapon instance in their own inventory.
+      if (t < 6 && i === 1 && !a.equipped.weapon) {
+        const inv = bag(s, a),
+          instanceId = "inst." + s.nextGlobalEventSeq++;
+        inv.items.push({
+          instanceId,
+          templateId: "item.sword",
+          quantity: 1,
+          boundFlag: true,
+          rolledModifiers: {},
+        });
+        a.equipped.weapon = instanceId;
+        a.loadout.external = "art.reed";
+      }
       for (let h = Math.max(q.last + 1, slot - 3); h <= slot; h++) {
         const roll = seed(s.worldSeed, h, id),
           k = roll % 6;

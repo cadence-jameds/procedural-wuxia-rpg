@@ -81,7 +81,15 @@ export function wild() {
 }
 export function pages(s: GameSave, a: string, n = 1) {
   const j = s.book!.river!;
-  j.pages[a] = Math.min(30, (j.pages[a] ?? 0) + n);
+  j.pages[a] = Math.min(j.change ? 1e9 : 30, (j.pages[a] ?? 0) + n);
+}
+export function summon(s: GameSave, a: (typeof foes51)[number]) {
+  visitor(
+    s,
+    a.id,
+    a.level,
+    ["art.j00", "art.j20", "art.j30", "art.j21", "art.j01"][a.n % 5],
+  );
 }
 export function wildAction(s: GameSave, key: string, x: string) {
   const p = s.player,
@@ -114,12 +122,7 @@ export function wildAction(s: GameSave, key: string, x: string) {
       delete s.actors[id];
       j.visitors.splice(j.visitors.indexOf(id), 1);
     }
-    visitor(
-      s,
-      x,
-      a.level,
-      ["art.j00", "art.j20", "art.j30", "art.j21", "art.j01"][a.n % 5],
-    );
+    summon(s, a);
     j.duel = { mode: "field", stake: 0, id: x };
     return startBattle(s, x, "spar", false);
   }
@@ -132,8 +135,8 @@ export function wildAction(s: GameSave, key: string, x: string) {
     const v = texts[seed(s.worldSeed, here, day(s)) % texts.length];
     pages(s, v);
     potential(s, 1);
-    find(s, 6 + (regions.indexOf(here) % 3));
-    return log(
+    const clue = 6 + (regions.indexOf(here) % 3);
+    log(
       s,
       loc[here].name +
         [" · 殘碑苔下", " · 古井石隙", " · 山客行囊"][
@@ -143,6 +146,7 @@ export function wildAction(s: GameSave, key: string, x: string) {
         art[v].name +
         "》殘頁。",
     );
+    return find(s, clue);
   }
   check(texts.includes(x), "無此秘籍");
   if (key === "read") {
@@ -206,7 +210,8 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
   if (!whole) pages(s, a.drop, full ? 3 : 1);
   const bonus = j.errand === id;
   if (bonus) {
-    give(s, "item.order", 1);
+    if (j.change) find(s, 30);
+    else give(s, "item.order", 1);
     j.errand = "";
     j.wins = Math.min(j.wins + 1, 999999);
   }
@@ -214,6 +219,7 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
   if (j.change) insight(s, id, a.level, true);
   else potential(s, bonus ? 4 : 1);
   const mat = item[a.resource] && give(s, a.resource, 1);
+  const pending = !mat && j.change;
   log(
     s,
     a.name +
@@ -223,5 +229,6 @@ export function wildResult(s: GameSave, id: string, win: boolean) {
       (bonus ? "，委託已交付" : "") +
       (mat ? "、得" + item[a.resource].name : ""),
   );
+  if (pending) find(s, 21 + regions.indexOf(a.place));
   if (a.elite) find(s, a.n >= 28 && a.n <= 30 ? 15 + a.n - 28 : 19 + (n % 2));
 }

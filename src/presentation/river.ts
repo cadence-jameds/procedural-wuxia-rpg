@@ -12,6 +12,7 @@ import { wander } from "../sim/roaming.ts";
 import { sources, finds } from "../content/goods.ts";
 import { estimate, standing } from "../sim/peers.ts";
 import { lesson } from "../sim/progression.ts";
+import { parcel } from "../sim/finds.ts";
 import { art, moves51 as move } from "../content/data.ts";
 import { manuals, kinds, extraMoves } from "../content/jiang.ts";
 import type { GameSave } from "../content/types.ts";
@@ -109,32 +110,48 @@ export function render(s: GameSave, path: string) {
   if (["life", "market", "store", "exchange"].includes(k))
     return market(s, k, x);
   if (k === "relics")
-    return finds
-      .map((name, n) =>
-        line(
-          name,
-          sources[n] +
-            (j.change?.pending[n]
-              ? op("claim:" + n, "領取 · 待領 " + j.change.pending[n])
-              : ""),
-        ),
-      )
-      .join("");
+    return (
+      Object.entries(j.change?.pending ?? {})
+        .filter(([n, q]) => +n > 20 && q)
+        .map(([n, q]) =>
+          line(item[parcel(+n)].name, op("claim:" + n, "領取 · 待領 " + q)),
+        )
+        .join("") +
+      finds
+        .map((name, n) =>
+          line(
+            name,
+            sources[n] +
+              (j.change?.pending[n]
+                ? op("claim:" + n, "領取 · 待領 " + j.change.pending[n])
+                : ""),
+          ),
+        )
+        .join("")
+    );
   if (k === "encounter") {
     const a = wander(s).find((v) => v.id === x);
     if (!a) return "那人已走遠，稍後再尋。";
-    const clan = regions.indexOf(a.place) - 4;
+    const clan = regions.indexOf(a.place) - 4,
+      preview = structuredClone(s);
+    summon(preview, a);
     return line(
       a.name + " · " + (a.master ? "隱士" : a.elite ? "精英" : "遊俠"),
-      (clans[clan]?.name + "地界").replace("undefined地界", "江湖散人") +
+      (clans[clan] ? clans[clan].name + "地界" : "江湖散人") +
         " · " +
         a.activity +
         " · " +
         a.level +
-        " 級 · 交手勝過 " +
-        (j.kills[x] ?? 0) +
-        " 次<br>線索 · " +
+        " 級 · " +
+        estimate(preview, x) +
+        "<br>" +
+        (j.errand === x ? "懸榜所尋 · " : "") +
+        (j.kills[x]
+          ? "舊日對手 · 你曾勝過此人 " + j.kills[x] + " 次"
+          : "尚無勝績") +
+        "<br>線索 · 《" +
         art[a.drop].name +
+        "》<br>" +
         op("hunt:" + x, "上前交手") +
         (a.n < 15
           ? op("order:" + x, j.errand === x ? "撤下委託" : "接下委託")
@@ -404,6 +421,11 @@ function roster(s: GameSave, i: number) {
         line(
           name(d.id),
           d.job +
+            " · " +
+            estimate(s, d.id) +
+            "<br>" +
+            safe(standing(s, d.id)) +
+            link("person:" + d.id, "查看人物") +
             (chief
               ? ["親傳", "執事", "長老"]
                   .map((a, n) => op("office:" + d.id + ":" + n, a))
@@ -516,7 +538,7 @@ function duels(s: GameSave, id: string) {
     "<br>"
   );
 }
-import { regions, texts, scrollId, foes51 } from "../sim/wild.ts";
+import { summon, regions, texts, scrollId, foes51 } from "../sim/wild.ts";
 import { bag } from "../core/math.ts";
 function wilderness(s: GameSave, k: string) {
   const j = s.book!.river!,
@@ -697,7 +719,9 @@ function compare(s: GameSave, skills: GameSave["player"]["loadout"]) {
       s.player.equipped.weapon ? "sword" : "unarmed",
     )
   )
-    return "兵器不符 · ";
+    return art[skills.external!].weaponTypes.includes("sword")
+      ? "兵器不符，請先佩劍。<br>"
+      : "此武學須徒手，請先卸劍。<br>";
   const a = stats(s),
     b = stats(s, { ...s.player, loadout: skills }),
     names = [

@@ -1,4 +1,4 @@
-import { openRiver } from "../src/sim/river.ts";
+import { rc2 as openRiver } from "../src/sim/progression.ts";
 import { activateRC2 } from "../src/sim/revision.ts";
 import { openStories } from "../src/sim/stories.ts";
 import { openGates } from "../src/sim/visits.ts";

@@ -1,3 +1,4 @@
+import { find } from "./finds.ts";
 import { achieve, qualifications, required } from "./duties.ts";
 import { instruct, patrol, ledger } from "./progression.ts";
 import { power, develop } from "./peers.ts";
@@ -202,7 +203,10 @@ export function school(s: GameSave, key: string, x: string, y: string) {
     f.support = Math.min(100, f.support + 3);
     if (f.service % 3 === 0)
       pages(s, syllabus[i][Math.floor(f.service / 3) % 5]);
-    if (f.service % 6 === 0) give(s, "item.writ", 1);
+    if (f.service % 6 === 0) {
+      if (v) find(s, 31);
+      else give(s, "item.writ", 1);
+    }
     if (!f.path) potential(s, 3);
     rememberBond(s, id, "協力巡值", 3);
     log(
@@ -212,6 +216,13 @@ export function school(s: GameSave, key: string, x: string, y: string) {
         (f.path ? "，潛能增一點。" : "，潛能增三點。"),
     );
   } else if (key === "mentor") {
+    if (v && t > f.tutor + 1 && close(s, x)) {
+      rememberBond(s, x, "越級拜師遭拒", -1);
+      return log(
+        s,
+        "輩分未合。請先拜入" + s.actors[list[f.tutor + 1]].name + "門下。",
+      );
+    }
     check(
       feeling(s, x).hate < 30 &&
         close(s, x) &&
@@ -270,8 +281,13 @@ export function school(s: GameSave, key: string, x: string, y: string) {
           (x === "inherit" && f.heir)),
       "尚未獲得傳位資格",
     );
-    if (v) v.mandate = v.scandal = false;
+    if (v) {
+      v.mandate = v.scandal = false;
+      v.ballots.unshift("長老議定，" + p.name + "接任掌門。");
+      v.ballots.splice(6);
+    }
     f.leader = me;
+    f.challenger = "";
     f.heir = false;
     log(s, "你接過" + clans[i].name + "掌門信印。");
   } else {

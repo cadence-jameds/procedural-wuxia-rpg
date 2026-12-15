@@ -237,8 +237,9 @@ function riverPage() {
   show(
     "river",
     titles[route] ?? issue.chapterTitle,
-    (q.notice ? '<p class="seal">' + safe(q.notice) + "</p>" : "") +
-      render(s, folio),
+    (q.notice && route !== "encounter"
+      ? '<p class="seal">' + safe(q.notice) + "</p>"
+      : "") + render(s, folio),
   );
 }
 function back() {
@@ -434,7 +435,11 @@ function hud() {
   set(
     $("#actions"),
     b
-      ? btn("retreat", "撤退", "red")
+      ? btn(
+          "retreat",
+          s.book?.river?.duel?.mode === "death" ? "告饒" : "撤退",
+          "red",
+        )
       : a
         ? btn(
             "arts",

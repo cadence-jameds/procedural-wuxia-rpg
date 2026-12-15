@@ -107,12 +107,20 @@ export function request(s: GameSave, mode: string, id: string, bet: string) {
     check(!stake || j.bouts[id] !== day(s), "今日與此人已有賭約");
   }
 
-  j.duel = { id, mode, stake };
-  startBattle(s, id, "spar", false);
+  if (
+    j.change &&
+    mode === "spar" &&
+    a.id !== "npc.master" &&
+    temper(s, id) === "謹慎" &&
+    v.hate >= 10
+  )
+    throw Error("對方心有戒備，請先化解舊怨。");
   if (j.change && stake) {
     const q = (j.change.peers[id] ??= member(s, id));
     check(q.silver >= stake, "對方拿不出這筆賭銀");
   }
+  j.duel = { id, mode, stake };
+  startBattle(s, id, "spar", false);
   if (stake) j.bouts[id] = day(s);
 }
 export function result(s: GameSave, outcome: string) {
@@ -132,7 +140,13 @@ export function result(s: GameSave, outcome: string) {
   }
   if (mode === "spar") settleBattle(s, outcome);
   else delete b.study!.match;
-  if (!win && !loss) return;
+  if (!win && !loss) {
+    if (mode === "death") {
+      rememberBond(s, id, "生死關頭求饒", -5);
+      log(s, "你抱拳告饒，趁隙脫身。");
+    }
+    return;
+  }
   if (mode === "wager") {
     if (j.change && stake) j.change.peers[id].silver += win ? -stake : stake;
     inv.silver += win ? stake : -stake;

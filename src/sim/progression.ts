@@ -8,7 +8,6 @@ import { faculty } from "./school.ts";
 import { levelCap, grantCredit } from "./school.ts";
 import { openRiver, day } from "./river.ts";
 export const ledger = () => ({
-  merit: 0,
   rank: 0,
   missions: 0,
   approval: 0,
@@ -130,11 +129,14 @@ export function instruct(s: GameSave, teacher: string, id: string, up = false) {
   else grant(s, id, Math.min(n * q.rate, cost(q.l) - s.player.arts[id].xp));
   return n;
 }
+export const rewardBand = (total: number) =>
+  limits.filter((x) => x <= total).length - 1;
 export const contribution = [875, 438, 146, 195, 97, 109, 88, 61, 55];
 export function patrol(s: GameSave, i: number) {
   const f = s.book!.river!.halls[i],
     v = f.path!,
-    earned = Math.floor(contribution[v.rank] * 0.12) * (f.posted ? 2 : 1);
+    earned =
+      Math.floor(contribution[rewardBand(f.total)] * 0.12) * (f.posted ? 2 : 1);
   grantCredit(f, earned);
   f.next = s.activeTick + 6000;
   potential(s, 1);

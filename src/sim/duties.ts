@@ -8,7 +8,7 @@ import { rememberBond } from "./bonds.ts";
 import { itinerary } from "../world/portals.ts";
 import { close } from "./game.ts";
 import { potential } from "./study.ts";
-import { contribution } from "./progression.ts";
+import { rewardBand, contribution } from "./progression.ts";
 import { bag } from "../core/math.ts";
 export const commissions = [
   "巡察山門",
@@ -61,7 +61,7 @@ export function job(s: GameSave, i: number, n: number) {
     hint,
     distance,
     base: Math.round(
-      contribution[v.rank] * (0.75 + risk * 0.1 + distance * 0.04),
+      contribution[rewardBand(f.total)] * (0.75 + risk * 0.1 + distance * 0.04),
     ),
   };
 }
@@ -82,6 +82,7 @@ export function qualifications(
   return lead
     ? [
         ["副掌門", v.rank, 8],
+        ["傳位功績", f.total, 84000],
         ["親傳", f.tutor, 5],
         ["本門外功", lvl, 60],
         ["本門內功", a[syllabus[i][2]]?.level ?? 0, 45],
@@ -113,7 +114,7 @@ export function achieve(s: GameSave, code: number) {
     if (code === 5) v.exam = Math.min(999, v.exam + 1);
     grantCredit(
       s.book!.river!.halls[i],
-      Math.ceil(contribution[v.rank] * 0.15),
+      Math.ceil(contribution[rewardBand(s.book!.river!.halls[i].total)] * 0.15),
     );
   }
   if (v.work?.n === code || (code === 10 && v.work?.n === 7))
@@ -177,7 +178,10 @@ export function duties(s: GameSave, key: string, x: string) {
     f.strikes = 0;
   }
   if (n === 10 && v.crisis >= 2) v.mandate = true;
-  if (n === 9 && v.crisis >= 3) v.scandal = true;
+  if (n === 9 && v.crisis >= 3 && !v.scandal) {
+    v.scandal = true;
+    log(s, "調閱門中舊帳，掌門私扣賑銀，眾長老願另推賢能。");
+  }
   grantCredit(f, reward);
   potential(s, 4 + Math.floor(d.risk / 2));
   rememberBond(
