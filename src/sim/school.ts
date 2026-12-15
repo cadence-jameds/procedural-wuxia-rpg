@@ -1,4 +1,5 @@
 import { find } from "./finds.ts";
+import { request } from "./honor.ts";
 import { achieve, qualifications, required } from "./duties.ts";
 import { instruct, patrol, ledger } from "./progression.ts";
 import { power, develop } from "./peers.ts";
@@ -96,7 +97,7 @@ export function establish(s: GameSave) {
     });
   });
 }
-function contest(s: GameSave, i: number, enter: boolean) {
+export function contest(s: GameSave, i: number, enter: boolean) {
   const f = s.book!.river!.halls[i],
     p = s.player;
   const list = faculty(i)
@@ -147,7 +148,7 @@ export function seasons(s: GameSave) {
   develop(s);
   if (s.activeTick % R.world.dayTicks || !s.book?.river) return;
   s.book.river.halls.forEach((f, i) => {
-    if (day(s) > f.season) contest(s, i, false);
+    if (!s.activeCombat && day(s) > f.season) contest(s, i, false);
   });
 }
 export function school(s: GameSave, key: string, x: string, y: string) {
@@ -267,6 +268,16 @@ export function school(s: GameSave, key: string, x: string, y: string) {
       day(s) >= f.season || (rank === 9 && day(s) > f.hosted),
       "本期大比已結束",
     );
+    if (j.road) {
+      const opponent = list[1];
+      check(
+        close(s, opponent),
+        "請到" + s.actors[opponent].name + "身邊參加大比",
+      );
+      request(s, "spar", opponent, "");
+      j.road.kind = "大比";
+      return;
+    }
     f.hosted = day(s);
     contest(s, i, true);
     achieve(s, 6);
@@ -281,6 +292,12 @@ export function school(s: GameSave, key: string, x: string, y: string) {
           (x === "inherit" && f.heir)),
       "尚未獲得傳位資格",
     );
+    if (j.road && x === "duel" && j.road.kind !== "得印") {
+      check(close(s, f.leader), "請至掌門身邊比武");
+      request(s, "spar", f.leader, "");
+      j.road.kind = "爭掌";
+      return;
+    }
     if (v) {
       v.mandate = v.scandal = false;
       v.ballots.unshift("長老議定，" + p.name + "接任掌門。");

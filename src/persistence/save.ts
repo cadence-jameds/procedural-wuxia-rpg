@@ -422,6 +422,9 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   if (b) {
+    const now = book?.river?.road
+      ? b.startedTick + book.river.road.ticks
+      : s.activeTick;
     const e = s.actors[b.actorIds[1]];
     check(
       b.actorIds[0] === p.id &&
@@ -433,12 +436,14 @@ export function migrateSave(raw: unknown, target = 1) {
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
         (b.stateByActor[p.id] !== "retreat" ||
-          b.retreatDeadlineByActor[p.id] > s.activeTick) &&
+          b.retreatDeadlineByActor[p.id] > now) &&
         b.startedTick <= s.activeTick &&
         b.actorIds.every(
           (id) =>
             b.cooldowns[id] &&
-            Object.keys(b.cooldowns[id]).every((k) => move[k]) &&
+            Object.keys(b.cooldowns[id]).every(
+              (k) => move[k] || (book?.river?.road && k === "beat"),
+            ) &&
             b.stateByActor[id] &&
             b.approachDeadlineByActor[id] !== undefined &&
             b.practiceGainByActor[id] !== undefined,
@@ -466,14 +471,14 @@ export function migrateSave(raw: unknown, target = 1) {
           q.hitBitmap < 2 ** m.impactOffsetsTicks.length &&
           q.actorId !== q.targetId &&
           [q.actorId, q.targetId].every((id) => b.actorIds.includes(id)) &&
-          q.startTick <= s.activeTick &&
-          q.recoveryEndTick > s.activeTick &&
+          q.startTick <= now &&
+          q.recoveryEndTick > now &&
           q.paidMp === m.mpCost &&
           q.hitTicks.length === m.impactOffsetsTicks.length &&
           q.hitTicks.every(
             (v, i) =>
               v === m.impactOffsetsTicks[i] + q.startTick &&
-              Boolean(q.hitBitmap & (1 << i)) === v <= s.activeTick,
+              Boolean(q.hitBitmap & (1 << i)) === v <= now,
           ) &&
           q.recoveryEndTick === q.hitTicks.at(-1)! + m.recoveryTicks,
         "戰鬥排程錯誤",

@@ -23,7 +23,15 @@ export function policy(s: GameSave, a: ActorState, m: Move) {
   if (!c) return 1;
   const v = c.flow[a.id],
     t = techniques[m.id]?.type,
-    style = a === s.player ? c.style : 0;
+    style =
+      a === s.player
+        ? c.style
+        : ((
+            { 精英: 1, 隱士: 3, 試煉: 2, 大比: 3, 爭掌: 2 } as Record<
+              string,
+              number
+            >
+          )[s.book?.river?.road?.kind ?? ""] ?? 0);
   const base = [
     1,
     1 + m.mpCost / 9,

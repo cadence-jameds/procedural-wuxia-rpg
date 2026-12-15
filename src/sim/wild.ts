@@ -123,6 +123,14 @@ export function wildAction(s: GameSave, key: string, x: string) {
       j.visitors.splice(j.visitors.indexOf(id), 1);
     }
     summon(s, a);
+    if (j.road && a.elite)
+      bag(s, s.actors[x]).items.push({
+        templateId: "item.rx0",
+        quantity: 1,
+        rolledModifiers: {},
+        boundFlag: true,
+        instanceId: "inst." + s.nextGlobalEventSeq++,
+      });
     j.duel = { mode: "field", stake: 0, id: x };
     return startBattle(s, x, "spar", false);
   }

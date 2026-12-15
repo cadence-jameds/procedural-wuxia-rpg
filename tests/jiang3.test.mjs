@@ -86,3 +86,46 @@ test("自動只用非珍，保留量，切磋禁用，戰鬥三次", () => {
   assert.equal(k.used, 3);
   assert.equal(qty(t, "item.rx3"), 3);
 });
+import { fight } from "../src/sim/combat.ts";
+test("同種子三速戰中存讀，世界只走真實前景步數", async () => {
+  const runs = [];
+  for (const speed of [1, 2, 4]) {
+    let s = rc3(fresh());
+    at(s, "loc.valley");
+    Object.assign(kit(s), { speed, auto: true, hp: 65 });
+    give(s, "item.rx0", 15);
+    s.book.river.kills["wild.n7"] = 1;
+    wildAction(s, "hunt", "wild.n31");
+    const events = [];
+    let n = 0;
+    while (s.activeCombat) {
+      const result = step(s);
+      events.push(
+        ...result.events.map((e) => [
+          e.type,
+          e.moveId,
+          e.result,
+          e.appliedDamage,
+          e.outcome,
+          e.tick,
+        ]),
+      );
+      n++;
+      if (n === 8) s = await unpack(await pack(s));
+    }
+    assert.equal(s.activeTick, n);
+    assert.equal(n, Math.ceil(kit(s).ticks / speed));
+    runs.push([
+      events,
+      s.player.hp,
+      s.player.mp,
+      kit(s).spent,
+      s.player.arts,
+      s.book.river.kills,
+      bag(s).silver,
+      bag(s).items.map((x) => [x.templateId, x.quantity]),
+    ]);
+  }
+  assert.deepEqual(runs[0], runs[1]);
+  assert.deepEqual(runs[1], runs[2]);
+});

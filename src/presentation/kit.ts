@@ -14,16 +14,19 @@ import { line, op, link } from "./river.ts";
 const labels = ["氣血", "內力", "解厄"];
 export function quick(s: GameSave) {
   const d = kit(s)!;
-  return s.activeCombat
-    ? d.slots
-        .map((n, i) =>
-          op(
-            "drink:" + n,
-            labels[i] + (reason(s, n) || " ×" + qty(s, remedy[n].id)),
-          ),
-        )
-        .join("")
-    : link("kit", "藥囊");
+  return (
+    op("speed", "×" + d.speed) +
+    (s.activeCombat
+      ? d.slots
+          .map((n, i) =>
+            op(
+              "drink:" + n,
+              labels[i] + (reason(s, n) || " ×" + qty(s, remedy[n].id)),
+            ),
+          )
+          .join("")
+      : link("kit", "藥囊"))
+  );
 }
 export function rxItem(n: number) {
   const a = remedy[n];

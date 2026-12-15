@@ -317,7 +317,7 @@ function roster(s: GameSave, i: number) {
             op(
               "contest",
               day(s) >= f.season
-                ? "參加大比"
+                ? "參加大比 · 找" + name(list[1])
                 : chief
                   ? "加開大比"
                   : "下期 · 第" + (f.season + 1) + "日",

@@ -256,6 +256,10 @@ export function operate(s: GameSave, input: string) {
   );
   j.serial++;
   j.notice = "已記入行冊";
+  if (key === "speed" && j.road) {
+    j.road.speed = j.road.speed === 4 ? 1 : j.road.speed * 2;
+    return;
+  }
   if (
     j.road &&
     ["drink", "assign", "dose", "shop", "brewRx", "barter"].includes(key)

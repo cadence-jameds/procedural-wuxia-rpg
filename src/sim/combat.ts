@@ -1,3 +1,6 @@
+import { house, school, contest } from "./school.ts";
+import { achieve } from "./duties.ts";
+import { tempo, reserve } from "./tempo.ts";
 import { prepare, kit, upkeep, allowed } from "./tonic.ts";
 import { repertoire, family } from "../content/scrolls.ts";
 import {
@@ -143,7 +146,9 @@ export function retreat(s: GameSave) {
     p = s.player;
   check(b && b.stateByActor[p.id] !== "retreat", "無法撤退");
   b.stateByActor[p.id] = "retreat";
-  b.retreatDeadlineByActor[p.id] = s.activeTick + r.retreatTimeoutTicks;
+  b.retreatDeadlineByActor[p.id] =
+    (kit(s) ? b.startedTick + kit(s)!.ticks : s.activeTick) +
+    r.retreatTimeoutTicks;
   for (const a of b.actionQueue) if (a.actorId === p.id) a.cancelled = true;
 }
 export function choose(s: GameSave, a: ActorState, e: ActorState) {
@@ -193,7 +198,22 @@ export function choose(s: GameSave, a: ActorState, e: ActorState) {
     options.find((m) => !m.mpCost && !m.cooldownTicks)
   );
 }
-export function fight(s: GameSave): FightEvent[] {
+export function fight(s: GameSave) {
+  const med = kit(s),
+    world = s.activeTick;
+  if (!med) return exchange(s, world);
+  const out: FightEvent[] = [];
+  try {
+    for (let i = 0; i < med.speed && s.activeCombat; i++) {
+      s.activeTick = s.activeCombat.startedTick + med.ticks + 1;
+      out.push(...exchange(s, world));
+    }
+  } finally {
+    s.activeTick = world;
+  }
+  return out;
+}
+function exchange(s: GameSave, world: number): FightEvent[] {
   const b = s.activeCombat!,
     t = s.activeTick,
     p = s.player,
@@ -202,6 +222,8 @@ export function fight(s: GameSave): FightEvent[] {
   const med = kit(s);
   if (med) {
     med.ticks++;
+    if (med.ticks === 1) med.total = tempo(s);
+    if (med.foe) reserve(s);
     upkeep(s);
   }
   function header() {
@@ -272,26 +294,43 @@ export function fight(s: GameSave): FightEvent[] {
             ? 112
             : 92
           : 100;
-      const h = hit({
-        atk: d.atk,
-        defense:
-          f.defense +
-          (stance(s, target) && target.loadout.external === "art.j00" ? 3 : 0),
-        power: Math.floor(
-          ((m.powerBpByHit[i] +
-            momentum(s, a, m) +
-            (extraMoves[m.id]?.includes("反擊") && a.hp * 2 <= d.hp
-              ? 3500
-              : 0)) *
-            factor) /
-            100,
-        ),
-        threshold,
-        draws: roll.draws,
-        hp: hpBefore,
-        spar: b.mode === "spar",
-      });
+      const h = {
+        ...hit({
+          atk: d.atk,
+          defense:
+            f.defense +
+            (stance(s, target) && target.loadout.external === "art.j00"
+              ? 3
+              : 0),
+          power: Math.floor(
+            ((m.powerBpByHit[i] +
+              momentum(s, a, m) +
+              (extraMoves[m.id]?.includes("反擊") && a.hp * 2 <= d.hp
+                ? 3500
+                : 0)) *
+              factor) /
+              100,
+          ),
+          threshold,
+          draws: roll.draws,
+          hp: med ? 1e7 : hpBefore,
+          spar: b.mode === "spar",
+        }),
+      };
       result = h.result;
+      if (med) {
+        h.hpAfter = hpBefore;
+      }
+      if (med && h.appliedDamage) {
+        // Crossed guards absorb less as reserves run low. Gap, timing and footwork matter.
+        const rate = med.total / (1 + Math.min(0.65, (med.total - 1) * 0.14)),
+          fatigue = 1 + Math.max(0, med.ticks - 1200) / 1700;
+        h.appliedDamage = Math.min(
+          hpBefore - (b.mode === "spar" ? 1 : 0),
+          Math.max(1, Math.round((h.appliedDamage * fatigue) / rate)),
+        );
+        h.hpAfter = hpBefore - h.appliedDamage;
+      }
       target.hp = h.hpAfter;
       detail = change(s, a, target, m, result, h.appliedDamage);
       if (
@@ -385,13 +424,36 @@ export function fight(s: GameSave): FightEvent[] {
           ? e.id
           : null;
     events.push({ ...header(), type: "CombatEnded", outcome, winnerId });
+    s.activeTick = world;
     if (outcome === "defeat") {
       p.locationId = nearest(p, true).id;
       Object.assign(p, anchor(p.locationId));
       p.hp = Math.max(1, Math.floor((stats(s).hp * r.recoveryHpBp) / 10000));
       s.regenCarries.hp = 0;
     }
-    if (s.book?.river?.duel) honorResult(s, outcome);
+    if (med && ["大比", "爭掌"].includes(med.kind)) {
+      const j = s.book!.river!,
+        i = house(s),
+        f = j.halls[i];
+      j.duel = null;
+      delete s.book!.study!.match;
+      const won = outcome === "sparWin";
+      if (med.kind === "大比") {
+        f.hosted = Math.floor(world / R.world.dayTicks);
+        contest(s, i, won);
+        if (won) {
+          f.champ = p.id;
+          f.path!.ballots[0] =
+            "決賽勝出 · " + p.name + "　" + f.path!.ballots[0];
+        }
+        if (won || outcome === "sparLoss") achieve(s, 6);
+      } else if (won) {
+        med.kind = "得印";
+        school(s, "lead", "duel", "");
+        med.kind = "爭掌";
+      }
+      j.notice = med.kind + (won ? "勝出" : "失利");
+    } else if (s.book?.river?.duel) honorResult(s, outcome);
     else if (finishVisit(s, outcome)) delete s.book!.study!.match;
     else if (s.book?.study) settleBattle(s, outcome);
     else if (
@@ -524,6 +586,7 @@ export function fight(s: GameSave): FightEvent[] {
       continue;
     const v = stance(s, a);
     if (v && v.freeze > t) continue;
+    if (med && (b.cooldowns[id]["beat"] ?? 0) > t) continue;
     if (v?.n && family(a.loadout.external!) === 1 && t - v.last > 55) {
       v.last = t;
       v.n--;
@@ -548,6 +611,12 @@ export function fight(s: GameSave): FightEvent[] {
     a.mp -= m.mpCost - refund;
     if (v) v.used += m.mpCost - refund;
     b.cooldowns[id][m.id] = t + m.cooldownTicks;
+    if (med)
+      b.cooldowns[id].beat =
+        t +
+        m.impactOffsetsTicks.at(-1)! +
+        m.recoveryTicks +
+        Math.round(Math.min(0.65, (med.total - 1) * 0.14) * 16);
     b.stateByActor[id] = "windup";
     const actionSeq = ++b.actionSeq,
       actionId = b.battleId + "." + actionSeq,
