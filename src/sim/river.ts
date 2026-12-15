@@ -1,4 +1,4 @@
-import { attend } from "./errand.ts";
+import { attend, objective, nearGoal } from "./errand.ts";
 import { pharmacy, type Road } from "./tonic.ts";
 import { parcel } from "./finds.ts";
 import { give } from "./inventory.ts";
@@ -129,7 +129,7 @@ export function validateRiver(s: GameSave) {
         d.practice.every((x) => Number.isFinite(x) && x >= 0) &&
         Number.isFinite(d.budget) &&
         d.budget >= 0 &&
-        d.budget <= 2 &&
+        d.budget <= 12000 &&
         d.history.length <= 18 &&
         d.history.every((x) => typeof x === "string") &&
         (!d.food ||
@@ -201,7 +201,9 @@ export function validateRiver(s: GameSave) {
         c.memories.every((x) => typeof x === "string" && x.length <= 260) &&
         Object.entries(c.pending).every(
           ([id, n]) =>
-            integer(+id, 31) && String(+id) === id && integer(n, 1e9),
+            integer(+id, j.road ? 51 : 31) &&
+            String(+id) === id &&
+            integer(n, 1e9),
         ) &&
         Object.entries(c.peers).every(
           ([id, v]) =>
@@ -292,7 +294,13 @@ export function validateRiver(s: GameSave) {
     );
 }
 export function operate(s: GameSave, input: string) {
-  const [serial, key, x, y] = input.split(":"),
+  const [serial, action, x, y] = input.split(":"),
+    key =
+      action === "canceljob"
+        ? "cancelJob"
+        : action === "brewrx"
+          ? "brewRx"
+          : action,
     b = s.book!,
     j = b.river,
     p = s.player;
@@ -315,6 +323,8 @@ export function operate(s: GameSave, input: string) {
   )
     return pharmacy(s, key, x, y);
   if (j.road && key === "event") return attend(s, x);
+  if (key === "hunt" && j.road?.mission && objective(s)?.who === x)
+    check(nearGoal(s), "目標正在附近，請循差帖走近再交手");
   if (key === "claim") {
     const c = j.change;
     check(c && c.pending[+x] > 0 && give(s, parcel(+x), 1), "請騰出空格");

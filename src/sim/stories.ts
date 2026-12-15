@@ -3,7 +3,7 @@ import { check, R } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 import { bag, stats } from "../core/math.ts";
 import { distance2 } from "../world/world.ts";
-import { give as giftRx } from "./inventory.ts";
+import { find } from "./finds.ts";
 import { potential } from "./study.ts";
 import { letter } from "./chronicle.ts";
 
@@ -252,7 +252,7 @@ export function story(s: GameSave, id: string) {
     "奇遇已記或距離太遠",
   );
   v.choices[a.k] = n;
-  if (s.book?.river?.road) giftRx(s, n === 1 ? "item.rx7" : "item.rx3", 1);
+  if (s.book?.river?.road) find(s, n === 1 ? 39 : 35);
   letter(s, "行記添了一頁《" + a.event[n][1] + "》。");
 }
 export function finishVisit(s: GameSave, outcome: string) {

@@ -164,3 +164,52 @@ test("舊帖承接保留已核的進度，重讀不重發", async () => {
   duties(s, "deliver", "");
   assert.throws(() => duties(s, "deliver", ""));
 });
+test("非整倍率與追擊、前役餘額可逐段存讀，戰報按場隔離", async () => {
+  for (const speed of [1, 2, 4]) {
+    let s = rc3(begin(0));
+    for (const id of ["wild.n7", "wild.n16"]) {
+      s.player.arts[s.player.loadout.external].level = 20;
+      at(s, "loc.valley");
+      s.player.hp = stats(s).hp;
+      kit(s).speed = speed;
+      wildAction(s, "hunt", id);
+      const b = s.activeCombat.battleId;
+      let n = 0;
+      while (s.activeCombat) {
+        if (n === 0) s.actors[id].xMm += 4100;
+        const r = step(s);
+        if (n++ % 11 === 0 || !s.activeCombat) s = await unpack(await pack(s));
+        for (const e of r.events)
+          assert(
+            s.journal.some(
+              (x) => x.eventRef === e.eventId && x.params.battle === b,
+            ),
+          );
+      }
+    }
+  }
+});
+
+import { find } from "../src/sim/finds.ts";
+test("正式互動指令可退帖、煉藥，滿囊補品暫存再領", async () => {
+  const s = rc3(begin(0));
+  assert.deepEqual(act(s, "take:3"), []);
+  assert.deepEqual(act(s, "canceljob"), []);
+  assert(!kit(s).mission);
+  at(s, "loc.valley");
+  give(s, "item.m7", 1);
+  give(s, "item.m0", 1);
+  assert.deepEqual(act(s, "brewrx:0"), []);
+  assert.equal(qty(s, "item.rx0"), 12);
+  assert(act(s, "brewrx:0").length);
+  assert.equal(qty(s, "item.rx0"), 12);
+  while (give(s, "item.sword", 1)) {}
+  find(s, 35);
+  const t = await unpack(await pack(s));
+  assert.equal(t.book.river.change.pending[35], 1);
+  assert(act(t, "claim:35").length);
+  bag(t).items.pop();
+  assert.deepEqual(act(t, "claim:35"), []);
+  assert(act(t, "claim:35").length);
+  assert.equal(qty(t, "item.rx3"), 1);
+});

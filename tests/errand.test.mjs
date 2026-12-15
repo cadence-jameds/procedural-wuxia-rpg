@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { at, begin } from "../tools/rc2-model.mjs";
 import { rc3, kit } from "../src/sim/tonic.ts";
-import { fight } from "../src/sim/combat.ts";
+import { fight, startBattle, retreat } from "../src/sim/combat.ts";
 import { current, objective, attend, accompany } from "../src/sim/errand.ts";
 import { duties } from "../src/sim/duties.ts";
 import { give } from "../src/sim/inventory.ts";
@@ -29,6 +29,22 @@ for (let i = 0; i < 3; i++)
       }
       duties(s, "cancelJob", "");
       duties(s, "take", String(n));
+      // Interrupt every posting, including the non-combat errands. The duel
+      // must neither hand in the posting nor drop its identity on resume.
+      const ticket = current(s).id;
+      at(s, "npc.master");
+      startBattle(s, "npc.master", "spar", false);
+      for (let t = 0; t < 5; t++) step(s);
+      assert(s.activeCombat);
+      s = await unpack(await pack(s));
+      const before = structuredClone(s.activeCombat);
+      s = catchUp(s, s.lastSettledWallMs + 28800000);
+      assert.deepEqual(s.activeCombat, before);
+      retreat(s);
+      for (let t = 0; s.activeCombat && t < 2000; t++) step(s);
+      assert(!s.activeCombat);
+      assert.equal(current(s).id, ticket);
+      assert(!current(s).done && !current(s).failed);
       for (let count = 0; count < 8 && !current(s).done; count++) {
         const g = objective(s);
         at(s, g.place);

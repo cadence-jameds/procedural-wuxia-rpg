@@ -7,14 +7,14 @@ export const pacing: Record<string, number> = {
   遠弱: 1,
   野地: 1.7,
   相近: 3,
-  同門: 5,
+  同門: 5.5,
   切磋: 5,
   精英: 6,
-  考校: 5,
+  考校: 6.5,
   大比: 10,
   試煉: 9,
   隱士: 17,
-  爭掌: 16,
+  爭掌: 20,
   交流: 4,
   死鬥: 4,
 };
@@ -107,14 +107,14 @@ export function experience(s: GameSave, outcome: string) {
   if (gap > 22) return;
   const count = (d.repeats[id] ?? []).filter((t) => t > start - 24000);
   d.repeats[id] = [...count, start].slice(-6);
-  d.budget = Math.min(2, d.budget + (start - d.stamp) / 6000);
+  d.budget = Math.min(12000, d.budget + start - d.stamp);
   d.stamp = start;
-  const amount = Math.min(1, d.budget);
+  const amount = Math.min(6000, d.budget);
   if (!amount || count.length >= 6) return;
   d.budget -= amount;
   const pressure = Math.min(1, (hurt / stats(s).hp) * 3);
   const scale =
-    amount *
+    (amount / 6000) *
     (won ? 1 : 0.07) *
     [1, 1, 1, 0.92, 0.35, 0.12][count.length] *
     (1 + 0.025 * (p.attributes.insight - 10)) *
@@ -125,7 +125,7 @@ export function experience(s: GameSave, outcome: string) {
   const gain = [
     Math.min(1, 0.73 + hits * 0.09 + combo * 0.05),
     Math.min(0.68, inner / 16),
-    Math.min(0.68, dodge * 0.24),
+    Math.min(0.68, (dodge / 40) * 0.24),
     Math.min(0.68, guard * 0.24),
   ];
   const text: string[] = [];

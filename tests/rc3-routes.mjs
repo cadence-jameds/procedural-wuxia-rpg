@@ -1,4 +1,6 @@
-import { rc2 as openRiver } from "../src/sim/progression.ts";
+import { rc2 } from "../src/sim/progression.ts";
+import { rc3 } from "../src/sim/tonic.ts";
+const openRiver = (s) => rc3(rc2(s));
 import { chromium } from "playwright-core";
 import { loc } from "../src/content/data.ts";
 import { traveler } from "./story-fixtures.mjs";

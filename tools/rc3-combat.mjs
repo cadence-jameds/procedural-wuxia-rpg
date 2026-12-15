@@ -49,6 +49,7 @@ function learn(s, a, n, l) {
 }
 import { kit, rc3, remedy } from "../src/sim/tonic.ts";
 import { at, begin } from "./rc2-model.mjs";
+import { develop } from "../src/sim/peers.ts";
 import { faculty } from "../src/sim/school.ts";
 import { request } from "../src/sim/honor.ts";
 import { cost } from "../src/sim/study.ts";
@@ -72,7 +73,12 @@ const kinds = [
 ];
 const groups = {},
   samples = +(process.argv[2] ?? 6),
-  base = [0, 1, 2].map((i) => rc3(begin(i)));
+  base = [0, 1, 2].map((i) => {
+    const s = rc3(begin(i));
+    s.activeTick = 24000;
+    develop(s);
+    return s;
+  });
 function add(k, v) {
   (groups[k] ??= []).push(v);
 }
@@ -109,6 +115,11 @@ for (const [j, name] of kinds.entries())
       p.equipped.weapon = null;
       learn(s, p, i, lv);
       s.rngStreams.combat = seed("山海", i, j, z);
+      const gear = Math.floor(z / 60) % 3;
+      if (gear) {
+        give(s, gear === 1 ? "item.g5q1" : "item.g5q4", 1);
+        p.equipped.armor = bag(s).items.at(-1).instanceId;
+      }
       if (z % 2) s.book.river.weights[repertoire[p.loadout.external][1]] = 3;
       Object.assign(d, { auto: drug === 3, hp: 48, style, speed });
       s.book.river.change.style = style;
@@ -128,7 +139,7 @@ for (const [j, name] of kinds.entries())
         if (j === 6) s.book.exam = s.activeCombat.battleId;
         if (j === 7) d.kind = "大比";
         if (j === 12) d.kind = "爭掌";
-        if (j === 12 || j === 7) {
+        if (j === 12) {
           const f = s.book.river.halls[c];
           Object.assign(f, {
             tutor: 5,
@@ -178,13 +189,14 @@ for (const [j, name] of kinds.entries())
         d.heal,
         bag(s).silver - initial,
         xp,
-        s.activeTick / 20,
+        (s.activeTick - 24000) / 20,
         d.excess,
         s.book.river.change.flow[p.id].bursts > 0 ? 1 : 0,
         d.used * (drug === 2 ? 22 : 1 / 6),
       ];
       for (const k of [
         "全部",
+        ["無甲", "普通甲", "珍品甲"][gear],
         name,
         teams[i],
         strategies[style],

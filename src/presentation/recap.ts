@@ -18,6 +18,7 @@ function start(s: GameSave) {
     last: "",
     partial: false,
     since: b.startedTick,
+    battle: b.battleId,
     enemy: b.actorIds[1],
     opponent: s.actors[b.actorIds[1]].name,
     kind: s.book?.river?.duel?.mode ?? "",
@@ -57,7 +58,8 @@ export function ledger() {
       (e) =>
         e.category === "combat" &&
         e.activeTick != null &&
-        e.activeTick >= data!.since,
+        e.activeTick >= data!.since &&
+        (!e.params.battle || e.params.battle === data!.battle),
     );
     data.lines = entries.map((e) => String(e.params.text));
     data.last = entries.at(-1)?.id ?? "";
@@ -122,7 +124,8 @@ export function ledger() {
       if (
         entry.category === "combat" &&
         entry.activeTick != null &&
-        entry.activeTick >= d.since
+        entry.activeTick >= d.since &&
+        (!entry.params.battle || entry.params.battle === d.battle)
       ) {
         d.lines.push(String(entry.params.text));
         d.last = entry.id;

@@ -44,3 +44,7 @@
 ## 私人驗收交接
 
 可遊玩提交 `105daabcaabd6c86830bf8687648dd2ec7bac32e`。正文、測試覆蓋與未測項目見 [RC1](RC1.md)。最新戰報測試兩個畫面分別為 26 與 38 行，均貼底。先前執行的行數因對戰而異。分支保留於 feature/p5-1-jianghu，PR #3 以 feature/p5-first-gates 為基底。下一步由玩家私人驗收，優先留意實體手機手勢與各機型音量。不公開部署。
+
+## P5.1 RC3
+
+[八批進度](RC3_PROGRESS.md) · [私人驗收報告](RC3.md) · [平衡](RC3_BALANCE.md)。沿用 feature/p5-1-jianghu、草稿 #3，等待私人驗收。

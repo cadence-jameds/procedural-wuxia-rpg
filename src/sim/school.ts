@@ -115,7 +115,10 @@ export function contest(s: GameSave, i: number, enter: boolean) {
           : 25 + list.indexOf(id) * 5) +
         (seed(s.worldSeed, id, day(s), f.service) % 36);
   const old = f.champ;
-  f.champ = [...list].sort((a, b) => score(b) - score(a))[0];
+  f.champ =
+    enter && s.book?.river?.road?.kind === "大比"
+      ? p.id
+      : [...list].sort((a, b) => score(b) - score(a))[0];
   if (f.path) {
     f.path.ballots.unshift(
       "第" +

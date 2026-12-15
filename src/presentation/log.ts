@@ -82,7 +82,10 @@ export function remember(s: GameSave, e: FightEvent) {
     activeTick: e.tick,
     eventClockMs: null,
     templateId: "log.combat",
-    params: { text: describe(s, e) + ("detail" in e ? " " + e.detail : "") },
+    params: {
+      ...(s.book?.river?.road ? { battle: e.battleId } : {}),
+      text: describe(s, e) + ("detail" in e ? " " + e.detail : ""),
+    },
     read: false,
     createdAtMs: null,
   });

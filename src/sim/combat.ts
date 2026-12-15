@@ -223,7 +223,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
   const med = kit(s);
   if (med) {
     med.ticks++;
-    if (med.ticks === 1) med.total = tempo(s);
+    if (med.ticks === 1) med.total = Math.round(tempo(s) * 10000);
     if (med.foe) reserve(s);
     upkeep(s);
   }
@@ -324,7 +324,10 @@ function exchange(s: GameSave, world: number): FightEvent[] {
       }
       if (med && h.appliedDamage) {
         // Crossed guards absorb less as reserves run low. Gap, timing and footwork matter.
-        const rate = med.total / (1 + Math.min(0.65, (med.total - 1) * 0.14)),
+        const rate =
+            med.total /
+            10000 /
+            (1 + Math.min(0.65, (med.total / 10000 - 1) * 0.14)),
           fatigue = 1 + Math.max(0, med.ticks - 1200) / 1700;
         h.appliedDamage = Math.min(
           hpBefore - (b.mode === "spar" ? 1 : 0),
@@ -342,7 +345,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
         }
         if (target === p) {
           r[4] += h.appliedDamage;
-          if (result === "dodge") r[2]++;
+          if (result === "dodge") r[2] += 40;
           if (result === "parry" || result === "block") r[3]++;
         }
       }
@@ -616,7 +619,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
       b.stateByActor[id] = "approach";
       if (!s.movement[id] || t % 10 === 0) go(s, a, target);
       if (med && a === p && s.movement[id])
-        med.practice[2] = Math.min(3, med.practice[2] + 0.025);
+        med.practice[2] = Math.min(120, med.practice[2] + 1);
       walk(s, a);
       continue;
     }
@@ -636,7 +639,7 @@ function exchange(s: GameSave, world: number): FightEvent[] {
         t +
         m.impactOffsetsTicks.at(-1)! +
         m.recoveryTicks +
-        Math.round(Math.min(0.65, (med.total - 1) * 0.14) * 16);
+        Math.round(Math.min(0.65, (med.total / 10000 - 1) * 0.14) * 16);
     b.stateByActor[id] = "windup";
     const actionSeq = ++b.actionSeq,
       actionId = b.battleId + "." + actionSeq,

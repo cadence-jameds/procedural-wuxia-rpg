@@ -2097,3 +2097,11 @@ dialog button {
 #quick button{font-size:14px;min-height:44px;background:#25221cda;color:#ffedc9;border:1px solid #b99a68;padding:4px 7px}
 #game.reading:not(.duel) #quick,#game.enlarged #quick{display:none}
 @media(max-height:620px){#quick{top:70px;right:3px}#game.duel #quick{display:flex;top:110px}}
+#quick small{display:block;color:#f2d397;font-size:12px}
+#quick button:disabled{opacity:1;color:#ccbea4;background:#26211edb}
+#quick .fair{color:#eed8b2;background:#231d18d9;padding:.25em .35em;font-size:14px}
+@media(max-width:760px) and (min-height:621px) {
+ #game.reading.duel:not(.enlarged) #quick{top:88px;right:6px;grid-template-columns:repeat(2,minmax(0,1fr));width:min(41vw,172px);align-items:center}
+ #game.duel #quick button{font-size:13px;line-height:16px;padding:2px 1px;width:100%;letter-spacing:0;white-space:nowrap}
+ #game.duel #quick .fair{width:100%;text-align:center;padding:0;line-height:44px}
+}

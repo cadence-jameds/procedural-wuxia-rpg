@@ -69,7 +69,7 @@ export const road = () => ({
   practice: [0, 0, 0, 0, 0, 0],
   learned: "",
   repeats: {} as Record<string, number[]>,
-  budget: 2,
+  budget: 12000,
   stamp: 0,
   mission: null as null | import("./errand.ts").Mission,
   history: [] as string[],
@@ -211,7 +211,10 @@ export function record(s: GameSave, text: string) {
     activeTick: s.activeTick,
     eventClockMs: null,
     templateId: "log.combat",
-    params: { text },
+    params: {
+      text,
+      ...(s.activeCombat ? { battle: s.activeCombat.battleId } : {}),
+    },
     read: false,
     createdAtMs: null,
   });

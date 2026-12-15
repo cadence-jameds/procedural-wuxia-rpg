@@ -7,13 +7,15 @@ import { house } from "./school.ts";
 import { give } from "./inventory.ts";
 import { potential } from "./study.ts";
 export const parcel = (n: number) =>
-  n < 21
-    ? "item.find" + n
-    : n === 31
-      ? "item.writ"
-      : n === 30
-        ? "item.order"
-        : "item.m" + (n - 21);
+  n >= 32
+    ? "item.rx" + (n - 32)
+    : n < 21
+      ? "item.find" + n
+      : n === 31
+        ? "item.writ"
+        : n === 30
+          ? "item.order"
+          : "item.m" + (n - 21);
 export function find(s: GameSave, n: number) {
   const j = s.book!.river!,
     c = j.change;

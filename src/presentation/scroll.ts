@@ -222,7 +222,8 @@ export function battleScroll(game: HTMLElement) {
         if (
           entry.category === "combat" &&
           entry.activeTick != null &&
-          entry.activeTick >= since
+          entry.activeTick >= since &&
+          (!entry.params.battle || entry.params.battle === battle)
         )
           row(String(entry.params.text));
       last = id;

@@ -46,7 +46,7 @@ export function dutiesPage(s: GameSave, i: number) {
                     : "") +
                 button("travel:" + d.place, "前往交差") +
                 op("deliver", "交差") +
-                op("cancelJob", "退回差帖")),
+                op("canceljob", "退回差帖")),
         );
       })
       .join("")
@@ -114,7 +114,7 @@ function slips(s: GameSave, i: number) {
                 (4 + Math.floor(t.risk / 2)) +
                 " · " +
                 (n === 10 ? "續命散" : "金創藥") +
-                "（行囊須有空位）";
+                "（行囊滿可至遺珍簿領取）";
             return line(
               t.title + "　" + commissions[n],
               desc +
@@ -126,16 +126,16 @@ function slips(s: GameSave, i: number) {
                       ? "待覆命"
                       : !m.end
                         ? "不限時"
-                        : "餘 " +
+                        : '餘 <span id="jobSeconds">' +
                           Math.max(0, Math.ceil((m.end - s.activeTick) / 20)) +
-                          " 秒") +
+                          "</span> 秒") +
                     " </p>" +
                     (a
                       ? "<b>" +
                         safe(loc[a.place].name + " · " + a.name) +
                         "</b><br>" +
                         (m.trail.length
-                          ? m.escort +
+                          ? safe(m.escort) +
                             "　氣血 " +
                             m.hp +
                             "/100 " +
@@ -161,7 +161,7 @@ function slips(s: GameSave, i: number) {
                           .join("")
                       : "") +
                     "<p>限時只計行旅，逾時失敗。退帖不退已用藥銀。</p>" +
-                    warn("cancelJob", "退回差帖")
+                    warn("canceljob", "退回差帖")
                   : op("take:" + n, "接下")),
             );
           })

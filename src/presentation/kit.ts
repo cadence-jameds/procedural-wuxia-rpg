@@ -1,5 +1,6 @@
 import {
   kit,
+  allowed,
   remedy,
   reason,
   qty,
@@ -14,19 +15,25 @@ import { line, op, link } from "./river.ts";
 const labels = ["氣血", "內力", "解厄"];
 export function quick(s: GameSave) {
   const d = kit(s)!;
+  if (s.activeCombat && !allowed(s))
+    return op("speed", "×" + d.speed) + '<span class="fair">比試禁藥</span>';
   return (
     op("speed", "×" + d.speed) +
     (s.activeCombat
-      ? d.slots
-          .map((n, i) =>
-            op(
-              "drink:" + n,
-              labels[i] + (reason(s, n) || " ×" + qty(s, remedy[n].id)),
-            ),
-          )
-          .join("")
+      ? d.slots.map((n, i) => doseButton(s, n, i)).join("")
       : link("kit", "藥囊"))
   );
+}
+function doseButton(s: GameSave, n: number, i: number) {
+  const a = remedy[n],
+    left = qty(s, a.id),
+    why = reason(s, n);
+  const state = why
+    .replace("再候 ", "")
+    .replace(" 秒", "秒")
+    .replace("已達三次", "已滿")
+    .replace("並無", "無");
+  return `<button data-act="do:drink:${n}" aria-label="${labels[i]} ${a.name} 尚餘${left} ${why}" ${why ? "disabled" : ""}>${a.name}<small>${state || labels[i] + " ×" + left}</small></button>`;
 }
 export function rxItem(n: number) {
   const a = remedy[n];
@@ -68,7 +75,7 @@ export function medicine(s: GameSave, k: string) {
                   brewCost(a.n)
                     .map((x) => item[x].name + "(" + qty(s, x) + ")")
                     .join("、") +
-                  op("brewRx:" + a.n, "煉製")),
+                  op("brewrx:" + a.n, "煉製")),
           ),
         )
         .join("")

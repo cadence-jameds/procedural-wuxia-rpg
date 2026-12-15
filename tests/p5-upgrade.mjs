@@ -51,6 +51,10 @@ const browser = await chromium.launch({
 });
 const server = createServer((req, res) => {
   const path = req.url === base ? base + "index.html" : req.url;
+  if (path === "/observe.html")
+    return res
+      .writeHead(200, { "Content-Type": "text/html" })
+      .end("<title>更新觀測</title>");
   const file = files.get(path);
   if (!file) return res.writeHead(404).end();
   res
@@ -163,9 +167,18 @@ try {
   await p.waitForFunction(
     async () => !!(await navigator.serviceWorker.ready).waiting,
   );
-  await p.close();
-  p = await ctx.newPage();
+  // Observe activation from the same origin OUTSIDE the game scope. Opening a
+  // new client during the waiting -> active transition can pin the old worker.
+  const observer = await ctx.newPage();
+  await observer.goto(new URL("/observe.html", url).href);
   await ctx.setOffline(true);
+  await p.close();
+  await observer.waitForFunction(async (url) => {
+    const r = await navigator.serviceWorker.getRegistration(url);
+    return r && !r.waiting && !r.installing && r.active?.state === "activated";
+  }, url);
+  await observer.close();
+  p = await ctx.newPage();
   assert((await p.goto(url)).fromServiceWorker());
   assert.equal(
     await p.locator("#cover .edition").innerText(),

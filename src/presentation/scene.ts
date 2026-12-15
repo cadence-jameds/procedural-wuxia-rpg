@@ -266,12 +266,23 @@ export function scene(root: HTMLElement) {
     cues = cues.filter((c) => now - c.time < 1000);
 
     labels = [];
+    const plaques: number[][] = [];
     function label(text: string, x: number, y: number, color: string) {
       o.font = "bold " + round(15 * dpi) + "px serif";
       o.textAlign = "center";
       o.textBaseline = "middle";
       const w = o.measureText(text).width + 16 * dpi;
-      x = max(w / 2, min(W - w / 2, x));
+      x = max(w / 2 + 6 * dpi, min(W - w / 2 - 6 * dpi, x));
+      if (!s.activeCombat) {
+        while (
+          plaques.some(
+            ([cx, cy, width]) =>
+              abs(x - cx) < (w + width) / 2 + 8 * dpi && abs(y - cy) < 27 * dpi,
+          )
+        )
+          y -= 28 * dpi;
+        plaques.push([x, y, w]);
+      }
       o.fillStyle = color;
       o.beginPath();
       const l = x - w / 2 - 3 * dpi,
@@ -287,6 +298,7 @@ export function scene(root: HTMLElement) {
       o.fill();
       o.fillStyle = "#fff8df";
       o.fillText(text, x, y);
+      return y / dpi;
     }
     const list = [
       p,
@@ -336,7 +348,25 @@ export function scene(root: HTMLElement) {
         (a) =>
           a.pt[0] > -S && a.pt[0] < W + S && a.pt[1] > 0 && a.pt[1] < H + S,
       );
-    const coords = [...visible.map(position), ...extras.map((a) => a.pt)];
+    const coords = visible.map(position);
+    // Keep the escort beside the group without moving its saved trail or the route target.
+    for (const a of extras) {
+      const [x, y] = a.pt;
+      if (a.id === "duty.escort") {
+        for (const delta of [0, 1.2, -1.2, 2.4, -2.4]) {
+          const u = x + delta * S;
+          if (
+            u < S / 2 ||
+            u > W - S / 2 ||
+            coords.some(([cx, cy]) => abs(cx - u) < S && abs(cy - y) < 1.35 * S)
+          )
+            continue;
+          a.pt[0] = u;
+          break;
+        }
+      }
+      coords.push(a.pt);
+    }
     if (!s.activeCombat)
       for (const gate of portals(p.locationId)) {
         const [x, y] = project(
@@ -404,6 +434,14 @@ export function scene(root: HTMLElement) {
     for (const a of extras) {
       const [x, y] = a.pt;
       ellipse(o, x - 0.15 * S, y, S * 0.5, S * 0.14, "#242b2648", -0.14);
+      const activity = "activity" in a ? a.activity : "";
+      const gesture = ["歇腳", "修煉", "採集"].includes(activity)
+        ? "sit"
+        : activity === "切磋"
+          ? "attack"
+          : activity === "交談"
+            ? "cast"
+            : "walk";
       if (a.id === "duty.mark") {
         o.save();
         o.fillStyle = "#933b21";
@@ -423,25 +461,31 @@ export function scene(root: HTMLElement) {
           a.id !== "guide.herbalist",
           false,
           settings.reduced ? 0 : a.phase,
-          "walk",
-          0,
+          gesture,
+          settings.reduced ? 0 : (1 + Math.sin(s.activeTick * 0.26)) / 2,
           undefined,
           a.id === "guide.porter",
         );
+      let badge = y / dpi;
       if ("activity" in a)
-        label(
+        badge = label(
           a.name + " · " + a.activity,
           x,
           y - 1.63 * S - 14 * dpi,
           "#763e2ce6",
         );
       else if (a.waiting)
-        label(a.name + "・問路", x, y - 1.63 * S - 14 * dpi, "#34584ee6");
+        badge = label(
+          a.name + "・問路",
+          x,
+          y - 1.63 * S - 14 * dpi,
+          "#34584ee6",
+        );
       labels.push({
         id: a.id,
         x: x / dpi,
         y: y / dpi,
-        top: (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0),
+        top: min(badge, (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0)),
       });
     }
     const captions: (() => void)[] = [];
@@ -601,8 +645,8 @@ export function scene(root: HTMLElement) {
         y >= 0 &&
         y <= H + S
       )
-        captions.push(() =>
-          label(
+        captions.push(() => {
+          const badge = label(
             cast && cast.event.type === "CastStarted"
               ? title(cast.event.moveId)
               : a.name,
@@ -611,8 +655,10 @@ export function scene(root: HTMLElement) {
               : x,
             ly,
             enemy ? "#8a3529ed" : self ? "#283b43ef" : "#262420e6",
-          ),
-        );
+          );
+          const target = labels.find((t) => t.id === a.id);
+          if (target) target.top = badge;
+        });
       if (!self)
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });
     }

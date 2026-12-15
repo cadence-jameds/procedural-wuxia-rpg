@@ -1,5 +1,5 @@
 import { issue, remit, archive } from "./errand.ts";
-import { give } from "./inventory.ts";
+
 import { find } from "./finds.ts";
 import type { GameSave } from "../content/types.ts";
 import { clans } from "../content/north.ts";
@@ -194,7 +194,7 @@ export function duties(s: GameSave, key: string, x: string) {
     v.scandal = true;
     log(s, "調閱門中舊帳，掌門私扣賑銀，眾長老願另推賢能。");
   }
-  if (j.road) give(s, "item.rx" + (n === 10 ? 2 : 0), 1);
+
   grantCredit(f, reward);
   potential(s, 4 + Math.floor(d.risk / 2));
   rememberBond(
@@ -210,6 +210,7 @@ export function duties(s: GameSave, key: string, x: string) {
     s,
     d.title + " · " + (good ? "上評" : "完成") + "，貢獻 +" + reward + "。",
   );
+  if (j.road) find(s, 32 + (n === 10 ? 2 : 0));
   if (n === 10) find(s, 18);
   else if (v.missions % 4 === 0) find(s, i + (v.missions % 12 === 0 ? 3 : 0));
   promote(s, i);

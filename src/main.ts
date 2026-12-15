@@ -292,6 +292,7 @@ function hide() {
   last = performance.now();
 }
 function show(name: string, title: string, html: string, locked = false) {
+  if (page !== name) $("#toast").hidden = true;
   keys.clear();
   joy = [0, 0];
   const top = page === name ? $("article").scrollTop : 0;
@@ -1815,7 +1816,11 @@ let pending: Input[] = [],
   arrivalHint = "";
 function send(input: Input) {
   if (input.type === "MoveTo") scrollFeed.close();
-  if (input.type === "StartCombat") $("#toast").hidden = true;
+  if (
+    input.type === "StartCombat" ||
+    (input.type === "Interact" && input.targetId.startsWith("j."))
+  )
+    $("#toast").hidden = true;
   pending.push(input);
 }
 function current() {
@@ -2792,7 +2797,15 @@ document.onclick = (e) => {
   }
   const id = (e.target as HTMLElement).closest("button")?.dataset.act;
   if (!id || failed) return;
-  if (busy && id !== "retreat" && id !== "halt" && !(playing && id === "map")) {
+  if (
+    busy &&
+    id !== "retreat" &&
+    id !== "halt" &&
+    !(
+      playing &&
+      (["map", "close", "do:speed"].includes(id) || id.startsWith("do:drink:"))
+    )
+  ) {
     notify("存檔中，請稍候");
     return;
   }
@@ -3153,6 +3166,16 @@ async function frame(now: number) {
         elapsed.textContent = String(
           Math.floor(s.offlineActivity.elapsedEligibleMs / 1000),
         );
+    }
+    if (page === "river" && folio.startsWith("jobs:")) {
+      const timer = panel.querySelector("#jobSeconds"),
+        m = duty(s);
+      if (timer && m) {
+        const seconds = String(
+          Math.max(0, Math.ceil((m.end - s.activeTick) / 20)),
+        );
+        if (timer.textContent !== seconds) timer.textContent = seconds;
+      }
     }
     hud();
     if (!paused && shade.hidden) scrollFeed.advance(elapsed);
