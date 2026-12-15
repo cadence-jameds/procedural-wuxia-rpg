@@ -9,7 +9,7 @@ import { street, guides } from "../presentation/street.ts";
 import { honor, request, visitor } from "./honor.ts";
 import { social, socialize } from "./bonds.ts";
 import { term, establish, school } from "./school.ts";
-import { check, art, moves51 as move, R } from "../content/data.ts";
+import { loc, check, art, moves51 as move, R } from "../content/data.ts";
 import { clans } from "../content/north.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 import { kinds } from "../content/jiang.ts";
@@ -116,6 +116,54 @@ export function validateRiver(s: GameSave) {
     );
   const integer = (n: number, max = Number.MAX_SAFE_INTEGER) =>
     Number.isSafeInteger(n) && n >= 0 && n <= max;
+  if (j.road) {
+    const d = j.road,
+      m = d.mission,
+      i = clans.findIndex((t) => t.teacher === s.book?.teacher),
+      w = j.halls[i]?.path?.work;
+    check(
+      [d.hp, d.mp, d.after, d.reserve].every((v) => integer(v, 100)) &&
+        integer(d.policy, 2) &&
+        integer(d.ticks, R.combat.battleTimeoutTicks) &&
+        d.practice.length === 6 &&
+        d.practice.every((x) => Number.isFinite(x) && x >= 0) &&
+        Number.isFinite(d.budget) &&
+        d.budget >= 0 &&
+        d.budget <= 2 &&
+        d.history.length <= 18 &&
+        d.history.every((x) => typeof x === "string") &&
+        (!d.food ||
+          (integer(d.food.t, d.food.len - 1) &&
+            integer(d.food.h) &&
+            integer(d.food.m))),
+      "補品或心得記錄有誤",
+    );
+    check(
+      m
+        ? m.i === i &&
+            integer(i, 2) &&
+            w?.n === m.n &&
+            integer(m.n, 11) &&
+            integer(m.id) &&
+            integer(m.roll, 59) &&
+            integer(m.hp, 100) &&
+            integer(m.step, m.n === 2 ? 3 : 2) &&
+            integer(m.end) &&
+            m.trail.length <= 6 &&
+            (!m.step || m.n !== 2 || m.done || m.trail.length) &&
+            m.trail.every(
+              (t) =>
+                loc[t.place] &&
+                Number.isSafeInteger(t.xMm) &&
+                Number.isSafeInteger(t.zMm),
+            ) &&
+            m.done === !!w.progress &&
+            typeof m.note === "string" &&
+            typeof m.failed === "string"
+        : !w,
+      "差帖與師承不符",
+    );
+  }
   check(
     [j.injury, j.wanted, j.debt, j.focus, j.harvest, j.rebels, j.wins].every(
       (n) => integer(n),

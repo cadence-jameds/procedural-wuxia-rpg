@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { handbook } from "./presentation/handbook.ts";
 import { job as jobInfo } from "./sim/duties.ts";
 import {
   current as duty,
@@ -112,6 +113,7 @@ const view = scene($("#scene")),
   game = $("#game");
 game.insertAdjacentHTML("beforeend", '<div id="quick"></div>');
 let hasOriginal = false,
+  has53 = false,
   has52 = false,
   has51 = false,
   hasRC1 = false;
@@ -1275,6 +1277,7 @@ function settings() {
     "settings",
     "設定 · 存檔",
     paperLink() +
+      (playing && kit(s) ? btn("leaf:all", "江湖指南") : "") +
       Object.entries({
         quiet: "靜音（取消勾選即可聆聽）",
         low: "低畫質",
@@ -1334,6 +1337,7 @@ function settings() {
       row(
         btn("import", "匯入"),
         revision ? btn("export", "匯出") : "",
+        has53 ? btn("pre53", "匯出江湖恩仇二版備份") : "",
         has52 ? btn("pre52", "匯出江湖恩仇初版備份") : "",
         has51 ? btn("pre51", "匯出升級前備份") : "",
         hasRC1 ? btn("rc1", "匯出 RC1 備份") : "",
@@ -2139,6 +2143,9 @@ function trackHUD() {
       (collapsed ? "＋ " : "－ ") + (d ? "引路 · " + loc[d].name : "行程"),
       "trackToggle",
     ) +
+      (kit(s)?.intro === 0 && collapsed
+        ? btn("leaf:0", "新手引導") + btn("skipGuide", "略過")
+        : "") +
       (collapsed
         ? ""
         : `<div>${loc[here].name} · ${q ? esc(q.title) : "未追蹤委託"}<br>${q ? esc(q.next) : ""}${goal ? "<br>往" + loc[goal].name + " · " + directions(goal) : ""}</div>` +
@@ -2393,18 +2400,21 @@ async function act(action: string) {
       return send({ type: "Interact", targetId: id });
     case "lesson":
       return send({ type: "Interact", targetId: "lesson." + id });
+    case "pre53":
     case "pre52":
     case "pre51":
     case "rc1":
     case "original": {
       const old = await store.read(
-        k === "pre52"
-          ? "pre52"
-          : k === "pre51"
-            ? "pre51"
-            : k === "rc1"
-              ? "preRC2"
-              : "preP5",
+        k === "pre53"
+          ? "pre53"
+          : k === "pre52"
+            ? "pre52"
+            : k === "pre51"
+              ? "pre51"
+              : k === "rc1"
+                ? "preRC2"
+                : "preP5",
       );
       check(old, "沒有舊版備份");
       return transfer(old);
@@ -2463,6 +2473,16 @@ async function act(action: string) {
         );
       return act("duty");
     }
+    case "leaf":
+      show("handbook", "江湖指南", handbook(+id));
+      $("article").scrollTop = 0;
+      return;
+    case "finishGuide":
+    case "skipGuide":
+      if (kit(s)) kit(s)!.intro = 1;
+      void checkpoint();
+      if (k === "finishGuide") hide();
+      return;
     case "duty":
       if (duty(s)) return act("river:jobs:" + duty(s)!.i);
       return tasks();
@@ -2673,6 +2693,7 @@ async function act(action: string) {
         "行旅戰報",
         (result ? btn("result", "上回交手 · " + result.title, "red") : "") +
           btn("visits", "訪門 · 三派地誌", "primary") +
+          (kit(s) ? btn("leaf:all", "江湖指南") : "") +
           block(
             "<b>下一步</b><p>" +
               adviceSafe() +
@@ -2899,7 +2920,8 @@ async function enter(next: GameSave, returning: boolean) {
       returning &&
       ((next.rulesVersion === 1 && (!next.book?.gates || !hasOriginal)) ||
         (next.rulesVersion === 5 && !next.book?.river && !has51) ||
-        (next.book?.river && !next.book.river.change && !has52))
+        (next.book?.river && !next.book.river.change && !has52) ||
+        (next.book?.river?.change && !next.book.river.road && !has53))
         ? structuredClone(next)
         : undefined;
     s = activateRC2(
@@ -2908,6 +2930,7 @@ async function enter(next: GameSave, returning: boolean) {
       ),
     );
     rc3(rc2(s));
+    if (!returning && kit(s)) kit(s)!.intro = 0;
     bagFilter = 0;
     picked = undefined;
     if (!returning) {
@@ -2916,7 +2939,8 @@ async function enter(next: GameSave, returning: boolean) {
       prefs();
     }
     await checkpoint(backup);
-    if (backup?.book?.river) has52 = true;
+    if (backup?.book?.river?.change) has53 = true;
+    else if (backup?.book?.river) has52 = true;
     else if (backup?.rulesVersion === 5) {
       has51 = true;
       if (!backup.book?.study?.edition) hasRC1 = true;
@@ -3171,6 +3195,7 @@ document.addEventListener("resume", () =>
 );
 async function boot() {
   store = await openStore();
+  has53 = !!(await store.read("pre53"));
   has52 = !!(await store.read("pre52"));
   has51 = !!(await store.read("pre51"));
   hasRC1 = !!(await store.read("preRC2"));

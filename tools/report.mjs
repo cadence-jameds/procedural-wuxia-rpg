@@ -1,4 +1,6 @@
-import { rc2 as openRiver } from "../src/sim/progression.ts";
+import { rc3 } from "../src/sim/tonic.ts";
+const openRiver = (s) => rc3(rc2(s));
+import { rc2 } from "../src/sim/progression.ts";
 import { activateRC2 } from "../src/sim/revision.ts";
 import { openStories } from "../src/sim/stories.ts";
 import { openGates } from "../src/sim/visits.ts";

@@ -1,3 +1,4 @@
+import { issue } from "./errand.ts";
 import type { GameSave } from "../content/types.ts";
 import { stats, bag } from "../core/math.ts";
 import { item, check, R } from "../content/data.ts";
@@ -72,13 +73,26 @@ export const road = () => ({
   stamp: 0,
   mission: null as null | import("./errand.ts").Mission,
   history: [] as string[],
-  intro: 0,
+  intro: 1,
   choice: 0,
 });
 export type Road = ReturnType<typeof road>;
 export function rc3(s: GameSave) {
   const j = s.book?.river;
-  if (j?.change && !j.road && !s.activeCombat) j.road = road();
+  if (j?.change && !j.road && !s.activeCombat) {
+    j.road = road();
+    const i = house(s),
+      w = j.halls[i]?.path?.work;
+    if (w) {
+      issue(s, i, w.n);
+      const m = j.road.mission!;
+      if (w.progress) {
+        m.done = true;
+        m.token = "帖" + m.id + "." + m.n;
+        m.note = "舊帖已核，可回接引師父處覆命";
+      } else m.note = "舊帖續辦，已重訂時限，可無損退帖";
+    }
+  }
   return s;
 }
 export const kit = (s: GameSave) => s.book?.river?.road;

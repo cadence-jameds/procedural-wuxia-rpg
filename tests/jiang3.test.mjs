@@ -151,3 +151,16 @@ test("心得依有效行為，撤退、懸殊差距與短期重挑皆受限", ()
   experience(s, "sparWin");
   assert.equal(a.xp, x);
 });
+import { duties } from "../src/sim/duties.ts";
+test("舊帖承接保留已核的進度，重讀不重發", async () => {
+  let s = begin(0);
+  duties(s, "take", "8");
+  s.book.river.halls[0].path.work.progress = 1;
+  s = rc3(await unpack(await pack(s)));
+  assert(kit(s).mission.done);
+  const id = kit(s).mission.id;
+  assert.equal(kit(rc3(await unpack(await pack(s)))).mission.id, id);
+  at(s, s.book.teacher);
+  duties(s, "deliver", "");
+  assert.throws(() => duties(s, "deliver", ""));
+});
