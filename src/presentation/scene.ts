@@ -12,12 +12,16 @@ import type { GameSave, FightEvent } from "../content/types.ts";
 import { moves51 as move, npc, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed } from "../core/math.ts";
-import { point, present, height as terrainHeight } from "../world/world.ts";
+import { point, present } from "../world/world.ts";
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
-const height = (world: string, x: number, z: number) =>
-  terrainHeight(world, x, z, true);
+import { elevation, unproject } from "../world/relief.ts";
 export function scene(root: HTMLElement) {
+  let region = "qingxi",
+    ax = 0,
+    az = 0;
+  const height = (_world: string, x: number, z: number) =>
+    elevation(region, (x - ax) / 1000, (z - az) / 1000) * 1000;
   const drawField = field(),
     compassView = compass(document.querySelector("#compass canvas"));
   const [ground, body, overlay] = root.querySelectorAll("canvas");
@@ -68,7 +72,7 @@ export function scene(root: HTMLElement) {
     followZ = 0,
     playerX = 0,
     playerZ = 0;
-  const project = (x: number, z: number, h = 0) => [
+  const project = (x: number, z: number, h = height(world, x, z)) => [
     W / 2 + ((x - X) * S) / 1000,
     centerY + (((z - Z) * pitch - h * lift) * S) / 1000,
   ];
@@ -241,6 +245,10 @@ export function scene(root: HTMLElement) {
     centerY = enemy
       ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.44)
       : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
+    region = p.locationId.slice(4);
+    ax = loc[p.locationId].anchorX;
+    az = loc[p.locationId].anchorZ;
+    centerY += (height(world, X, Z) * lift * S) / 1000;
     compassView(s, facing);
 
     const key = [
@@ -334,7 +342,7 @@ export function scene(root: HTMLElement) {
     const offset = max(1.2, separation * 0.5) * S;
     const position = (a: typeof p) =>
       profile
-        ? [W / 2 + (a === p ? -offset : offset), centerY]
+        ? [W / 2 + (a === p ? -offset : offset), project(X, Z)[1]]
         : a === p
           ? project(
               playerX,
@@ -635,7 +643,7 @@ export function scene(root: HTMLElement) {
       const ly = s.activeCombat
         ? max(
             (handset.matches ? (H / dpi <= 540 ? 82 : 180) : 32) * dpi,
-            centerY - 2.34 * S - 16 * dpi,
+            project(X, Z)[1] - 2.34 * S - 16 * dpi,
           )
         : max(16 * dpi, y - 2 * S - 15 * dpi);
       if (
@@ -695,7 +703,7 @@ export function scene(root: HTMLElement) {
       label(
         results[e.result] + (e.appliedDamage ? " −" + e.appliedDamage : ""),
         W / 2 + side * (compact ? 120 * dpi : max(61 * dpi, offset)),
-        (compact ? H * 0.455 : centerY + S * 0.5 + 10 * dpi) +
+        (compact ? H * 0.455 : project(X, Z)[1] + S * 0.5 + 10 * dpi) +
           idx * 26 * dpi +
           (settings.reduced ? 0 : u * 10 * dpi),
         e.appliedDamage ? "#a33a27" : "#245951",
@@ -724,9 +732,10 @@ export function scene(root: HTMLElement) {
     if (a) return a.id;
     const u = round(X + ((x * d - W / 2) * 1000) / S);
     const flat = Z + ((y * d - centerY) * 1000) / (pitch * S);
-    let v = round(flat);
-    for (let i = 0; i < 5; i++)
-      v = round(flat + (height(world, u, v) * lift) / pitch);
+    const v = round(
+      az +
+        1000 * unproject(region, (u - ax) / 1000, ((flat - az) * pitch) / 1000),
+    );
     return point(u, v);
   }
   return {

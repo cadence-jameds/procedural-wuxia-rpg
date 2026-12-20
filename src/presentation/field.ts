@@ -13,8 +13,9 @@ import { npc, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 
 const { abs, min, max, round, floor, ceil } = Math;
-export const pitch = 0.68,
-  lift = Math.sqrt(1 - pitch * pitch);
+import { pitch, lift, groundY, climbs } from "../world/relief.ts";
+export { pitch, lift };
+import { terraces } from "./crags.ts";
 // Rings are fixed in world space. The same anchors drive input and simulation.
 export function seal(
   g: Paper,
@@ -295,6 +296,19 @@ export function field() {
       if (px < -4 * S || px > w + 4 * S || py < -S || py > h + 6 * S) continue;
       active.land.hall(g, px, py, S, p.right);
     }
+    g.save();
+    g.translate(hx, sy(home.anchorZ / 1000));
+    g.scale(S, S);
+    terraces(
+      g,
+      s,
+      place.slice(4),
+      x0 - home.anchorX / 1000,
+      z0 - home.anchorZ / 1000,
+      rx,
+      rz,
+    );
+    g.restore();
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
       g.translate(sx(-2.5), sy(1.5));
