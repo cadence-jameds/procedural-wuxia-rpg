@@ -15,6 +15,8 @@ import type { GameSave } from "../content/types.ts";
 const { abs, min, max, round, floor, ceil } = Math;
 import { pitch, lift, groundY, climbs } from "../world/relief.ts";
 export { pitch, lift };
+import { district } from "./scrollwork.ts";
+import { garden } from "./garden.ts";
 import { terraces } from "./crags.ts";
 // Rings are fixed in world space. The same anchors drive input and simulation.
 export function seal(
@@ -165,6 +167,13 @@ export function field() {
       g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     }
 
+    g.fillStyle =
+      place === "loc.bamboo"
+        ? "#5e9c8bb0"
+        : place === "loc.cavern"
+          ? "#1d3644c4"
+          : "#f5f1e475";
+    g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     const plants: {
       x: number;
       z: number;
@@ -235,8 +244,11 @@ export function field() {
           }
         }
       }
-    const site = siteAt(place);
-    if (!site) active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
+    const site = siteAt(place),
+      k = place.slice(4),
+      custom = ["qingxi", "market", "bamboo"].includes(k);
+    if (!site && !custom)
+      active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
     const home = loc[place];
     g.beginPath();
     for (const [x, z] of areas[place].coast)
@@ -288,13 +300,35 @@ export function field() {
       hy = sy(home.anchorZ / 1000 - 8.4);
     if (site)
       court(g, site, world, hx, sy(home.anchorZ / 1000), S, active.land);
-    else if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
+    else if (
+      !custom &&
+      abs(hx - w / 2) < w / 2 + 11 * S &&
+      hy > -2 * S &&
+      hy < h + 3 * S
+    )
       landmark(g, place, world, hx, hy, S);
+    g.save();
+    g.translate(hx, sy(home.anchorZ / 1000));
+    g.scale(S, S);
+    district(g, k, world, low);
+    g.restore();
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
         py = sy(p.zMm / 1000);
       if (px < -4 * S || px > w + 4 * S || py < -S || py > h + 6 * S) continue;
-      active.land.hall(g, px, py, S, p.right);
+      g.save();
+      g.translate(px, py + S * 1.04);
+      g.scale(S, S);
+      const title =
+        place === "loc.qingxi"
+          ? "青溪"
+          : place === "loc.school"
+            ? "雲松"
+            : p.right
+              ? "百草堂"
+              : "來福客棧";
+      garden(g, seed(world, title)).house(0, 0, 0.96, title);
+      g.restore();
     }
     g.save();
     g.translate(hx, sy(home.anchorZ / 1000));
@@ -309,6 +343,7 @@ export function field() {
       rz,
     );
     g.restore();
+    paper(g, w, h, 0.46);
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
       g.translate(sx(-2.5), sy(1.5));
