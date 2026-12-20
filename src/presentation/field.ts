@@ -306,6 +306,19 @@ export function field() {
     }
     const hx = sx(home.anchorX / 1000),
       hy = sy(home.anchorZ / 1000 - 8.4);
+    g.save();
+    g.translate(hx, sy(home.anchorZ / 1000));
+    g.scale(S, S);
+    terraces(
+      g,
+      s,
+      place.slice(4),
+      x0 - home.anchorX / 1000,
+      z0 - home.anchorZ / 1000,
+      rx,
+      rz,
+    );
+    g.restore();
     if (site && [1, 3, 5].includes(site.i))
       court(g, site, world, hx, sy(home.anchorZ / 1000), S, active.land);
     else if (
@@ -343,19 +356,9 @@ export function field() {
       g.restore();
     }
     g.save();
-    g.translate(hx, sy(home.anchorZ / 1000));
-    g.scale(S, S);
-    terraces(
-      g,
-      s,
-      place.slice(4),
-      x0 - home.anchorX / 1000,
-      z0 - home.anchorZ / 1000,
-      rx,
-      rz,
-    );
+    g.translate((hx % 219) - 219, (sy(home.anchorZ / 1000) % 219) - 219);
+    paper(g, w + 438, h + 438, 0.46);
     g.restore();
-    paper(g, w, h, 0.46);
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
       g.translate(sx(-2.5), sy(1.5));

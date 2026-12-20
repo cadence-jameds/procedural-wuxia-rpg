@@ -1,5 +1,5 @@
-// Heights in metres above each local datum. No new horizontal obstructions:
-// the cliff faces occupy the existing solid coast and rock cells.
+// Heights in metres above each local datum. Footprints of the new rock
+// faces are defined below, separately from surface height.
 export const pitch = 0.68,
   lift = Math.sqrt(1 - pitch * pitch);
 export const climbs: Record<string, number> = {

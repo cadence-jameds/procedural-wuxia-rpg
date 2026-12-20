@@ -16,18 +16,24 @@ export function wardrobe(s: GameSave, id: string) {
         : self && f
           ? grade(f)
           : Math.max(1, faculty(clan).indexOf(id) + 2);
-  const elder = rank >= 4 || /master|wild.n3[345]|cavern/.test(id);
-  const trade = /herbalist|valley/.test(id)
-    ? "藥簍"
-    : /ferryman|ferry/.test(id)
-      ? "竹篙"
-      : /merchant|market/.test(id)
-        ? "算袋"
-        : /porter/.test(id)
-          ? "扁擔"
-          : /villager/.test(id)
-            ? "竹簍"
-            : "";
+  const name = s.actors[id]?.name ?? "";
+  const elder =
+    !self &&
+    ((rank >= 5 && !/弟子|藥童/.test(name)) ||
+      /master|wild.n3[45]|cavern/.test(id));
+  const beard = elder && !/姑|晴|素|苒/.test(name) && id !== "wild.n35";
+  const trade =
+    /herbalist|valley/.test(id) || /藥童/.test(name)
+      ? "藥簍"
+      : /ferryman|ferry/.test(id) || /船工/.test(name)
+        ? "竹篙"
+        : /merchant|market/.test(id)
+          ? "算袋"
+          : /porter/.test(id)
+            ? "扁擔"
+            : /villager/.test(id)
+              ? "竹簍"
+              : "";
   const coat =
     [0x0c6463, 0x527759, 0xd7e8ee][clan] ?? (elder ? 0x556875 : undefined);
   return {
@@ -35,6 +41,7 @@ export function wardrobe(s: GameSave, id: string) {
     rank,
     n,
     elder,
+    beard,
     trade,
     coat,
     self,

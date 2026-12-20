@@ -167,7 +167,7 @@ export function terraces(
 ) {
   const { anchorX: X, anchorZ: Z } = loc[s.player.locationId];
   const { depth } = atlas[s.player.locationId];
-  const { line, dot, r } = brushes(g, seed(s.worldSeed, k, "stair"));
+
   const y = (x: number, z: number) => groundY(k, x, z);
   // The crest beyond the non-walkable northern rim has a fixed world bearing.
   for (let j = 2; j >= 0; j--)
@@ -211,6 +211,18 @@ export function terraces(
     );
     g.restore();
   }
+}
+export function stairs(g: Paper, k: string, world: string) {
+  const { line, dot, r } = brushes(g, seed(world, k, "stair"));
+  const snow = k === "plumwild" || k === "summit";
+  const y = (x: number, z: number) => groundY(k, x, z);
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < 68; j++) {
+      const u = -j * 0.24,
+        a = d * (1.44 + (u < -8 && u > -10 ? 0.52 : 0));
+      stain(g, a, y(0, u), 0.8, 0.62, "#26353d62");
+    }
+  }
   for (let i = 0; i < 66; i++) {
     const a = -16.5 + i * 0.25,
       b = a + 0.25,
@@ -230,7 +242,7 @@ export function terraces(
         0.013,
         j % 2 ? "#14283666" : "#fffffe8a",
       );
-    if (i % 5 === 0)
+    if (i > 0 && i % 5 === 0)
       for (let side of [-1, 1]) {
         const a = side * d;
         line(a, e, a, e - 0.73, 0.12, wood ? "#3c2c24" : "#41565a");
@@ -238,8 +250,39 @@ export function terraces(
         dot(a, e - 0.74, 0.085, 0.07, "#e6d9b9");
       }
   }
-  g.fillStyle = "#a4a599";
-  g.fillRect(-3, y(0, -19), 6, 2.5 * 0.68);
-  for (let j = -2; j <= 2; j++)
-    line(j, y(0, -19), j, y(0, -16.5), 0.02, p.smoke);
+  // The landing sits behind the hall and connects to the final step.
+  const terrace = y(0, -16.5);
+  for (let row = 0; row < 6; row++) {
+    const b = terrace - row * 0.31;
+    for (let j = -3; j <= 2; j++) {
+      const a = j + (row % 2) * 0.18;
+      g.fillStyle = snow ? "#e5eeea" : r(0, 1) < 0.72 ? "#bcbcad" : "#a8afa7";
+      g.fillRect(a, b - 0.31, 1.01, 0.32);
+      line(a, b, a + 1, b, 0.027, p.smoke);
+      line(a, b, a, b - 0.31, 0.018, "#555b56ba");
+      for (let i = 0; i < 8; i++)
+        dot(a + r(0, 1), b - r(0.03, 0.28), r(0.04, 0.12), 0.022, "#faf3d976");
+    }
+  }
+  for (const d of [-1, 1]) {
+    const edge = d * 2.98;
+    for (const dy of [-0.38, -0.16]) {
+      line(edge, terrace + dy, d * 1.37, terrace + dy, 0.09, p.smoke);
+      line(edge, terrace + dy, edge, terrace + dy - 1.62, 0.082, p.smoke);
+    }
+    for (let i = 0; i <= 3; i++) {
+      const a = d * (1.37 + i * 0.54);
+      line(a, terrace + 0.03, a, terrace - 0.67, 0.12, p.ink);
+      dot(a, terrace - 0.67, 0.094, 0.084, "#f2e0b9");
+      for (let l = 0; l < 3; l++)
+        line(
+          a,
+          terrace + 0.06 + l * 0.12,
+          a + 0.53 * d,
+          terrace + 0.06 + l * 0.12,
+          0.132,
+          l === 0 ? p.ink : "#71746e",
+        );
+    }
+  }
 }

@@ -2,7 +2,7 @@ import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
 import { groundY, lift, spurs, climbs } from "../world/relief.ts";
 import { seed } from "../core/math.ts";
-import { cliff } from "./crags.ts";
+import { cliff, stairs } from "./crags.ts";
 import type { Paper } from "./ink.ts";
 export function ponds(g: Paper, k: string, world: string) {
   const { at, line, dot, wash, r, grove, house, block, roof, leaf } = garden(
@@ -131,7 +131,21 @@ export function ponds(g: Paper, k: string, world: string) {
         groundY(k, x, -5),
         5,
         12,
-        snow ? "#b3cdddde" : b ? "#47868caf" : "#8f7760b9",
+        snow ? "#b3cddd81" : b ? "#47868c77" : "#8f77606e",
+      );
+    }
+    const vapour = garden(g, seed(world, k, "valley"));
+    for (let i = 0; i < 150; i++) {
+      const x = vapour.r(-15, 15),
+        z = vapour.r(-18, 1);
+      if (Math.abs(x) < 3) continue;
+      stain(
+        g,
+        x,
+        groundY(k, x, z),
+        vapour.r(2.8, 6.6),
+        vapour.r(0.38, 1.72),
+        i % 5 ? "#f9fcf3cf" : "#50757959",
       );
     }
     for (const [x, z, w, , h] of spurs.slice().sort((a, b) => a[1] - b[1])) {
@@ -177,6 +191,7 @@ export function ponds(g: Paper, k: string, world: string) {
       for (let i = 0; i < 3; i++)
         stain(g, d * (7 + i * 2), 4 + i, 6, 2.2, "#f4f4efe3");
     }
+    stairs(g, k, world);
     if (a) house(4.32, groundY(k, 4.32, -2) - 2.86, 0.63, "望湖", true);
     if (k === "ridge") {
       flag(-3.2, 1.24);

@@ -101,10 +101,12 @@ export function troupe(canvas: HTMLCanvasElement) {
       lift = duel ? Math.sqrt(1 - pitch * pitch) : fieldLift;
     const cYaw = Math.cos(angle),
       sYaw = Math.sin(angle);
+    const cf = Math.cos(fall),
+      sf = Math.sin(fall);
     function vertex([a, h, z]: V, c: number, b: number) {
       z *= breadth;
-      const u = a * Math.cos(fall) + h * Math.sin(fall),
-        v = h * Math.cos(fall) - a * Math.sin(fall);
+      const u = a * cf + h * sf,
+        v = h * cf - a * sf;
       data.push(
         ((x + (u * cYaw - z * sYaw) * scale) * 2) / canvas.width - 1,
         1 -
@@ -512,7 +514,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       trim,
       6,
     );
-    if (dress?.elder)
+    if (dress?.beard)
       tube(
         [lean + 0.102, h + 0.157, 0],
         [lean + 0.157, h - 0.149, 0],

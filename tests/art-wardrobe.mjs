@@ -24,7 +24,7 @@ for (const a of [s.player, ...Object.values(s.actors), ...foes51, ...guides]) {
       ["澄江寬袖", "葦渡短打", "照雪長衫"][w.clan] || "江湖",
       [
         w.trade,
-        w.elder ? "霜髮長鬚" : w.n % 2 ? "束髮垂辮" : "束髻",
+        w.beard ? "霜髮長鬚" : w.elder ? "霜髮" : w.n % 2 ? "束髮垂辮" : "束髻",
         w.rank >= 5 ? "肩帶" : "",
         w.coat ? "#" + w.coat.toString(16).padStart(6, "0") : "依差事",
       ]

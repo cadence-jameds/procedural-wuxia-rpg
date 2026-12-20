@@ -40,3 +40,23 @@ for (const k of Object.keys(climbs))
     for (let i = 0; i <= 19; i++)
       assert.ok(grid.walkable(a.xMm, a.zMm - i * 1000));
   });
+import { go, stride } from "../src/world/world.ts";
+import { pack, unpack } from "../src/persistence/save.ts";
+test("岩腳上的 RC4 存檔可以逐步走出，離開後不能再走入", async () => {
+  const s = traveler(),
+    a = anchor("loc.ridge");
+  Object.assign(s.player, {
+    locationId: "loc.ridge",
+    xMm: a.xMm - 6000,
+    zMm: a.zMm - 3000,
+  });
+  const loaded = await unpack(await pack(s)),
+    p = loaded.player;
+  for (let i = 0; i < 14; i++) {
+    const tgt = { xMm: p.xMm, zMm: p.zMm + 190 };
+    go(loaded, p, tgt);
+    stride(loaded, p, tgt, 190);
+  }
+  assert.equal(p.zMm, a.zMm - 340);
+  assert.throws(() => go(loaded, p, { xMm: p.xMm, zMm: a.zMm - 3000 }));
+});

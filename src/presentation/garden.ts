@@ -249,6 +249,37 @@ export function garden(g: Paper, n: number) {
       line(-2, -2.28, 2, -2.28, 0.025, "#d3c99e");
     });
   }
+  // Carved stone guardian. Its mane and paw rest on a stepped plinth.
+  function guardian(x: number, y: number, k: number) {
+    at(x, y, k, () => {
+      stain(g, -0.26, 0, 1.12, 0.26, "#15272495");
+      for (let j = 0; j < 3; j++) {
+        const a = j === 1 ? 0.38 : 0.49;
+        block(-a, -j * 0.15 - 0.15, a * 2, 0.16, stone);
+        line(-a, -j * 0.15 - 0.15, a, -j * 0.15 - 0.15, 0.05, "#e6debf");
+      }
+      dot(0, -0.86, 0.36, 0.5, "#555c59");
+      for (const d of [-1, 1]) {
+        line(0.17 * d, -0.99, 0.29 * d, -0.51, 0.152, "#aaa98e");
+        dot(0.29 * d, -0.53, 0.16, 0.09, "#ccc7a5");
+      }
+      for (let j = 0; j < 16; j++) {
+        const a = 0.4 * cos(0.393 * j),
+          b = -1.33 + 0.38 * sin(0.393 * j);
+        dot(a, b, 0.116, 0.128, "#394345");
+        dot(a, b - 0.035, 0.082, 0.073, "#919787");
+      }
+      dot(0, -1.33, 0.35, 0.34, "#b8b89d");
+      dot(0, -1.18, 0.24, 0.118, ink);
+      dot(0, -1.31, 0.094, 0.06, stone);
+      for (const d of [-1, 1]) {
+        dot(d * 0.163, -1.41, 0.064, 0.056, ink);
+        line(d * 0.07, -1.46, d * 0.28, -1.53, 0.05, stone);
+        line(d * 0.11, -1.23, d * 0.115, -1.14, 0.05, white);
+      }
+      dot(0.33, -0.65, 0.14, 0.15, "#7b755e");
+    });
+  }
   function house(
     x: number,
     y: number,
@@ -258,6 +289,9 @@ export function garden(g: Paper, n: number) {
     tier = false,
   ) {
     at(x, y, k, () => {
+      const hall = /堂|莊|閣|門|觀雲|天池|落雪/.test(name);
+      const lodge = /茶肆|客棧|藥廬|青溪/.test(name);
+      if (lodge) g.scale(1.04, 0.93);
       stain(g, -0.53, 0.18, 4.65, 1.48, "#162b31b8");
       block(-2.49, -0.28, 4.98, 0.48, stone);
       for (let i = 0; i < 3; i++) {
@@ -320,12 +354,27 @@ export function garden(g: Paper, n: number) {
           );
       }
       for (const d of [-1, 1]) lantern(d * 2.43, -1.75, 0.96);
-      roof(0, -2.48, 1, tier ? "#142d38" : undefined);
+      if (hall) for (const d of [-1, 1]) guardian(d * 2.07, 0.54, 0.68);
+      if (lodge) {
+        for (const d of [-1, 1]) {
+          line(d * 2.21, -0.74, d * 2.21, -1.86, 0.054, p.silk);
+          for (let j = 0; j < 4; j++)
+            block(d * 2.21 - 0.062, -0.97 - j * 0.23, 0.124, 0.135, p.seal);
+        }
+      }
+      g.save();
+      g.translate(0, -2.48);
+      g.scale(hall ? 1.09 : 1, open ? 0.82 : lodge ? 0.73 : 1);
+      roof(0, 0, 1, tier ? "#142d38" : lodge ? "#3c5552" : "#394454");
+      g.restore();
       if (tier) {
+        g.save();
+        if (open) g.translate(0, 0.37);
         block(-1.72, -4.99, 3.44, 0.82, wood);
         for (let i = -8; i <= 8; i++)
           block(i * 0.19, -4.98, 0.079, 0.62, p.gold);
         roof(0, -4.86, 0.78);
+        g.restore();
       }
       if (name) {
         block(-0.78, -2.45, 1.56, 0.57, p.gold);

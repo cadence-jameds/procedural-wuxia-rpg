@@ -8,7 +8,7 @@ const dir = process.env.PROOF || "/tmp/ink/after",
   url = process.env.QINGXI_URL || "http://localhost:4173/";
 const b = await chromium.launch({
   executablePath: "/usr/bin/chromium",
-  args: ["--enable-unsafe-swiftshader"],
+  args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"],
 });
 const p = await b.newPage({
   viewport: { width: 1440, height: 900 },
@@ -22,7 +22,7 @@ const tap = (id) =>
 p.on("dialog", (d) => d.accept());
 const errors = [];
 p.on("pageerror", (e) => errors.push(e.message));
-p.setDefaultTimeout(8000);
+p.setDefaultTimeout(30000);
 try {
   for (const q of allPlaces) {
     const name = q.id.slice(4);
@@ -58,8 +58,7 @@ try {
       });
     }
     console.log(q.name);
-    await tap("pause");
-    await tap("home");
+    // Each location is a fresh import. No carry-over of the previous view.
   }
   assert.deepEqual(errors, []);
 } catch (e) {

@@ -39,9 +39,14 @@ export function sky(root: HTMLElement) {
     ].join();
     if (last === key) return;
     last = key;
-    if (plane.width !== W || plane.height !== H) {
-      plane.width = W;
-      plane.height = H;
+    // Fog and airborne specks need fewer texels than the actor and labels.
+    const ratio = [0.5, 0.75, 1][q];
+    const w = Math.ceil(W * ratio),
+      h = Math.ceil(H * ratio);
+    if (plane.width !== w || plane.height !== h) {
+      plane.width = w;
+      plane.height = h;
+      g.setTransform(w / W, 0, 0, h / H, 0, 0);
     }
     g.clearRect(0, 0, W, H);
     t = reduced ? 0 : t / 1000;
@@ -178,14 +183,39 @@ export function sky(root: HTMLElement) {
       }
     }
     if (climbs[k] || bamboo || k === "tidecourt") steam(-2, -3.88, 9);
-    if (q && !reduced && (bamboo || k === "qingxi" || climbs[k])) {
+    if (
+      q &&
+      !reduced &&
+      (bamboo || k === "qingxi" || climbs[k] || k === "ferry")
+    ) {
       for (const d of [-1, 1])
         for (let i = 0; i < 22; i++) {
-          const u = d * (4.2 + 0.92 * sin(i * 1.68)),
-            v = cos(i * 8) * 3;
+          const willow = k === "qingxi";
+          const u =
+            (willow
+              ? d === 1
+                ? 3.12
+                : -5.61
+              : d * (k === "ferry" ? 6.12 : 4.4)) +
+            0.93 * sin(i * 1.68);
+          const v = willow
+            ? -3.48 + cos(i) * 0.53
+            : climbs[k]
+              ? 1.19 + cos(i * 0.8) * 0.66
+              : k === "ferry"
+                ? -0.46
+                : cos(i * 8) * 3;
           const x = u + 0.2 * sin(t + i * 0.66);
-          line(u, v, x, v - 0.51, 0.013, "#213e377b");
-          dot(x, v - 0.5, 0.15, 0.027, "#27463cb4", i + wind * 0.34);
+          const tip = v + (willow ? 1.1 + sin(i) * 0.35 : -0.51);
+          line(u, v, x, tip, 0.013, "#213e377b");
+          dot(
+            x,
+            tip,
+            0.15,
+            0.027,
+            "#27463cb4",
+            willow ? 1.5 + wind * 0.34 : i + wind * 0.34,
+          );
         }
     }
     g.restore();

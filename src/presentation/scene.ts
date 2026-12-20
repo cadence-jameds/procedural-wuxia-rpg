@@ -200,9 +200,9 @@ export function scene(root: HTMLElement) {
     if (now - last < (settings.low ? 32 : 15)) return;
     const previous = last;
     last = now;
-    const pixelBudget = settings.low ? 600000 : 1280000;
+    const pixelBudget = settings.low ? 600000 : settings.high ? 2400000 : 1280000;
     const dpi = min(
-      settings.low ? 1 : 1.5,
+      settings.low ? 1 : settings.high ? 2 : 1.5,
       devicePixelRatio,
       Math.sqrt(pixelBudget / (root.clientWidth * root.clientHeight)),
     );

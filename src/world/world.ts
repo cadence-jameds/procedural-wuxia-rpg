@@ -374,7 +374,10 @@ export function route(s: GameSave, from: Point, to: Point) {
   return null;
 }
 export function go(s: GameSave, a: ActorState, to: Point) {
-  const { walkable } = map(s);
+  // A legacy save can start within a new footprint. Allow successive short
+  // keyboard or joystick steps until the actor is outside, just as for stride.
+  const grid = map(s);
+  const walkable = grid.walkable(a.xMm, a.zMm) ? grid.walkable : grid.legacyCell;
   const path =
     distance2(a, to) < 500 ** 2
       ? walkable(a.xMm, to.zMm) &&

@@ -74,13 +74,15 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
     stain(g, 0, -3, 21, 11, "#4fa58fc7");
     for (let i = -22; i < 30; i++)
       stain(g, sin(i * 0.29), i * 0.38, 2.93, 0.84, "#fff4d97f");
+    const fringe = garden(g, seed(world, k, "thicket"));
     house(-2.45, -4.02, 0.63, "聽風", true);
     for (let j = 0; j < 6; j++) {
       for (const d of [-1, 1]) {
         const x = d * r(3.6, 5.2) + sin(j * 2) * 0.68,
           y = j * 2.5 - 6.8;
         grove("竹", x, y, r(0.85, 1.21));
-        if (!low) grove("竹", x + d * 3.48, y - 0.37, r(0.99, 1.52));
+        if (!low)
+          fringe.grove("竹", x + d * 3.48, y - 0.37, fringe.r(0.99, 1.52));
       }
       if (j < 4) fog(0, j * 2.41 - 6.3, 17, 1.92);
     }
@@ -95,11 +97,29 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
       );
   } else if (k === "market") {
     paving(0, -6, 47, 24);
+    // Each trade occupies its own stretch of the street.
+    house(-17.7, -2.81, 0.83, "冶鐵坊");
+    rack(-15.6, -1.38);
+    house(18.1, -3.4, 0.91, "布莊");
+    for (const d of [-1, 1]) {
+      for (let j = 0; j < 10; j++) {
+        const a = 1.41 * j,
+          x = (a - 6.38) * d;
+        line(
+          x,
+          -5.04 - 0.024 * x * x,
+          x + d * 1.41,
+          -5.04 - 0.024 * (x + d * 1.41) ** 2,
+          0.029,
+          p.smoke,
+        );
+      }
+    }
     for (const d of [-1, 1]) {
       house(d * 5.2, -3, 0.97, d === 1 ? "枕河樓" : "松風茶肆", false, d === 1);
       for (let i = 0; i < 3; i++) {
         const a = d * (4.6 + i * 4.5),
-          b = i === 1 ? 3.64 : 1.63;
+          b = i === 1 ? 3.64 : 1.63 + i * 0.31 + d * 0.125;
         at(a, b, 1, () => {
           stain(g, 0, 0.39, 2.87, 0.73, "#243331ae");
           block(-1.42, -0.52, 2.84, 0.81, "#4a3026");
@@ -111,7 +131,9 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
                 r(-0.84, -0.54),
                 0.064,
                 0.065,
-                ["#b6381c", "#f0b64c", "#8d9948"][l + 1],
+                ["#b6381c", "#f0b64c", "#8d9948", "#d18a44", "#d6be99"][
+                  (l + 1 + i + (d + 1)) % 5
+                ],
               );
           }
           for (const d of [-1, 1]) {
@@ -308,8 +330,14 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
       }
     }
     for (const d of [-1, 1]) {
-      grove("梅", d * 4.88, -0.93, 1.13);
-      grove("梅", d * 7.66, 3.86, 0.86);
+      grove(
+        "梅",
+        d * (home ? 4.88 : 5.52),
+        home ? -0.93 : d * 1.16 - 1.44,
+        1.13 + 0.08 * d,
+      );
+      if (home || d < 0) grove("梅", d * 7.66, 3.86, 0.86);
+      else grove("竹", 6.91, 3.62, 1.14);
       for (let j = 0; j < 216; j++)
         dot(
           d * r(0.51, 9),

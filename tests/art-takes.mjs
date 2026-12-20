@@ -23,7 +23,7 @@ const bundle = await build({
 });
 const b = await chromium.launch({
   executablePath: "/usr/bin/chromium",
-  args: ["--enable-unsafe-swiftshader"],
+  args: ["--enable-unsafe-swiftshader", "--disable-accelerated-2d-canvas"],
 });
 const p = await b.newPage({ viewport: { width: 960, height: 600 } });
 const table = [

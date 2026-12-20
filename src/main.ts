@@ -1353,7 +1353,6 @@ function settings() {
       (playing && kit(s) ? btn("leaf:all", "江湖指南") : "") +
       Object.entries({
         quiet: "靜音（取消勾選即可聆聽）",
-        low: "低畫質",
         reduced: "減少動態",
         hat: "佩戴斗笠",
       })
@@ -1368,6 +1367,15 @@ function settings() {
             "</label>",
         )
         .join("") +
+      '<label>畫質　<select id="quality">' +
+      ["低畫質", "標準畫質", "高畫質"]
+        .map((name, i) =>
+          '<option value="' + i + '"' +
+          (i === (view.settings.low ? 0 : view.settings.high ? 2 : 1) ? " selected" : "") +
+          ">" + name + "</option>",
+        )
+        .join("") +
+      "</select></label>" +
       '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
       Object.entries({
         master: "總音量",
@@ -1476,6 +1484,9 @@ panel.oninput = (e) => {
   else if (k) {
     view.settings[k] = el.checked;
     if (k === "quiet") view.sound(true);
+  } else if (el.id === "quality") {
+    view.settings.low = el.value === "0";
+    view.settings.high = el.value === "2";
   } else if (el.id === "zoom") zoom = Number(el.value);
   else if (el.id === "font") font = Number(el.value);
   else return;
