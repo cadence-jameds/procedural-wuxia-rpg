@@ -1,0 +1,196 @@
+import { garden } from "./garden.ts";
+import { stain, pigment as p } from "./mineral.ts";
+import { groundY, lift, spurs, climbs } from "../world/relief.ts";
+import { seed } from "../core/math.ts";
+import { cliff } from "./crags.ts";
+import type { Paper } from "./ink.ts";
+export function ponds(g: Paper, k: string, world: string) {
+  const { at, line, dot, wash, r, grove, house, block, roof, leaf } = garden(
+    g,
+    seed(world, k, "cascade"),
+  );
+  const snow = k === "plumwild" || k === "summit";
+  function pool(x: number, y: number, w: number, h: number) {
+    at(x, y, 1, () => {
+      g.beginPath();
+      for (let i = 0; i <= 130; i++) {
+        const a = (i * Math.PI) / 65,
+          c = 1 + 0.057 * Math.sin(9 * a) + r(-0.03, 0.03);
+        g.lineTo(Math.cos(a) * w * c, Math.sin(a) * h * c);
+      }
+      g.closePath();
+      g.fillStyle = wash(-h, h, "#18333f", "#3b777c", "#77b9ab", "#c2e0ce");
+      g.fill();
+      g.save();
+      g.clip();
+      for (let i = 0; i < 260; i++) {
+        const a = r(-w, w),
+          b = r(-h, h);
+        line(
+          a,
+          b,
+          a + r(0.04, 1.34),
+          b,
+          r(0.008, 0.035),
+          i % 3 ? "#effdf9a6" : "#143b4859",
+        );
+        if (i % 5 === 1) line(a, -h, a + 0.025, b, 0.073, "#29393833");
+      }
+      g.restore();
+      for (let i = 0; i < 77; i++) {
+        const a = r(0, 6.28),
+          b = w * Math.cos(a),
+          v = h * Math.sin(a);
+        dot(b, v, r(0.09, 0.42), r(0.09, 0.22), p.smoke);
+        dot(b, v - 0.087, r(0.06, 0.29), 0.106, i % 3 ? "#879384" : "#c6c8ac");
+      }
+    });
+  }
+  function fall(x: number, y: number, h: number, w: number) {
+    for (let i = 0; i < 125; i++) {
+      const a = r(-1, 1),
+        b = x + a * w,
+        v = y - h + r(-0.12, 0.1);
+      g.beginPath();
+      g.moveTo(b - 0.15, v);
+      g.bezierCurveTo(b + 0.25, v - 0.12, b, y - 0.7, b + a * 0.33, y);
+      g.lineWidth = r(0.009, 0.1) * w;
+      g.strokeStyle = i % 6 ? "#efffff7e" : "#7fbbce70";
+      g.stroke();
+      dot(b, y + r(-0.28, 0.35), r(0.02, 0.25), r(0.02, 0.16), "#f2fcffd8");
+    }
+    stain(g, x, y, w * 3, 1.37, "#ecfafdee");
+  }
+  function moon(x: number, y: number) {
+    at(x, y, 1, () => {
+      g.beginPath();
+      g.rect(-8, -2.98, 16, 3);
+      g.moveTo(1.38, -1.34);
+      g.arc(0, -1.34, 1.38, 0, 7);
+      g.fillStyle = wash(-3, 0, "#667883", "#fffdf1", "#f8f7f1", "#a7b3b2");
+      g.fill("evenodd");
+      g.strokeStyle = p.smoke;
+      g.lineWidth = 0.12;
+      g.stroke();
+      for (let i = -4; i <= 4; i++) roof(1.86 * i, -3, 0.34);
+      for (const d of [-1, 1]) {
+        for (let j = 0; j < 9; j++)
+          line(
+            d * 2.73 + j * 0.114,
+            -2.22,
+            d * 2.73 + j * 0.114,
+            -0.99,
+            0.056,
+            p.smoke,
+          );
+        for (let j = 0; j <= 7; j++)
+          line(
+            d * 2.73,
+            -2.22 + j * 0.174,
+            d * 2.73 + 0.92,
+            -2.22 + j * 0.174,
+            0.049,
+            p.smoke,
+          );
+      }
+    });
+  }
+  function rack(x: number, y: number) {
+    for (const d of [-1, 1])
+      line(x + d * 1.07, y, x + d * 1.07, y - 1.45, 0.106, "#5d3922");
+    for (const a of [0.33, 1.09])
+      line(x - 1.25, y - a, x + 1.25, y - a, 0.09, p.smoke);
+    for (let i = -2; i <= 2; i++) {
+      const a = x + i * 0.41;
+      line(a, y - 0.17, a, y - 1.68, 0.084, p.ink);
+      line(a + 0.027, y - 0.23, a + 0.027, y - 1.26, 0.05, "#fbf9ef");
+      line(a - 0.16, y - 1.29, a + 0.16, y - 1.29, 0.056, p.gold);
+    }
+  }
+  function flag(x: number, y: number, blue = false) {
+    line(x, y, x, y - 3.42, 0.065, p.ink);
+    at(x, y - 3.3, 1, () => {
+      g.fillStyle = blue ? "#156075" : p.seal;
+      g.fill(
+        new Path2D(
+          "M0 0 Q.7 .3 1.13 .09 T2.23 .36 Q1.68 .25 1.47 .67 L1.84 .82 Q.33 .63 0 .93Z",
+        ),
+      );
+      line(0.14, 0.16, 0.14, 0.79, 0.055, p.gold);
+    });
+  }
+  function gorge() {
+    if (!climbs[k]) return;
+    const a = k === "summit",
+      b = k === "tidewild";
+    for (let i = -10; i <= 10; i++) {
+      const x = i * 2.4;
+      stain(
+        g,
+        x,
+        groundY(k, x, -5),
+        5,
+        12,
+        snow ? "#b3cdddde" : b ? "#47868caf" : "#8f7760b9",
+      );
+    }
+    for (const [x, z, w, , h] of spurs.slice().sort((a, b) => a[1] - b[1])) {
+      const y = groundY(k, x, z);
+      at(x, y, 1, () => {
+        for (const d of [-1, 1]) cliffAt(d);
+        function cliffAt(d: number) {
+          at(d * w * 0.82, -0.2, 1, () =>
+            cliff(
+              g,
+              seed(world, k, x, z, d),
+              w * 0.82,
+              h * lift * (d === 1 ? 0.66 : 0.52),
+              snow,
+              true,
+            ),
+          );
+        }
+        cliff(g, seed(world, k, x, z), w * 1.25, h * lift, snow);
+        for (let i = 0; i < 46; i++)
+          stain(
+            g,
+            r(-w, w),
+            r(-0.42, 0.32),
+            r(0.12, 1.41),
+            r(0.08, 0.51),
+            i % 3 ? "#eff4e977" : "#2b414166",
+          );
+      });
+      if (z === -3 && (a || b)) {
+        pool(x, y + 0.32, a ? 5.8 : 3.45, a ? 1.99 : 1.37);
+        fall(x, y + 0.24, h * lift * 0.91, a ? 0.49 : 1.02);
+      }
+      if (z === -2 && b) {
+        pool(x, y + 0.16, 3.4, 1.32);
+        fall(x, y + 0.24, h * lift * 0.78, 0.53);
+      }
+      if (z < -5) stain(g, x, y, 5, 1.45, "#f6f8edcb");
+    }
+    for (const d of [-1, 1]) {
+      grove(k === "ridge" ? "枯" : "松", d * 4.4, 3.42, 0.91);
+      stain(g, d * 8, 3.27, 7, 1.6, "#f4f4efc8");
+      for (let i = 0; i < 3; i++)
+        stain(g, d * (7 + i * 2), 4 + i, 6, 2.2, "#f4f4efe3");
+    }
+    if (a) house(4.32, groundY(k, 4.32, -2) - 2.86, 0.63, "望湖", true);
+    if (k === "ridge") {
+      flag(-3.2, 1.24);
+      flag(3.21, -4.56);
+    }
+    if (snow) grove("松", -3.28, -4.41, 0.62);
+    house(
+      0,
+      groundY(k, 0, -18.6),
+      0.95,
+      a ? "天池" : snow ? "落雪" : "觀雲",
+      true,
+      true,
+    );
+  }
+  return { moon, pool, fall, rack, flag, gorge };
+}

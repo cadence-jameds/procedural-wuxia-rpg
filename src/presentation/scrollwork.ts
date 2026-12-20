@@ -1,3 +1,4 @@
+import { ponds } from "./waters.ts";
 import { seed } from "../core/math.ts";
 import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
@@ -33,6 +34,8 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
   const { sin, cos } = Math;
   const fog = (x: number, y: number, w: number, h: number) =>
     stain(g, x, y, w, h, "#fbfcf3d5");
+  const { gorge, fall, pool, rack, moon, flag } = ponds(g, k, world);
+  gorge();
   if (k === "qingxi") {
     for (const d of [-1, 1]) rock(d * 7, -10, 5.7, 4.2);
     fog(0, -6.15, 18, 2.3);

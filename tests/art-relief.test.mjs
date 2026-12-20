@@ -29,3 +29,14 @@ for (const k of [...Object.keys(climbs), ...Object.keys(channels)])
     assert.ok(!w.walkable(a.xMm, a.zMm - (h + 1) * 1000));
     if (climbs[k]) assert.ok(elevation(k, 0, -16) > 4);
   });
+import { spurs } from "../src/world/relief.ts";
+for (const k of Object.keys(climbs))
+  test(k + " 山壁封閉、棧道可用", () => {
+    const s = traveler(),
+      a = anchor("loc." + k),
+      grid = worldMap(s.worldSeed, true);
+    for (const [x, z] of spurs)
+      assert.equal(grid.walkable(a.xMm + x * 1000, a.zMm + z * 1000), false);
+    for (let i = 0; i <= 19; i++)
+      assert.ok(grid.walkable(a.xMm, a.zMm - i * 1000));
+  });

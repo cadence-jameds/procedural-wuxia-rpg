@@ -49,3 +49,21 @@ export function unproject(k: string, x: number, y: number) {
   }
   return (lo + hi) / 2;
 }
+// Local centres, footprint radii and vertical drop. Keep a clear axis to
+// northbound exits and a lane through the landing on both sides.
+export const spurs: [number, number, number, number, number][] = [
+  [-6, -3, 2.6, 1.4, 6.2],
+  [6, -2, 2.65, 1.4, 5.5],
+  [-4, -8, 1.8, 1.3, 6],
+  [5, -10, 2.35, 1.7, 8],
+  [-6, -15, 3.2, 1.7, 9],
+  [7, -16, 3.8, 1.9, 7.3],
+  [-10, -6, 3.5, 2.2, 8.3],
+  [11, -5, 3.2, 2, 7.1],
+];
+export function scarp(k: string, x: number, z: number) {
+  return (
+    !!climbs[k] &&
+    spurs.some(([u, v, w, d]) => ((x - u) / w) ** 2 + ((z - v) / d) ** 2 <= 1)
+  );
+}

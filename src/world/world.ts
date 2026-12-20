@@ -1,3 +1,4 @@
+import { scarp } from "./relief.ts";
 import { inside } from "./regions.ts";
 import { allPlaces } from "../content/gates.ts";
 import { oldPlaces, paths, north } from "../content/north.ts";
@@ -286,7 +287,25 @@ export function worldMap(
     if (!cells.has(k)) cells.set(k, open(x * 1000, z * 1000));
     return cells.get(k)!;
   }
-  return { chunk, nearby, walkable };
+  function passage(x: number, z: number) {
+    return (
+      walkable(x, z) &&
+      (regions !== true ||
+        prior ||
+        !allPlaces.some(
+          (l) =>
+            Math.abs(x - l.anchorX) < 16000 &&
+            Math.abs(z - l.anchorZ) < 19000 &&
+            scarp(
+              l.id.slice(4),
+              round((x - l.anchorX) / 1000),
+              round((z - l.anchorZ) / 1000),
+            ),
+        ))
+    );
+  }
+  // Old RC4 actors and already issued paths may occupy a newly painted spur.
+  return { chunk, nearby, walkable: passage, legacyCell: walkable };
 }
 let cached: ReturnType<typeof worldMap>, key: string;
 export function map(
@@ -311,7 +330,9 @@ const directions = [
 const snap = (n: number) => round(n / 1000) * 1000;
 type Node = Point & { g: number; f: number; parent?: Node };
 export function route(s: GameSave, from: Point, to: Point) {
-  const { walkable } = map(s);
+  const grid = map(s);
+  const walkable = grid.walkable;
+  const leaving = !walkable(from.xMm, from.zMm);
   if (
     !walkable(to.xMm, to.zMm) ||
     (s.book && nearest(from).id !== nearest(to).id)
@@ -323,7 +344,16 @@ export function route(s: GameSave, from: Point, to: Point) {
     best = new Map<string, number>();
   function add(x: number, z: number, g: number, parent?: Node) {
     const k = x + "," + z;
-    if ((best.get(k) ?? Infinity) <= g || !walkable(x, z)) return;
+    if (
+      (best.get(k) ?? Infinity) <= g ||
+      (!walkable(x, z) &&
+        !(
+          leaving &&
+          grid.legacyCell(x, z) &&
+          (!parent || !walkable(parent.xMm, parent.zMm))
+        ))
+    )
+      return;
     best.set(k, g);
     queue.push({ ...point(x, z), g, f: g + abs(tx - x) + abs(tz - z), parent });
   }
@@ -362,13 +392,21 @@ export function go(s: GameSave, a: ActorState, to: Point) {
     nextWaypoint: 0,
   };
 }
-export function stride(s: GameSave, a: ActorState, target: Point, mm: number) {
+export function stride(
+  s: GameSave,
+  a: ActorState,
+  target: Point,
+  mm: number,
+  planned = false,
+) {
   const dx = target.xMm - a.xMm,
     dz = target.zMm - a.zMm,
     d = max(mm, Math.ceil(Math.hypot(dx, dz)));
   const x = a.xMm + Math.trunc((dx * mm) / d),
     z = a.zMm + Math.trunc((dz * mm) / d);
-  const { walkable } = map(s);
+  const grid = map(s);
+  const walkable =
+    planned || !grid.walkable(a.xMm, a.zMm) ? grid.legacyCell : grid.walkable;
   const okZ = walkable(a.xMm, z);
   if (walkable(x, a.zMm)) a.xMm = x;
   if (okZ && walkable(a.xMm, z)) a.zMm = z;
@@ -384,7 +422,7 @@ export function walk(s: GameSave, a: ActorState, pace?: number) {
   while (left > 0 && m.nextWaypoint < m.path.length) {
     const dest = m.path[m.nextWaypoint],
       d = Math.ceil(Math.sqrt(distance2(a, dest)));
-    stride(s, a, dest, left);
+    stride(s, a, dest, left, true);
     if (distance2(a, dest) > 0) break;
     left -= d;
     m.nextWaypoint++;

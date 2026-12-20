@@ -23,8 +23,8 @@ export function cliff(
     crack = r(0.15, 0.4);
   const edge = (u: number) => {
     const t = abs(u),
-      a = 1 - pow(t, 1.7),
-      b = Math.max(0, Math.min(1, 1.25 - t * 1.32));
+      a = 1 - pow(t, 2.45),
+      b = Math.max(0, Math.min(1, 1.38 - t * 1.43));
     const ripple =
       (0.105 * sin(7 * u + phi) +
         0.058 * sin(17 * u + phi) +
@@ -34,11 +34,12 @@ export function cliff(
       (1 - t);
     return Math.max(
       0,
-      Math.min(a ** 1.6, b) + ripple - (u > crack ? 0.14 * (1 - t) : 0),
+      Math.min(a ** 1.3, b) + ripple - (u > crack ? 0.14 * (1 - t) : 0),
     );
   };
   g.save();
-  const foot = (u: number) => 0.08 * h * (1 - u * u);
+  const foot = (u: number) => 0.12 * h * (1 - u * u);
+  stain(g, 0, 0, w * 1.6, h * 0.24, "#0c2434ab");
   g.beginPath();
   for (let j = -110; j <= 110; j++) {
     const u = j / 110,
@@ -60,8 +61,8 @@ export function cliff(
   for (let i = 0; i < (distant ? 88 : 330); i++) {
     const u = r(-1, 1),
       y = edge(u),
-      l = r(0.24, 1.25),
-      wide = r(0.002, i % 6 ? 0.02 : 0.14) * w;
+      l = r(0.15, 0.96),
+      wide = r(0.002, i % 6 ? 0.019 : 0.08) * w;
     const light = sin(19 * u + phi) + 0.7 * cos(41 * u) - u > 0.17;
     g.strokeStyle = light
       ? i % 4
@@ -78,7 +79,7 @@ export function cliff(
         x =
           u +
           lean * v +
-          sin(9 * t + 6 * u) * 0.048 * t +
+          sin(9 * t + 6 * u) * 0.085 * t +
           sin(t * 2.8) * u * 0.28 +
           (t > 0.58 ? 0.037 : 0);
       g.lineTo(w * (x + r(-0.013, 0.013)), -h * v + foot(u) * t);
@@ -97,6 +98,37 @@ export function cliff(
       r(-0.35, 0.35),
     );
   }
+  for (let j = 0; j < 32; j++) {
+    const u = r(-0.86, 0.82),
+      a = edge(u) * r(0.1, 0.99),
+      b = w * (u + lean * a),
+      c = -a * h;
+    for (let i = 0; i < 6; i++)
+      line(
+        b + r(-0.11, 0.13) * w,
+        c + i * 0.027,
+        b + 0.21 * w,
+        c - 0.09 * h + i * 0.019,
+        0.012,
+        i % 2 ? "#ffefd955" : "#0c192eab",
+      );
+    dot(
+      b,
+      c,
+      r(0.024, 0.17) * w,
+      h * 0.029,
+      snow ? "#f3faf7c7" : "#202f3464",
+      -0.34,
+    );
+  }
+  g.fillStyle = wash(
+    -h * 0.48,
+    h * 0.09,
+    "#2a444900",
+    "#41687349",
+    "#c4d2cbcd",
+  );
+  g.fillRect(-w * 2, -h * 0.48, w * 4, h);
   g.restore();
   for (let j = 0; j < (h < 1.6 ? 0 : 7); j++) {
     const u = r(-0.76, 0.76),
@@ -122,7 +154,7 @@ export function cliff(
         );
     }
   }
-  if (h > 2) stain(g, 0, -h * 0.08, w * 1.6, h * 0.23, "#f4f3eaaa");
+  if (h > 2) stain(g, 0, -h * 0.08, w * 1.9, h * 0.35, "#f4f3eaaa");
 }
 export function terraces(
   g: Paper,

@@ -268,6 +268,7 @@ export function field() {
       ceil((max(rx, rz) + 9) * 1000),
     );
     for (const p of nearby) {
+      if (climbs[k] && p.zMm < home.anchorZ) continue;
       const n = seed(world, p.id);
       plants.push({
         x: p.xMm / 1000,
@@ -283,9 +284,13 @@ export function field() {
       if (abs(x - x0) > rx + 4 || z - z0 > rz + 9 || z - z0 < -rz - 2) continue;
       const px = sx(x),
         py =
-          sy(z) -
-          (lift * height(world, round(x * 1000), round(z * 1000), true) * S) /
-            1000;
+          sy(home.anchorZ / 1000) +
+          S *
+            groundY(
+              place.slice(4),
+              x - home.anchorX / 1000,
+              z - home.anchorZ / 1000,
+            );
       dot(
         px - S * k * 0.41,
         py + S * k * 0.14,
