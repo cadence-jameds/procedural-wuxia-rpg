@@ -252,7 +252,7 @@ function riverPage() {
   };
   show(
     "river",
-    titles[route] ?? issue.chapterTitle,
+    titles[route] ?? "江湖恩仇",
     (q.notice && route !== "encounter"
       ? '<p class="seal">' + safe(q.notice) + "</p>"
       : "") + render(s, folio),
@@ -324,7 +324,7 @@ function show(
     ["npc", "settings", "news", "bag", "explore"].includes(name)
       ? btn(
           "river:" + (name === "npc" ? "person:" + selected : "home"),
-          name === "npc" ? "江湖往來 · 查看人物" : issue.chapterTitle,
+          name === "npc" ? "江湖往來 · 查看人物" : "江湖恩仇",
         )
       : "") +
     (playing && name === "npc" && duty(s) && close(s, selected)
@@ -353,7 +353,7 @@ function home() {
     btn("settings", "遊戲設定"),
   ];
   cover.innerHTML =
-    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
+    '<canvas aria-hidden="true"></canvas><div class="rills"></div><h1>青溪行記</h1><small class="edition">' +
     esc(issue.version) +
     `</small><div class="front ${issue.theme.ornament}" style="--chapter:${issue.theme.ink}"><div class="chapter">${issue.chapterTitle}</div><div class="poem">${issue.chapterPoem}</div>` +
     actions.join("") +

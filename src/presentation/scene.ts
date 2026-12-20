@@ -1,3 +1,4 @@
+import { sky } from "./seasons.ts";
 import { gather, flourish, flourishes } from "./flourish.ts";
 import { wardrobe } from "./costume.ts";
 import { veil } from "./scrollwork.ts";
@@ -31,6 +32,7 @@ export function scene(root: HTMLElement) {
   const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
     mesh = troupe(body);
+  const air = sky(root);
   let W = 0,
     H = 0,
     S = 0,
@@ -47,6 +49,7 @@ export function scene(root: HTMLElement) {
     quiet: false,
     reduced: matchMedia("(prefers-reduced-motion)").matches,
     low: false,
+    high: false,
     hat: true,
   };
   function receive(events: FightEvent[], time = performance.now()) {
@@ -254,6 +257,21 @@ export function scene(root: HTMLElement) {
     ax = loc[p.locationId].anchorX;
     az = loc[p.locationId].anchorZ;
     centerY += (height(world, X, Z) * lift * S) / 1000;
+    const [originX, originY] = project(ax, az);
+    air(
+      s,
+      region,
+      now,
+      W,
+      H,
+      S,
+      originX,
+      originY,
+      settings.low ? 0 : settings.high ? 2 : 1,
+      settings.reduced,
+      (p.xMm - ax) / 1000,
+      (p.zMm - az) / 1000,
+    );
     compassView(s, facing);
 
     const key = [
