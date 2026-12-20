@@ -1,3 +1,4 @@
+import { veil } from "./scrollwork.ts";
 import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
@@ -671,6 +672,22 @@ export function scene(root: HTMLElement) {
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });
     }
     mesh.flush();
+    if (!s.activeCombat)
+      for (const a of visible) {
+        const [x, y] = position(a);
+        veil(
+          o,
+          ground,
+          region,
+          ax,
+          az,
+          (a.xMm - ax) / 1000,
+          (a.zMm - az) / 1000,
+          x,
+          y,
+          S,
+        );
+      }
     const counts: Record<string, number> = {};
     for (const { time, event: e } of cues.slice().reverse()) {
       if (e.type !== "HitResolved" || e.result === "cancel") continue;

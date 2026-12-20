@@ -138,4 +138,232 @@ export function district(g: Paper, k: string, world: string, low: boolean) {
     }
     fog(0, -6.12, 3.4, 2);
   }
+  function boat(x: number, y: number, size: number) {
+    at(x, y, size, () => {
+      stain(g, 0, 0, 2.2, 0.47, "#122931a8");
+      path("M-2 -.43 Q0 -.04 2 -.43L1.43 .02Q0 .22 -1.51 .03Z", "#4e3427");
+      path(
+        "M-1.22 -.22Q-1 -1.17 -.64 -1.13H.39Q.78 -1.14 .95 -.22Z",
+        "#bd9b60",
+      );
+      for (let i = -5; i < 6; i++)
+        line(i * 0.178, -0.22, i * 0.115, -1.08, 0.041, "#53402e");
+      line(1.11, -0.21, 1.11, -2.33, 0.064, p.ink);
+      path("M1.17 -2.22 Q1.9 -1.43 1.62 -.8L1.18 -.74Z", p.paper);
+      lantern(-1.42, -0.59, 0.65);
+    });
+  }
+  const banks = () => {
+    for (let i = -3; i <= 3; i++) {
+      g.save();
+      g.globalAlpha = 0.59;
+      rock(i * 4, -8.59, 4.95, r(3.2, 6.3));
+      g.restore();
+    }
+    fog(0, -5.67, 23, 2.65);
+  };
+  if (k === "school") {
+    house(0, -4.7, 1.08, "演武堂", true);
+    rack(-4.1, -0.85);
+    for (let i = 0; i < 4; i++) {
+      const a = 3.9 + i * 0.76;
+      line(a, -0.25, a, -1.87, 0.21, "#623f29");
+      line(a - 0.37, -1.46, a + 0.37, -1.46, 0.113, "#654738");
+    }
+    for (const d of [-1, 1]) grove("松", d * 5.6, 4.2, 0.97);
+  } else if (k === "ferry" || k === "tidehall" || k === "reedcourt") {
+    banks();
+    if (k === "tidehall") {
+      for (const d of [-1, 1]) {
+        house(5 * d, -4.69, 1.03, d === 1 ? "藏書閣" : "澄江社", false, true);
+        flag(3 * d, -4, true);
+        for (let i = 0; i < 11; i++)
+          block(
+            d * 5 - 1,
+            -1.91 + i * 0.21,
+            2,
+            0.19,
+            i % 2 ? "#94664c" : "#825736",
+          );
+      }
+    } else if (k === "reedcourt") {
+      house(0, -4.6, 0.84, "洗劍", true);
+      paving(0, -0.55, 4, 7);
+      for (const d of [-1, 1]) grove("竹", d * 5, -4.1, 0.86);
+    }
+    brook(k);
+    if (k !== "reedcourt") boat(-4.25, k === "ferry" ? -1.76 : -3, 0.89);
+    else for (const d of [-1, 1]) rack(4.31 * d, 1.82);
+    for (const d of [-1, 1]) {
+      grove("葦", 6.12 * d, -0.4, 1.15);
+      grove(k === "tidehall" ? "葦" : "柳", 7.6 * d, 2.57, 1.05);
+    }
+    if (k === "ferry") {
+      for (let i = 0; i < 19; i++)
+        block(2, -1.5 + i * 0.21, 2.14, 0.186, i % 2 ? "#8a7054" : "#6e5240");
+      boat(4.81, -1.49, 0.72);
+      flag(2.13, -1.06);
+    }
+  } else if (k === "valley") {
+    banks();
+    stain(g, 0, 0, 14, 10, "#89b38ed1");
+    rock(-3, -4, 3.7, 3.42);
+    rock(4.6, -5, 3.17, 4.75);
+    pool(-2.33, -1.63, 3.15, 1.32);
+    fall(-2.86, -1.91, 3.48, 0.44);
+    house(4, -1.64, 0.62, "藥廬");
+    for (let j = 0; j < 135; j++) {
+      const a = r(2.58, 9) * (j % 2 ? 1 : -1),
+        b = r(0.61, 5.1);
+      for (let i = 0; i < 7; i++)
+        leaf(
+          a,
+          b,
+          r(-2.9, -0.3),
+          r(0.24, 0.84),
+          0.11,
+          i % 2 ? "#284930be" : "#5d8858bf",
+        );
+      dot(a, b - 0.46, 0.052, 0.08, j % 2 ? p.rose : p.paper);
+    }
+    fog(-2, -0.96, 6, 1.37);
+  } else if (k === "cavern") {
+    block(-16, -27, 32, 54, "#10202c8a");
+    stain(g, 0, 0.4, 6, 7, "#fff9dcaa");
+    for (const d of [-1, 1]) {
+      for (let j = -4; j < 6; j++)
+        rock(d * r(4.31, 9.7), j * 2, r(1.6, 3.27), r(3, 7));
+      for (let i = 0; i < 16; i++) {
+        const a = d * r(2.7, 8.25);
+        leaf(a, -9, 1.55, r(2, 6.8), r(0.08, 0.72), "#122331cf");
+      }
+      lantern(2.95 * d, -0.52, 0.66);
+      stain(g, 2.98 * d, 0, 1.8, 1.6, "#ffa13294");
+    }
+    pool(0, 3.61, 2.96, 0.79);
+  } else if (k === "tidecourt") {
+    banks();
+    for (const d of [-1, 1]) {
+      const x = d * 4.7;
+      house(d * 7.4, -3.09, 0.69, "", true);
+      line(x, -0.43, x, -1.61, 0.61, "#504e45");
+      dot(x, -1.62, 0.83, 0.59, "#912f22");
+      dot(x, -1.61, 0.68, 0.44, "#c7a67a");
+      for (let i = 0; i < 6; i++) {
+        const a = (i + 2) * d;
+        line(a, 2.94, a, 2.03, 0.18, p.smoke);
+        dot(a, 2, 0.16, 0.13, "#f2eada");
+        line(a, 2.36, a + d, 2.36, 0.14, p.far);
+      }
+    }
+  } else if (k === "reedhall" || k === "reedwild") {
+    for (const d of [-1, 1]) {
+      for (let i = 0; i < 4; i++)
+        grove("竹", d * (5.36 + i), -2 + i * 1.7, 0.8);
+      for (let i = 0; i < 14; i++)
+        grove(
+          "葦",
+          d * (4.27 + sin(i * 0.5) * 0.69 + r(0, 2.29)),
+          i - 6,
+          r(0.63, 1.39),
+        );
+    }
+    if (k === "reedhall") {
+      house(0, -2.37, 0.85, "葦渡門", true, true);
+      for (let i = 0; i < 6; i++)
+        block(
+          -1.42,
+          -2.15 + i * 0.188,
+          2.84,
+          0.16,
+          i % 2 ? "#c8bf9c" : "#dfd9bb",
+        );
+    } else {
+      fog(0, -3, 18, 2.73);
+      fog(-4, 2.46, 7, 2);
+    }
+  } else if (k === "plumhall" || k === "plumcourt") {
+    const home = k === "plumhall";
+    paving(0, -5, 10, 21);
+    block(-12, -6, 24, 12, "#d6edf95a");
+    if (home) {
+      moon(0, -2.75);
+      for (const d of [-1, 1])
+        house(6 * d, -2.3, 0.9, d < 0 ? "照雪莊" : "梅廊", true);
+    } else {
+      house(-3.6, -3.74, 0.88, "聽雪軒", true);
+      dot(2, -5.17, 0.89, 0.89, "#fffcea");
+      block(2.4, 1.87, 1.53, 1, p.smoke);
+      block(2.35, 1.69, 1.68, 0.98, "#d1ac74");
+      for (let j = 0; j < 10; j++) {
+        line(2.4 + j * 0.17, 1.73, 2.4 + j * 0.17, 2.62, 0.014, p.smoke);
+        line(2.4, 1.73 + j * 0.095, 3.93, 1.73 + j * 0.095, 0.014, p.smoke);
+        dot(
+          2.4 + ((j * 3) % 8) * 0.17,
+          1.73 + j * 0.095,
+          0.068,
+          0.045,
+          j % 2 ? p.ink : p.paper,
+        );
+      }
+    }
+    for (const d of [-1, 1]) {
+      grove("梅", d * 4.88, -0.93, 1.13);
+      grove("梅", d * 7.66, 3.86, 0.86);
+      for (let j = 0; j < 216; j++)
+        dot(
+          d * r(0.51, 9),
+          r(-3.4, 5),
+          0.062,
+          0.027,
+          j % 3 ? "#b6536c92" : "#fff5eb",
+          r(0, 3),
+        );
+    }
+  }
+}
+// Local, partial foreground overprint. Keep the silhouette and the name visible
+// when a traveller steps behind a pitched roof or rock shoulder.
+import { buildings } from "../world/world.ts";
+import { spurs, climbs } from "../world/relief.ts";
+export function veil(
+  g: Paper,
+  base: HTMLCanvasElement,
+  k: string,
+  ax: number,
+  az: number,
+  x: number,
+  z: number,
+  u: number,
+  v: number,
+  S: number,
+) {
+  const over = (a: number, b: number, w: number, h: number) => {
+    if (z >= b || Math.abs(x - a) > w || z < b - h * 1.6) return false;
+    const depth = groundY(k, a, b) - groundY(k, x, z);
+    if (depth < 0 || depth >= h) return false;
+    const dx = u - S,
+      dy = v - S * 2.24;
+    g.save();
+    g.globalAlpha = 0.42 * Math.min(1, h - depth);
+    g.beginPath();
+    g.ellipse(u, v - S, S, S * 1.34, 0, 0, 7);
+    g.clip();
+    g.drawImage(base, dx, dy, 2 * S, 2.7 * S, dx, dy, 2 * S, 2.7 * S);
+    g.restore();
+    return true;
+  };
+  if (climbs[k] && spurs.some(([a, b, w, , h]) => over(a, b, w, h * 0.69)))
+    return;
+  if (
+    buildings.some((t) =>
+      over((t.xMm - ax) / 1000, (t.zMm - az) / 1000 + 1.5, 2.8, 4.68),
+    )
+  )
+    return;
+  if (k === "bamboo")
+    for (const d of [-1, 1])
+      for (let j = 0; j < 6; j++) {
+        if (over(d * 4.36, (j * 2.5 - 6.8) / 0.68, 1.06, 4.2)) return;
+      }
 }

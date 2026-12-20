@@ -246,20 +246,23 @@ export function field() {
       }
     const site = siteAt(place),
       k = place.slice(4),
-      custom = ["qingxi", "market", "bamboo"].includes(k);
+      custom = k !== "school";
     if (!site && !custom)
       active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
     const home = loc[place];
     g.beginPath();
     for (const [x, z] of areas[place].coast)
-      g.lineTo(home.anchorX / 1000 + x, home.anchorZ / 1000 + z);
+      g.lineTo(
+        home.anchorX / 1000 + x,
+        home.anchorZ / 1000 + groundY(k, x, z) / pitch,
+      );
     g.closePath();
     g.strokeStyle = "#384b4380";
     g.lineWidth = 1;
     g.lineJoin = "round";
     g.stroke();
     g.rect(x0 - rx - 1, z0 - rz - 1, rx * 2 + 2, rz * 2 + 2);
-    g.fillStyle = "#142e29bc";
+    g.fillStyle = "#9db5b1d8";
     g.fill("evenodd");
     g.restore();
     const nearby = map(s).nearby(
@@ -303,7 +306,7 @@ export function field() {
     }
     const hx = sx(home.anchorX / 1000),
       hy = sy(home.anchorZ / 1000 - 8.4);
-    if (site)
+    if (site && [1, 3, 5].includes(site.i))
       court(g, site, world, hx, sy(home.anchorZ / 1000), S, active.land);
     else if (
       !custom &&
@@ -315,7 +318,11 @@ export function field() {
     g.save();
     g.translate(hx, sy(home.anchorZ / 1000));
     g.scale(S, S);
-    district(g, k, world, low);
+    if (
+      abs(hx - w / 2) < w / 2 + 50 * S &&
+      abs(sy(home.anchorZ / 1000) - h / 2) < h / 2 + 32 * S
+    )
+      district(g, k, world, low);
     g.restore();
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
