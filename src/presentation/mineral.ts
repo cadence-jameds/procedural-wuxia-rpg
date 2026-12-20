@@ -1,19 +1,19 @@
 // Mineral pigments. Alpha layers use hexadecimal suffixes.
 export const pigment = {
-  paper: "#F4F0E2",
-  silk: "#E7DCC1",
-  ink: "#10191D",
-  smoke: "#293A40",
-  far: "#859B9E",
+  paper: "#F3EFDF",
+  silk: "#E7DFC9",
+  ink: "#151C20",
+  smoke: "#263438",
+  far: "#B7BCB2",
   mist: "#DFE9E4",
-  bamboo: "#416F60",
-  jade: "#659E91",
+  bamboo: "#385C50",
+  jade: "#607F79",
   reed: "#B69A65",
   ice: "#A6CEDB",
-  rose: "#B94C50",
-  seal: "#A52C25",
+  rose: "#C97683",
+  seal: "#AB4035",
   lamp: "#ED963D",
-  gold: "#AD8747",
+  gold: "#B99551",
 };
 export type Quality = 0 | 1 | 2;
 import type { Paper } from "./ink.ts";

@@ -1,6 +1,6 @@
 import { court } from "./courts.ts";
 import { siteAt } from "../content/gates.ts";
-import { brushes, paper, type Paper } from "./ink.ts";
+import { brushes, nib, paper, type Paper } from "./ink.ts";
 import { seed, next } from "../core/math.ts";
 import { landmark } from "./landmarks.ts";
 import { landscape } from "./village.ts";
@@ -67,7 +67,7 @@ function meadow(world: string, index: number) {
   c.height = 256;
   const g = c.getContext("2d")!,
     { r, dot, line } = brushes(g, seed(world, "meadow", index));
-  g.fillStyle = "#b9c1a5";
+  g.fillStyle = "#e7e5d3";
   g.fillRect(0, 0, 384, 256);
   for (let i = 0; i < 720; i++) {
     const x = r(0, 384),
@@ -76,9 +76,9 @@ function meadow(world: string, index: number) {
       h = r(0.5, 18);
     for (const dx of [0, x < 192 ? 384 : -384])
       for (const dy of [0, y < 128 ? 256 : -256])
-        dot(x + dx, y + dy, w, h, i % 3 ? "#fff6dc0e" : "#355d5217", -0.22);
+        dot(x + dx, y + dy, w, h, i % 3 ? "#fffdf410" : "#607f7914", -0.22);
   }
-  for (let j = 0; j < 870; j++) {
+  for (let j = 0; j < 390; j++) {
     const x = r(0, 384),
       y = r(0, 256);
     line(
@@ -90,7 +90,22 @@ function meadow(world: string, index: number) {
       j % 2 ? "#243f363e" : "#fff9da88",
     );
   }
-  paper(g, 384, 256, 0.92);
+  for (let j = 0; j < 22; j++) {
+    const x = r(36, 345),
+      y = r(20, 236);
+    nib(
+      g,
+      712 + j,
+      x,
+      y,
+      x + r(-30, 30),
+      y + r(-6, 6),
+      r(-5, 5),
+      r(0.4, 4),
+      "#607f7922",
+      0.74,
+    );
+  }
   return c;
 }
 
@@ -142,7 +157,7 @@ export function field() {
       "loc.market": "#b9a47777",
       "loc.ferry": "#43888552",
       "loc.valley": "#87a85747",
-      "loc.ridge": "#9b50454d",
+      "loc.ridge": "#607F7934",
       "loc.summit": "#cee9f3aa",
     };
     const tint = siteAt(place);
@@ -172,7 +187,7 @@ export function field() {
         ? "#5e9c8bb0"
         : place === "loc.cavern"
           ? "#1d3644c4"
-          : "#f5f1e475";
+          : "#f3efdf87";
     g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     const plants: {
       x: number;
@@ -208,11 +223,11 @@ export function field() {
                 z,
                 0.09 + 0.19 * b,
                 0.044 + m * 0.06,
-                "#96846651",
+                "#80735f32",
                 f - 0.18,
               );
             else if (f < 0.67)
-              line(x, z, x + 0.23 * m, z - 0.08 * b, 0.021, "#6f594447");
+              line(x, z, x + 0.23 * m, z - 0.08 * b, 0.021, "#6f594423");
             else dot(x, z, 0.24 * m, 0.07 * b, "#fff9e388");
           } else {
             if (f < 0.38)
@@ -355,10 +370,7 @@ export function field() {
       garden(g, seed(world, title)).house(0, 0, 0.96, title);
       g.restore();
     }
-    g.save();
-    g.translate((hx % 219) - 219, (sy(home.anchorZ / 1000) % 219) - 219);
-    paper(g, w + 438, h + 438, 0.46);
-    g.restore();
+    paper(g, w, h, 0.82, hx, sy(home.anchorZ / 1000));
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
       g.translate(sx(-2.5), sy(1.5));
