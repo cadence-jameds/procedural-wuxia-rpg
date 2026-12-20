@@ -25,3 +25,7 @@
 ## 6 · 束髮、交領、武器握點及三派衣袍
 
 以 tests/art-wardrobe.mjs 驗證服飾穩定並輸出清冊。Chromium 390×844 受控怒濤崖完成交手、服藥及結算，模擬 59.8 秒。下一步逐招特效與取景。
+
+## 7 · 八十式筆法、命中事件回放與爆發
+
+tests/art-impact.mjs 經正式 fight 取得 80 式有效命中。tests/art-takes.mjs 以正式 WebGL 場景重播及擷取 80 式與三派迸發，清冊見 ART_SKILLS。姿態回歸四項通過。下一步輿圖、環境與首頁。

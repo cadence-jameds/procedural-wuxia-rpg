@@ -1,3 +1,4 @@
+import { flourishes } from "./flourish.ts";
 import { techniques } from "../content/scrolls.ts";
 import { extraMoves } from "../content/jiang.ts";
 // Keyframes in model space. The simulation is the sole source of impact times.
@@ -346,4 +347,25 @@ for (const [id, effect] of Object.entries(extraMoves)) {
 for (const [id, t] of Object.entries(techniques)) {
   traces[id] = t.trace;
   forms[id] = { ...forms[t.trace], verse: t.verse };
+}
+
+// Make copies so related movements never mutate one another.
+for (const [id, b] of Object.entries(flourishes)) {
+  const f = forms[id],
+    gather: Frame = [...f.gather],
+    release: Frame = [...f.release];
+  gather[4] += b.bend * 0.22;
+  gather[7] -= 0.09 * b.bend;
+  release[0] += (b.i % 4) * 0.039;
+  release[1] += ["翻", "挑", "托"].includes(b.verb) ? 0.16 : 0;
+  release[2] += b.verb === "沉" ? 0.1 : 0;
+  release[4] += b.bend * 0.12;
+  release[6] += ((b.n % 11) - 5) * 0.019;
+  release[7] += b.bend * 0.101;
+  if (b.sword) release[8] = b.verb === "刺" ? 0.03 : b.bend * 0.57;
+  if (b.verb === "合" || id.includes("j01")) {
+    release[9] = release[6] * 0.85;
+    release[10] = release[7] - 0.17;
+  }
+  forms[id] = { ...f, gather, release, ink: b.shade };
 }

@@ -1,3 +1,4 @@
+import { gather, flourish, flourishes } from "./flourish.ts";
 import { wardrobe } from "./costume.ts";
 import { veil } from "./scrollwork.ts";
 import { player } from "./music.ts";
@@ -275,6 +276,11 @@ export function scene(root: HTMLElement) {
       paint(s);
       cache = key;
     }
+    // Advance only cues already seen. Preserve a first visible impact at ×4.
+    const tempo = s.book?.river?.road?.speed ?? 1;
+    if (tempo > 1 && previous)
+      for (const cue of cues)
+        if (cue.time <= previous) cue.time -= dt * (tempo - 1);
     cues = cues.filter((c) => now - c.time < 1000);
 
     labels = [];
@@ -650,6 +656,27 @@ export function scene(root: HTMLElement) {
         x += S * cos(angle) * form.step;
         y += S * (sin(angle) * pitch * form.step - form.jump);
       }
+      if (
+        form &&
+        !settings.reduced &&
+        blow?.event.type === "HitResolved" &&
+        blow.event.moveId.includes("j11") &&
+        now - blow.time < 218
+      ) {
+        for (const d of [0.48, 0.88]) {
+          o.save();
+          o.translate(x - dir * S * d, y);
+          o.scale(dir * S, S);
+          o.globalAlpha = 0.19 * (1 - (now - blow.time) / 220);
+          o.fillStyle = "#284846";
+          o.fill(
+            new Path2D(
+              "M0 -1.5q-.21 -.28 -.38 .02l.07 .21 -.4 .44 .22 -.03 -.28 .66 .75 -.12 .37 .15 -.26 -.89 .57 -.29 -.71 .04Z",
+            ),
+          );
+          o.restore();
+        }
+      }
       const socket = mesh.draw(
         x - left,
         y - top,
@@ -683,6 +710,17 @@ export function scene(root: HTMLElement) {
               1000,
       );
       sockets.set(a.id, [socket[0] + left, socket[1] + top]);
+      if (
+        !settings.reduced &&
+        cast?.event.type === "CastStarted" &&
+        castAge < windup
+      ) {
+        o.save();
+        o.translate(socket[0] + left, socket[1] + top);
+        o.scale(S, S);
+        gather(o, cast.event.moveId, castAge / windup);
+        o.restore();
+      }
       const ly = s.activeCombat
         ? max(
             (handset.matches ? (H / dpi <= 540 ? 82 : 180) : 32) * dpi,
@@ -738,7 +776,27 @@ export function scene(root: HTMLElement) {
       const [x, y] = position(a),
         [tx, ty] = position(target),
         u = max(0, now - time) / 1000;
-      if (!settings.reduced && u < 0.34) {
+      const age = (u * 1000) / (flourishes[e.moveId]?.life ?? 340);
+      if (!settings.reduced && age < 1) {
+        const [ox, oy] = sockets.get(a.id) ?? [x, y - S];
+        o.save();
+        o.translate(ox, oy);
+        o.scale(S, S);
+        const burst = "detail" in e && String(e.detail).includes("迸發");
+        flourish(
+          o,
+          e.moveId,
+          (tx - ox) / S,
+          (ty - oy) / S - 1 - (e.result === "dodge" ? 0.58 : 0),
+          age,
+          e.result,
+          burst,
+          s.book?.river?.change?.flow[a.id]?.n ?? 0,
+          settings.low,
+        );
+        o.restore();
+      }
+      if (!settings.reduced && u < 0.34 && !flourishes[e.moveId]?.power) {
         o.save();
         o.translate(x, y - S);
         o.scale(tx < x ? -S : S, S);
