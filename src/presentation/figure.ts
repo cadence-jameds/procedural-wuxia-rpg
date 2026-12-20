@@ -1,5 +1,6 @@
+import type { wardrobe } from "./costume.ts";
 import type { pose } from "./forms.ts";
-// Low-poly articulated figures, projected with an orthographic camera.
+// Ink-shaded articulated figures, projected with an orthographic camera.
 import { pitch as fieldPitch, lift as fieldLift } from "./field.ts";
 type V = [number, number, number];
 const tau = 2 * Math.PI;
@@ -33,7 +34,7 @@ export function troupe(canvas: HTMLCanvasElement) {
           float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.55);
           float l=dot(c,vec3(.29,.59,.12));
           vec3 tone=mix(vec3(.088,.082,.082),vec3(1.,.938,.825),l);
-          float pigment=c.r>c.g*1.8?.73:.45;
+          float pigment=c.r>c.g*1.8?.86:.75;
           o=vec4(mix(tone,c,pigment)+.062*(grain-.5),1.);
         }`,
       ),
@@ -66,7 +67,19 @@ export function troupe(canvas: HTMLCanvasElement) {
     form?: ReturnType<typeof pose>,
     cargo = false,
     duel = false,
+    dress?: ReturnType<typeof wardrobe>,
+    footHeight?: (dx: number, dz: number) => number,
   ) {
+    const n = dress?.n ?? 0,
+      clan = dress?.clan ?? -1,
+      rank = dress?.rank ?? 0;
+    const hair = dress?.elder ? 0x9faeac : 0x121d23;
+    robe = dress?.coat ?? robe;
+    const trim = dress?.trim ?? 0xdcb566;
+    const breadth = 0.9 + (n % 11) * 0.017;
+    scale *= 0.964 + (n % 13) * 0.006;
+    let origin = [x, y - scale];
+
     const lean =
       form?.lean ??
       pulse *
@@ -89,6 +102,7 @@ export function troupe(canvas: HTMLCanvasElement) {
     const cYaw = Math.cos(angle),
       sYaw = Math.sin(angle);
     function vertex([a, h, z]: V, c: number, b: number) {
+      z *= breadth;
       const u = a * Math.cos(fall) + h * Math.sin(fall),
         v = h * Math.cos(fall) - a * Math.sin(fall);
       data.push(
@@ -147,6 +161,11 @@ export function troupe(canvas: HTMLCanvasElement) {
           Math.max(0, phase * k * (action === "run" ? 0.32 : 0.18)),
         k * 0.13,
       ];
+      if (footHeight && !form)
+        foot[1] += footHeight(
+          foot[0] * cYaw - foot[2] * sYaw,
+          foot[0] * sYaw + foot[2] * cYaw,
+        );
       const knee: V = [
         foot[0] * 0.55 +
           0.13 +
@@ -159,8 +178,74 @@ export function troupe(canvas: HTMLCanvasElement) {
       tube(knee, [k * 0.08, hip[1], k * 0.1], 0.09, 0.112, ink);
       tube(foot, [foot[0] + 0.15, foot[1], foot[2]], 0.08, 0.055, ink);
     }
-    tube([0, 0.34 - sit * 0.6, 0], hip, 0.34, 0.185, robe);
-    tube(hip, neck, 0.18, 0.26, robe);
+    // Flared folds follow the hip. A slit reveals the forward knee.
+    const hem = (clan === 1 ? 0.5 : clan === 2 ? 0.17 : 0.31) - sit * 0.46;
+    for (let j = 0; j < 18; j++) {
+      const fold = (i: number, t: number): V => {
+        const a = (i * tau) / 18,
+          r = 0.18 + t * (0.135 + 0.032 * Math.sin(7 * a + phase));
+        return [
+          Math.cos(a) * r - t * (0.08 + 0.098 * phase),
+          hip[1] + (hem - hip[1]) * t + 0.05 * t * Math.sin(4 * a + pulse),
+          Math.sin(a) * r,
+        ];
+      };
+      const a = fold(j, 0),
+        b = fold(j + 1, 0),
+        c = fold(j, 1),
+        d = fold(j + 1, 1);
+      for (const v of [a, b, c, b, c, d])
+        vertex(v, robe, 0.83 + 0.16 * Math.cos(j * 2.5));
+      if (rank > 2) tube(c, d, 0.018, 0.011, trim, 4);
+    }
+    tube(hip, neck, 0.174, 0.224, robe, 12);
+    for (const d of [-1, 1]) {
+      tube(
+        [lean + 0.09, neck[1], d * 0.12],
+        [lean * 0.44 + 0.186, hip[1] + 0.24, -d * 0.09],
+        0.035,
+        0.021,
+        d < 0 ? trim : ink,
+        5,
+      );
+      if (rank >= 5)
+        tube(
+          [lean - 0.08, neck[1], d * 0.13],
+          [lean - 0.66 - phase * 0.07, hip[1] - 0.38, d * 0.19],
+          0.06,
+          0.019,
+          trim,
+          6,
+        );
+    }
+    if (dress?.trade.includes("簍")) {
+      tube(
+        [-0.33, hip[1] + 0.03, 0],
+        [-0.37, neck[1] - 0.07, 0],
+        0.18,
+        0.28,
+        0x936238,
+      );
+      for (let j = -2; j < 3; j++)
+        tube(
+          [-0.38, neck[1] - 0.13, 0],
+          [-0.45, neck[1] + 0.19 + j * 0.06, j * 0.12],
+          0.063,
+          0.006,
+          0x4d753d,
+          5,
+        );
+    }
+    if (dress?.trade === "算袋")
+      tube(
+        [0, hip[1] - 0.11, 0.25],
+        [0.05, hip[1] + 0.1, 0.22],
+        0.13,
+        0.064,
+        0x9e4520,
+      );
+    if (dress?.trade === "竹篙")
+      tube([0.23, 0.02, 0.2], [0.44, 2.22, 0.24], 0.03, 0.024, 0x876244);
     tube(
       [lean * 0.3, 0.85 - sit, 0],
       [lean * 0.4, 0.94 - sit, 0],
@@ -205,13 +290,62 @@ export function troupe(canvas: HTMLCanvasElement) {
         elbow[1] = (hand[1] + neck[1]) * 0.5 - 0.17;
         elbow[2] = k * 0.34;
       }
+      if (action === "drink" && k === 1) {
+        hand[0] = lean + 0.18;
+        hand[1] = neck[1] + 0.17;
+        hand[2] = 0.071;
+        tube(hand, [lean + 0.31, hand[1] + 0.05, 0.05], 0.045, 0.09, 0xb84d28);
+      }
       if (cargo && k === 1) {
         hand[0] = 0.38;
         hand[1] = neck[1];
         elbow[0] = 0.23;
       }
       tube([lean, neck[1] - 0.06, 0.18 * k], elbow, 0.125, 0.128, robe);
-      tube(elbow, hand, 0.16, 0.1, robe);
+      tube(
+        elbow,
+        hand,
+        clan === 0 ? 0.21 : 0.143,
+        clan === 1 ? 0.072 : 0.107,
+        robe,
+      );
+      const cuff: V = hand.map((a, i) => a * 0.78 + elbow[i] * 0.22) as V;
+      tube(cuff, hand, 0.13, 0.096, trim);
+      if (clan === 0 || clan === 2 || rank >= 4) {
+        const tip: V = [
+          cuff[0] - 0.081 - 0.15 * phase,
+          cuff[1] - (clan === 0 ? 0.38 : 0.235) + 0.07 * pulse,
+          cuff[2],
+        ];
+        tube(elbow, tip, 0.136, 0.069, robe);
+        tube(cuff, tip, 0.112, 0.037, robe);
+        for (let i = 0; i < 3; i++)
+          tube(
+            [cuff[0] - 0.03 * i, cuff[1] - 0.09 * i, cuff[2] + k * 0.111],
+            [cuff[0] - 0.16, cuff[1] - 0.07 * i - 0.039, cuff[2] + k * 0.088],
+            0.017,
+            0.005,
+            trim,
+            4,
+          );
+      }
+      if (k === 1) {
+        const a =
+            hand[0] +
+            (sword && form?.blade !== undefined
+              ? 0.83 * Math.cos(form.blade)
+              : 0.06),
+          z = hand[2] * breadth,
+          h =
+            hand[1] +
+            (sword && form?.blade !== undefined
+              ? 0.83 * Math.sin(form.blade)
+              : 0);
+        origin = [
+          x + (a * cYaw - z * sYaw) * scale,
+          y + ((z * cYaw + a * sYaw) * pitch - h * lift) * scale,
+        ];
+      }
       tube(
         hand,
         [
@@ -296,7 +430,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       }
     }
     // Wind in the tails and scarf includes footfall and attack motion.
-    if (robe === 0x203b42) {
+    if (dress?.self || robe === 0x203b42) {
       const red = 0xcc3922;
       tube([lean, h - 0.08, 0], [lean, h + 0.04, 0], 0.275, 0.193, red);
       for (const j of [-1, 1]) {
@@ -328,43 +462,87 @@ export function troupe(canvas: HTMLCanvasElement) {
       }
     }
 
-    tube([lean, h, 0], [lean, h + 0.34, 0], 0.14, 0.206, skin);
+    const radius = 0.118 + (n % 6) * 0.004;
+    tube([lean, h - 0.04, 0], [lean, h + 0.12, 0], 0.083, 0.081, skin);
     tube(
-      [lean - 0.07, h + 0.11, -0.04],
-      [lean - 0.05, h + 0.43, 0],
-      0.18,
-      0.21,
-      ink,
+      [lean + 0.034, h + 0.088, 0],
+      [lean + 0.02, h + 0.21, 0],
+      0.073,
+      radius,
+      skin,
+      11,
     );
     tube(
-      [lean - 0.13, h + 0.39, 0],
-      [lean - 0.16, h + 0.55, 0],
-      0.095,
-      0.1,
-      ink,
+      [lean + 0.02, h + 0.21, 0],
+      [lean, h + 0.34, 0],
+      radius,
+      0.11,
+      skin,
+      11,
     );
     tube(
-      [lean + 0.11, h + 0.21, 0.13],
-      [lean + 0.16, h + 0.21, 0.13],
-      0.018,
-      0.014,
-      ink,
-      5,
+      [lean - 0.065, h + 0.106, 0],
+      [lean - 0.034, h + 0.306, 0],
+      0.107,
+      0.154,
+      hair,
+      12,
     );
     tube(
-      [lean + 0.07, h + 0.25, 0.145],
-      [lean + 0.17, h + 0.24, 0.145],
-      0.015,
-      0.01,
-      ink,
-      5,
+      [lean - 0.034, h + 0.306, 0],
+      [lean - 0.05, h + 0.365, 0],
+      0.16,
+      0.096,
+      hair,
+      12,
     );
+    tube(
+      [lean - 0.082, h + 0.338, 0],
+      [lean - 0.121, h + 0.477, 0],
+      0.071,
+      0.084,
+      hair,
+      10,
+    );
+    tube(
+      [lean - 0.08, h + 0.37, -0.15],
+      [lean - 0.08, h + 0.39, 0.15],
+      0.016,
+      0.011,
+      trim,
+      6,
+    );
+    if (dress?.elder)
+      tube(
+        [lean + 0.102, h + 0.157, 0],
+        [lean + 0.157, h - 0.149, 0],
+        0.078,
+        0.02,
+        hair,
+      );
+    else if (n % 2)
+      tube(
+        [lean - 0.119, h + 0.31, 0],
+        [lean - 0.27 - 0.096 * phase, h - 0.28 + 0.135 * pulse, 0],
+        0.063,
+        0.018,
+        hair,
+      );
+    for (const d of [-1, 1])
+      tube(
+        [lean + 0.151, h + 0.229, 0.042 * d],
+        [lean + 0.121, h + 0.241, 0.095 * d],
+        0.012,
+        0.009,
+        ink,
+        4,
+      );
     if (robe === 0x7e3022) {
       tube(
         [lean - 0.02, h + 0.27, 0],
         [lean - 0.02, h + 0.36, 0],
-        0.222,
-        0.215,
+        0.164,
+        0.158,
         0xb23722,
       );
       tube(
@@ -376,9 +554,10 @@ export function troupe(canvas: HTMLCanvasElement) {
       );
     }
     if (hat) {
-      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.52, 0.04, 0x9f7637, 16);
-      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.52, 0.52, ink, 16);
+      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.416, 0.04, 0x9f7637, 16);
+      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.416, 0.416, ink, 16);
     }
+    return origin;
   }
   function flush() {
     if (gl) {

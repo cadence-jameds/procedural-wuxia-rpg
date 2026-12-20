@@ -1,3 +1,4 @@
+import { wardrobe } from "./costume.ts";
 import { veil } from "./scrollwork.ts";
 import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
@@ -39,6 +40,7 @@ export function scene(root: HTMLElement) {
     last = 0;
   let cues: { time: number; event: FightEvent }[] = [];
   const score = player();
+  let footfall = 0;
   let labels: { x: number; y: number; id: string; top: number }[] = [];
   const settings = {
     quiet: false,
@@ -224,6 +226,7 @@ export function scene(root: HTMLElement) {
     else if (abs(dx) + abs(dz) > 20) facing = Math.atan2(dz, dx);
     playerX = ease(playerX, p.xMm, 0.035);
     playerZ = ease(playerZ, p.zMm, 0.035);
+    footfall = snap ? 0 : footfall + Math.hypot(dx, dz) * 0.0046;
     const walking = s.movement[p.id];
     const waypoint = walking?.path[walking.nextWaypoint];
     if (waypoint && (waypoint.xMm !== p.xMm || waypoint.zMm !== p.zMm))
@@ -474,6 +477,8 @@ export function scene(root: HTMLElement) {
           settings.reduced ? 0 : (1 + Math.sin(s.activeTick * 0.26)) / 2,
           undefined,
           a.id === "guide.porter",
+          false,
+          wardrobe(s, a.id),
         );
       let badge = y / dpi;
       if ("activity" in a)
@@ -497,6 +502,7 @@ export function scene(root: HTMLElement) {
         top: min(badge, (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0)),
       });
     }
+    const sockets = new Map<string, number[]>();
     const captions: (() => void)[] = [];
     for (const a of visible.sort((a, b) => a.zMm - b.zMm)) {
       let [x, y] = position(a);
@@ -541,7 +547,35 @@ export function scene(root: HTMLElement) {
         (walking && s.activeCombat);
       let action = "idle",
         pulse = 0.5 + 0.5 * sin(now * 0.003);
-      if (!a.alive) {
+      const drug = s.book?.river?.road;
+      const ended = cues.findLast((c) => c.event.type === "CombatEnded");
+      if (
+        ended?.event.type === "CombatEnded" &&
+        ended.event.winnerId &&
+        ended.event.winnerId !== a.id &&
+        cues.some(
+          (c) => c.event.type === "HitResolved" && c.event.targetId === a.id,
+        )
+      ) {
+        action = "fall";
+        pulse = Math.max(
+          0,
+          Math.min(
+            1,
+            (now - ended.time) / 238,
+            (1000 - now + ended.time) / 340,
+          ),
+        );
+      } else if (
+        self &&
+        drug &&
+        s.activeCombat &&
+        drug.last >= 0 &&
+        drug.ticks - drug.last < 6 &&
+        !blow
+      ) {
+        action = "drink";
+      } else if (!a.alive) {
         action = "fall";
         pulse = min(1, hurtAge / 250);
       } else if (blow && now - blow.time < 110) {
@@ -578,7 +612,7 @@ export function scene(root: HTMLElement) {
               : undefined;
       const phase =
         (walking || running) && !settings.reduced
-          ? sin(now * (running ? 0.024 : 0.017))
+          ? sin(self ? footfall : now * (running ? 0.024 : 0.017))
           : 0;
       if (action === "dodge" && !settings.reduced) x -= dir * S * 0.38 * pulse;
       if (action === "sit" && !settings.reduced) {
@@ -616,7 +650,7 @@ export function scene(root: HTMLElement) {
         x += S * cos(angle) * form.step;
         y += S * (sin(angle) * pitch * form.step - form.jump);
       }
-      mesh.draw(
+      const socket = mesh.draw(
         x - left,
         y - top,
         S,
@@ -640,7 +674,15 @@ export function scene(root: HTMLElement) {
         form,
         false,
         profile,
+        wardrobe(s, a.id),
+        profile
+          ? undefined
+          : (dx, dz) =>
+              (height(world, a.xMm + dx * 1000, a.zMm + dz * 1000) -
+                height(world, a.xMm, a.zMm)) /
+              1000,
       );
+      sockets.set(a.id, [socket[0] + left, socket[1] + top]);
       const ly = s.activeCombat
         ? max(
             (handset.matches ? (H / dpi <= 540 ? 82 : 180) : 32) * dpi,
