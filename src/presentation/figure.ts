@@ -76,7 +76,8 @@ export function troupe(canvas: HTMLCanvasElement) {
     const hair = dress?.elder ? 0x9faeac : 0x121d23;
     robe = dress?.coat ?? robe;
     const trim = dress?.trim ?? 0xdcb566;
-    const breadth = 0.9 + (n % 11) * 0.017;
+    const breadth = 0.98 + (n % 11) * 0.009,
+      detail = scale >= 37 || duel;
     scale *= 0.964 + (n % 13) * 0.006;
     let origin = [x, y - scale];
 
@@ -121,6 +122,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       );
     }
     function tube(a: V, b: V, r: number, s: number, c: number, n = 8) {
+      if (!detail) n = Math.min(5, n);
       const dx = b[0] - a[0],
         dy = b[1] - a[1],
         d = Math.hypot(dx, dy) || 1;
@@ -198,9 +200,9 @@ export function troupe(canvas: HTMLCanvasElement) {
         d = fold(j + 1, 1);
       for (const v of [a, b, c, b, c, d])
         vertex(v, robe, 0.83 + 0.16 * Math.cos(j * 2.5));
-      if (rank > 2) tube(c, d, 0.018, 0.011, trim, 4);
+      if (detail && rank > 2) tube(c, d, 0.018, 0.011, trim, 4);
     }
-    tube(hip, neck, 0.174, 0.224, robe, 12);
+    tube(hip, neck, 0.18, 0.26, robe, 12);
     for (const d of [-1, 1]) {
       tube(
         [lean + 0.09, neck[1], d * 0.12],
@@ -210,7 +212,7 @@ export function troupe(canvas: HTMLCanvasElement) {
         d < 0 ? trim : ink,
         5,
       );
-      if (rank >= 5)
+      if (rank >= 5 || dress?.champ)
         tube(
           [lean - 0.08, neck[1], d * 0.13],
           [lean - 0.66 - phase * 0.07, hip[1] - 0.38, d * 0.19],
@@ -253,7 +255,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       [lean * 0.4, 0.94 - sit, 0],
       0.23,
       0.225,
-      gold,
+      rank > 0 ? (dress?.belt ?? gold) : clan >= 0 ? robe : gold,
     );
     for (const k of [-1, 1]) {
       const guard = action === "parry" || action === "block",
@@ -307,7 +309,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       tube(
         elbow,
         hand,
-        clan === 0 ? 0.21 : 0.143,
+        rank >= 5 ? 0.235 : clan === 0 ? 0.21 : 0.143,
         clan === 1 ? 0.072 : 0.107,
         robe,
       );
@@ -464,101 +466,152 @@ export function troupe(canvas: HTMLCanvasElement) {
       }
     }
 
-    const radius = 0.118 + (n % 6) * 0.004;
-    tube([lean, h - 0.04, 0], [lean, h + 0.12, 0], 0.083, 0.081, skin);
+    tube([lean, h, 0], [lean, h + 0.34, 0], 0.14, 0.206, skin);
     tube(
-      [lean + 0.034, h + 0.088, 0],
-      [lean + 0.02, h + 0.21, 0],
-      0.073,
-      radius,
-      skin,
-      11,
-    );
-    tube(
-      [lean + 0.02, h + 0.21, 0],
-      [lean, h + 0.34, 0],
-      radius,
-      0.11,
-      skin,
-      11,
-    );
-    tube(
-      [lean - 0.065, h + 0.106, 0],
-      [lean - 0.034, h + 0.306, 0],
-      0.107,
-      0.154,
+      [lean - 0.07, h + 0.11, -0.04],
+      [lean - 0.05, h + 0.43, 0],
+      0.18,
+      0.21,
       hair,
-      12,
     );
     tube(
-      [lean - 0.034, h + 0.306, 0],
-      [lean - 0.05, h + 0.365, 0],
-      0.16,
-      0.096,
+      [lean - 0.13, h + 0.39, 0],
+      [lean - 0.16, h + 0.55, 0],
+      0.095,
+      0.1,
       hair,
-      12,
     );
     tube(
-      [lean - 0.082, h + 0.338, 0],
-      [lean - 0.121, h + 0.477, 0],
-      0.071,
-      0.084,
-      hair,
-      10,
+      [lean + 0.11, h + 0.21, 0.13],
+      [lean + 0.16, h + 0.21, 0.13],
+      0.018,
+      0.014,
+      ink,
+      5,
     );
     tube(
-      [lean - 0.08, h + 0.37, -0.15],
-      [lean - 0.08, h + 0.39, 0.15],
-      0.016,
-      0.011,
-      trim,
-      6,
+      [lean + 0.07, h + 0.25, 0.145],
+      [lean + 0.17, h + 0.24, 0.145],
+      0.015,
+      0.01,
+      ink,
+      5,
     );
+
     if (dress?.beard)
       tube(
-        [lean + 0.102, h + 0.157, 0],
-        [lean + 0.157, h - 0.149, 0],
-        0.078,
-        0.02,
+        [lean + 0.152, h + 0.14, 0],
+        [lean + 0.236, h - 0.24, 0],
+        0.105,
+        0.017,
         hair,
       );
-    else if (n % 2)
+    else if (n % 2 && detail)
       tube(
-        [lean - 0.119, h + 0.31, 0],
-        [lean - 0.27 - 0.096 * phase, h - 0.28 + 0.135 * pulse, 0],
-        0.063,
-        0.018,
+        [lean - 0.15, h + 0.31, 0],
+        [lean - 0.36 - phase * 0.09, h - 0.27 + 0.08 * pulse, 0],
+        0.087,
+        0.03,
         hair,
       );
-    for (const d of [-1, 1])
+    const job = dress?.trade;
+    if (job === "短刀") {
+      tube([lean, h + 0.27, 0], [lean, h + 0.37, 0], 0.228, 0.216, 0xb23722);
       tube(
-        [lean + 0.151, h + 0.229, 0.042 * d],
-        [lean + 0.121, h + 0.241, 0.095 * d],
-        0.012,
-        0.009,
-        ink,
-        4,
-      );
-    if (robe === 0x7e3022) {
-      tube(
-        [lean - 0.02, h + 0.27, 0],
-        [lean - 0.02, h + 0.36, 0],
-        0.164,
-        0.158,
+        [lean - 0.19, h + 0.33, 0],
+        [lean - 0.65, h + 0.18 + phase * 0.1, 0],
+        0.065,
+        0.01,
         0xb23722,
       );
+      tube([0.16, 0.96, 0.23], [-0.44, 0.54, 0.23], 0.077, 0.055, 0xacb9ba, 4);
+      for (const d of [-1, 1])
+        tube([0, 0.21, d * 0.13], [0, 0.34, d * 0.13], 0.092, 0.089, 0x936d50);
+    }
+    if (job === "劍鞘" || sword)
+      tube([0.08, 0.9, -0.21], [-1.02, 0.23, -0.23], 0.064, 0.048, 0x23323b, 5);
+    if (job === "藥簍" || job === "酒壺") {
+      tube([-0.12, 0.52, 0.27], [-0.12, 0.73, 0.27], 0.122, 0.061, 0xb76728);
+      tube([-0.12, 0.73, 0.27], [-0.12, 0.84, 0.27], 0.083, 0.042, 0xe1a258);
+    }
+    if (job === "竹簍") {
+      tube([-0.4, 0.52, -0.1], [-0.55, 1.88, -0.11], 0.03, 0.026, 0x694224);
+      tube([-0.55, 1.84, -0.11], [-0.83, 1.73, -0.11], 0.035, 0.103, ink, 4);
+    }
+    if (job === "竹篙") {
+      tube([-0.35, 0.48, 0], [-0.26, 0.98, 0], 0.18, 0.135, 0xd1a365);
+      tube([-0.12, 0.59, 0], [-0.1, h, 0], 0.413, 0.214, 0x986c3e);
+    }
+    if (job === "算袋")
+      tube([lean, h + 0.28, 0], [lean, h + 0.534, 0], 0.255, 0.17, ink);
+    else if (dress?.chief) {
+      tube([lean, h + 0.3, 0], [lean, h + 0.65, 0], 0.215, 0.136, trim);
+      tube([lean, h + 0.37, -0.37], [lean, h + 0.37, 0.37], 0.043, 0.042, trim);
+      tube([lean, h - 0.37, 0], [lean, h, 0], 0.445, 0.238, robe);
+      tube([lean, h - 0.054, 0], [lean, h + 0.055, 0], 0.32, 0.23, trim);
+    } else if (
+      hat ||
+      (!dress?.self &&
+        ((clan === 1 && !dress?.elder) || job === "竹篙" || job === "酒壺"))
+    ) {
       tube(
-        [lean - 0.2, h + 0.32, 0],
-        [lean - 0.72, h + 0.12 + phase * 0.08, 0],
-        0.056,
-        0.015,
-        0xb23722,
+        [lean, h + 0.31, 0],
+        [lean, h + 0.58, 0],
+        0.52,
+        0.04,
+        clan === 1 ? 0xba9758 : 0x9f7637,
+        16,
       );
+      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.52, 0.52, ink, 16);
     }
-    if (hat) {
-      tube([lean, h + 0.31, 0], [lean, h + 0.58, 0], 0.416, 0.04, 0x9f7637, 16);
-      tube([lean, h + 0.28, 0], [lean, h + 0.31, 0], 0.416, 0.416, ink, 16);
-    }
+    if (rank >= 3)
+      tube([0.153, 0.89, 0.22], [0.153, 0.65, 0.22], 0.051, 0.074, trim, 5);
+    if (dress?.champ || (sword && clan >= 0))
+      tube(
+        [0, 0.91, 0.24],
+        [-0.37, 0.51 + phase * 0.12, 0.27],
+        0.022,
+        0.068,
+        dress?.champ ? gold : clan === 0 ? 0x8ae0ea : trim,
+        5,
+      );
+    if (detail && rank >= 2)
+      for (const d of [-1, 1]) {
+        const y = h - 0.19,
+          z = d * (dress?.chief ? 0.35 : 0.251);
+        if (dress?.champ)
+          tube([lean, y, z], [lean, h + 0.04, z], 0.185, 0.076, gold, 6);
+        for (let i = -2; i <= 2; i++) {
+          const a = i * 1.257;
+          if (clan === 2)
+            tube(
+              [lean, y, z],
+              [lean + 0.117 * Math.sin(a), y + 0.12 * Math.cos(a), z],
+              0.016,
+              0.041,
+              0xba354f,
+              4,
+            );
+          else if (clan === 1)
+            tube(
+              [lean, y, z],
+              [lean + i * 0.06, y + 0.146 - 0.048 * Math.abs(i), z],
+              0.031,
+              0.004,
+              trim,
+              4,
+            );
+          else if (clan === 0)
+            tube(
+              [lean + i * 0.064, y + 0.037 * Math.sin(i * 2), z],
+              [lean + (i + 1) * 0.064, y + 0.037 * Math.sin((i + 1) * 2), z],
+              0.024,
+              0.018,
+              trim,
+              4,
+            );
+        }
+      }
     return origin;
   }
   function flush() {
