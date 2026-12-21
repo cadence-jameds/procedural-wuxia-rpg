@@ -1,5 +1,6 @@
 """Package verified evidence. Usage: python tools/ink3-review.py ../finish .."""
-from html import escape
+from html import escape, unescape
+import re
 import json
 from pathlib import Path
 import subprocess
@@ -98,6 +99,10 @@ def review():
         with ZipFile(file) as z:
             assert z.testzip() is None
             if kind.split('-')[-1] in ['Screens','Film','Moves']: assert '目錄.html' in z.namelist()
+            if '目錄.html' in z.namelist():
+                links=re.findall(r'(?:src|href)="([^"#]+)"',z.read('目錄.html').decode())
+                assert all(unescape(path) in z.namelist() for path in links)
+                assert {unescape(p) for p in links}=={p for p in z.namelist() if p.endswith(('.jpg','.webm'))}
             print(file.name,file.stat().st_size,len(z.namelist()))
 for name in sys.argv[3:] or ['screens','film','moves','review']:
     {'screens':screens,'film':film,'moves':moves,'review':review}[name]()
