@@ -145,7 +145,14 @@ export function pose(id: string, progress: number, age?: number, index = 0) {
           ? 0
           : -Math.sin(Math.PI * settle) * 0.41;
     const axis = brush.bend * wave;
-    frame[4] += 0.39 * axis;
+    const lift = "挑托翻".includes(brush.verb);
+    const drive = "推刺沉劈".includes(brush.verb);
+    frame[3] += wave * (drive ? 0.13 : -0.05);
+    frame[2] += wave * (lift ? 0.13 : 0.034);
+    frame[0] += wave * (brush.power ? 0.115 : 0.049);
+    frame[4] += (drive ? 0.29 : 0.52) * axis;
+    if (brush.verb === "橫" || brush.verb === "掃") frame[10] += 0.31 * wave;
+    if (lift) frame[9] -= 0.19 * wave;
     frame[7] -= 0.26 * axis;
     if (brush.sword) frame[8] -= 0.73 * axis;
     if (brush.fist) {

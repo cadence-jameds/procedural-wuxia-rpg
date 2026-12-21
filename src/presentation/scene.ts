@@ -682,7 +682,9 @@ export function scene(root: HTMLElement) {
         const recoil = Math.max(0, 1 - (now - blow.time) / 225);
         form.back += 0.44 * recoil;
         form.spread += 0.35 * recoil;
-        form.turn -= 0.38 * recoil;
+        form.turn -= 0.62 * recoil;
+        form.lean += 0.12 * recoil;
+        form.knee += 0.16 * recoil;
       }
       const phase =
         (walking || running) && !settings.reduced
@@ -692,13 +694,15 @@ export function scene(root: HTMLElement) {
         o.save();
         o.translate(x, y);
         o.scale(dir * S, S);
-        o.globalAlpha = 0.29 * (1 - hurtAge / 300);
+        o.globalAlpha = 0.34 * Math.max(0, 1 - hurtAge / 270);
         o.fillStyle = "#314b48";
-        o.fill(
-          new Path2D(
-            "M-.18 -1.6q.22 -.49 .41 -.02l-.13 .18 .21 .67 -.17 .04 .21 .55 -.89 .04 .32 -.72 -.15 -.53 .22 -.1Z",
-          ),
+        const ghost = new Path2D(
+          "M-.18 -1.6q.22 -.49 .41 -.02l-.13 .18 .21 .67 -.17 .04 .21 .55 -.89 .04 .32 -.72 -.15 -.53 .22 -.1Z",
         );
+        o.fill(ghost);
+        o.translate(-0.24 * pulse, -0.07 * pulse);
+        o.globalAlpha *= 0.54;
+        o.fill(ghost);
         o.restore();
         x -= dir * S * 0.49 * pulse;
         y -= S * 0.14 * pulse;

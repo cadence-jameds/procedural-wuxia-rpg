@@ -61,3 +61,25 @@ test("六種輪廓同座標重畫一致，山腳連地，雙峰鞍部低於兩�
   assert(lines[1][155] > lines[0][155]);
   assert(Math.min(lines[4][75], lines[4][149]) > lines[4][110]);
 });
+
+import { flourish, flourishes } from "../src/presentation/flourish.ts";
+test("八十式閃避無命中花，核心、反擊與招架交點有獨立筆觸", () => {
+  for (const id of Object.keys(flourishes)) {
+    const trace = (result, burst = false, counter = false) => {
+      const { ctx, calls } = recorder();
+      flourish(ctx, id, 1.7, -0.6, 0.18, result, burst, 2, false, counter);
+      assert.equal(
+        calls.filter((c) => c[0] === "save").length,
+        calls.filter((c) => c[0] === "restore").length,
+      );
+      assert(
+        !calls.flat().some((v) => typeof v === "number" && !Number.isFinite(v)),
+      );
+      return calls;
+    };
+    const miss = trace("dodge", true, true);
+    assert(!miss.some((c) => c[0] === "ellipse"));
+    assert(trace("parry").length > miss.length);
+    assert(trace("crit", true, true).length > miss.length);
+  }
+});

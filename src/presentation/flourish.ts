@@ -71,7 +71,7 @@ export const flourishes = Object.fromEntries(
             sword ? "#496845" : "#895038",
           ][kind],
           spray: ["浪花", "竹葉", "梅雪", sword ? "枯葉" : "塵砂"][kind],
-          life: 260 + i * 16 + (power ? 90 : 0),
+          life: 235 + i * 12 + (power ? 75 : 0),
           rays: 1 + (move.impactOffsetsTicks.length - 1) + (power ? 2 : 0),
         },
       ] as const;
@@ -122,25 +122,32 @@ export function flourish(
   g.globalAlpha = (1 - t) ** 1.25;
   const crit = result === "crit",
     load = crit ? 1.42 : 1;
+  burst = burst && !miss;
   const layers = Math.min(
     low ? 3 : 6,
     (burst ? 5 : b.rays) + (b.kind === 0 ? Math.min(2, force) : 0),
   );
-  const span = reach + (b.sword ? 0.55 : 0.09) * (1 + t);
-  if (counter) {
+  // Lengthen the backwash, never the distance to the contact socket.
+  const span = reach,
+    tail = b.power ? -0.2 * span : 0;
+  if (counter && !miss) {
     nib(g, b.n, -0.32, 0.67, 0.33, -0.45, 0.49, 0.119, "#B99551", 0.53);
     nib(g, b.n + 2, -0.12, -0.32, span, 0.13, -0.31, 0.095, "#263438", 0.72);
   }
   for (let j = 0; j < layers; j++) {
     const shift = (j % 2 ? 1 : -1) * j * (b.sword ? 0.22 : 0.18);
     const thick =
-      b.width * load * (1 - t * 0.62) * (j ? 0.62 : 1) * (burst ? 1.47 : 1);
+      b.width *
+      load *
+      (1 - t * 0.62) *
+      (j ? 0.62 : 1) *
+      (burst ? 1.47 * 1.27 : 1.15);
     const curl = (b.verb === "合" && j % 2 ? -1 : 1) * b.bend * 0.52 + shift;
-    const end = span + j * 0.054;
+    const end = span - Math.min(span * 0.1, j * 0.034);
     nib(
       g,
       b.n + j,
-      0,
+      tail,
       0,
       end,
       shift * t,
@@ -154,7 +161,7 @@ export function flourish(
     nib(
       g,
       b.n + 17 + j,
-      0,
+      tail,
       -0.02,
       end,
       -0.021 + shift * t,
@@ -165,7 +172,7 @@ export function flourish(
       0.01,
       3,
     );
-    if (b.kind === 0) {
+    if (!miss && b.kind === 0) {
       const x = reach - 0.13 * j;
       nib(
         g,
@@ -182,7 +189,27 @@ export function flourish(
     }
   }
   if (burst) {
+    g.save();
+    g.translate(reach, 0);
+    g.scale(1.24, 1.27);
+    g.translate(-reach, 0);
     if (b.kind === 0) {
+      for (let j = 0; j < 3; j++) {
+        const a = t * 4 + j * 2.1;
+        g.strokeStyle = j % 2 ? white : "#4aabae";
+        g.lineWidth = 0.046;
+        g.beginPath();
+        g.ellipse(
+          reach - 0.48,
+          0,
+          0.56 + t * 0.45,
+          0.31 + t * 0.2,
+          -0.57,
+          a,
+          a + 1.82,
+        );
+        g.stroke();
+      }
       // Folding surf, with a dry lip curling back towards the palm.
       for (let j = 0; j < 3; j++) {
         const x = reach - 0.42 * j + 0.43 * t,
@@ -214,13 +241,29 @@ export function flourish(
         );
       }
     } else if (b.kind === 1) {
+      for (let j = 0; j < 6; j++) {
+        const x = reach - r(0, 1.22) - t,
+          y = r(-0.86, 0.86) - t * 0.6;
+        nib(
+          g,
+          b.n + j,
+          x,
+          y,
+          x - 0.28,
+          y + 0.18,
+          0.09,
+          0.078,
+          j % 2 ? "#456749" : "#b69250",
+          0.12,
+        );
+      }
       for (let j = -2; j <= 2; j++) {
         nib(
           g,
           b.n + j,
           -1,
           j * 0.58,
-          span + 1.16,
+          span + 0.19,
           -j * 0.28,
           -0.14,
           0.108,
@@ -232,7 +275,7 @@ export function flourish(
           b.n + j,
           -0.88,
           j * 0.58,
-          span + 0.87,
+          span + 0.1,
           -j * 0.27,
           -0.13,
           0.048,
@@ -241,6 +284,7 @@ export function flourish(
         );
       }
     } else if (b.kind === 2) {
+      stain(g, reach - 0.32, 0, 1.43, 0.75, "#cce8f9ad");
       for (let j = 0; j < 5; j++) {
         const q = j * 1.257 + 0.18 + t * 0.77;
         nib(
@@ -259,8 +303,30 @@ export function flourish(
         dot(reach + cos(q) * 0.79, sin(q) * 0.79, 0.203, 0.103, "#ab354aaa", q);
       }
     }
+    g.restore();
   }
   if (!miss) {
+    if ((guard || crit) && t < 0.54) {
+      for (let i = 0; i < (guard ? 6 : 10); i++) {
+        const q = i * (guard ? Math.PI / 3 : 2.4) + 0.34;
+        const l = r(0.44, 1.25) * (1 - t);
+        const x = reach + l * cos(q),
+          y = l * sin(q);
+        nib(
+          g,
+          b.n + i,
+          reach,
+          0,
+          x,
+          y,
+          0,
+          guard ? 0.085 : 0.14,
+          guard ? "#f6bc4e" : "#af261a",
+          0.32,
+        );
+        if (guard) line(reach, 0, x, y, 0.032, white);
+      }
+    }
     for (let i = 0; i < (low ? 5 : crit ? 21 : b.fist ? 15 : 9); i++) {
       const a = i * 2.4,
         l = r(0.14, 0.73) * load * (1 + t);
