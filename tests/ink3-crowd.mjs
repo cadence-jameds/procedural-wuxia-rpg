@@ -22,6 +22,10 @@ const buildResult = await build({
       name: "stress-only",
       enforce: "pre",
       transform(code, id) {
+        // The compass looks up the template by actor ID. Register only the
+        // synthetic IDs in this ephemeral test bundle, before drawing.
+        if (id.endsWith("/src/content/data.ts"))
+          return code + "\nwindow.stressTemplates=npc;";
         if (id.endsWith("/src/main.ts"))
           return code.replace(
             "view.render(s, now);",
@@ -66,6 +70,11 @@ const b = await chromium.launch({
 if (film) mkdirSync(dir, { recursive: true });
 try {
   for (const count of film ? [20, 40, 60] : [1, 5, 10, 20, 30, 40, 60]) {
+    if (
+      process.argv.length > 3 &&
+      !process.argv.slice(3).includes(String(count))
+    )
+      continue;
     const size = { width: 1440, height: 900 },
       c = await b.newContext({
         viewport: size,
@@ -102,6 +111,11 @@ try {
           for (let i = 0; i < count - 1; i++) {
             const a = pool[i % pool.length],
               id = i < pool.length ? a.id : "benchmark." + i;
+            if (id !== a.id)
+              window.stressTemplates[id] = {
+                ...window.stressTemplates[a.id],
+                id,
+              };
             actors[id] = {
               ...structuredClone(a),
               id,
@@ -118,6 +132,8 @@ try {
     await p.locator("[data-act=close]:visible").first().click();
     await p.waitForFunction(() => Number.isFinite(window.tick));
     await p.waitForTimeout(800);
+    if (await p.locator("#reload").isVisible())
+      throw Error(await p.locator("#panel").innerText());
     const m = await p.evaluate(
       async (ms) => {
         const times = [],

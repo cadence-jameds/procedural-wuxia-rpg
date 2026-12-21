@@ -65,11 +65,25 @@ try {
         const canvas = document.querySelector("#scene canvas"),
           g = canvas.getContext("2d");
         const data = g.getImageData(0, 0, canvas.width, canvas.height).data;
-        let transparent = 0;
-        for (let i = 3; i < data.length; i += 4)
-          if (data[i] < 254) transparent++;
+        // The ground is opaque by design. Check runs of extreme pixels too.
+        let transparent = 0,
+          black = 0,
+          white = 0,
+          maxBlack = 0,
+          maxWhite = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] < 254) transparent++;
+          if (i % (4 * canvas.width) === 0) black = white = 0;
+          const sum = data[i] + data[i + 1] + data[i + 2];
+          black = sum === 0 ? black + 1 : 0;
+          white = sum === 765 ? white + 1 : 0;
+          maxBlack = Math.max(black, maxBlack);
+          maxWhite = Math.max(white, maxWhite);
+        }
         return {
           transparent,
+          maxBlack,
+          maxWhite,
           blend: g.globalCompositeOperation,
           alpha: g.globalAlpha,
           backend:

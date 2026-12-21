@@ -90,6 +90,23 @@ try {
       }
       await wait(500);
       await snap("遠望");
+      if (k === "tidewild") {
+        for (const right of [true, false]) {
+          const key = right ? "ArrowRight" : "ArrowLeft";
+          await p.keyboard.down(key);
+          try {
+            await p.waitForFunction(
+              (right) =>
+                right ? window.coords[0] >= 3.1 : window.coords[0] <= 0.1,
+              right,
+              { timeout: 7000 },
+            );
+          } finally {
+            await p.keyboard.up(key);
+          }
+          await snap(right ? "近松" : "離松");
+        }
+      }
       await walk(-2.1, "入山");
       for (const z of [
         -4, -6, -8, -10, -12, -14, -17, -14, -12, -10, -8, -6, -4,

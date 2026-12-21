@@ -15,6 +15,7 @@ export PROOF="$A/regression/"
 run tests npm test
 run bytes node tests/ink3-size.mjs "$A/rc2" "$A/../paper/final" "$A/play" "$A/../Qingxi-Ink-RC2.zip" "$A/../Qingxi-Paper-RC3.zip"
 run core node tests/art-core.mjs "$A/rc2"
+run study node tests/ink3-study.mjs "$A/rc2"
 run routes node tests/rc3-routes.mjs
 run shots env PHONE=1 PROOF="$A/shots" node tests/ink3-plates.mjs
 run crowd-film env FILM=1 PROOF="$A" node tests/ink3-crowd.mjs .

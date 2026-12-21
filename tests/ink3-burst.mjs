@@ -118,6 +118,10 @@ try {
         console.log(k, "實際核心落筆取樣", samples);
         assert(samples > 0);
       }
+      if (await p.locator("[data-act=close]:visible").count()) {
+        await tap("close");
+        await snap("收招後");
+      }
       await wait(850);
       assert.deepEqual(errors, []);
     } catch (e) {
