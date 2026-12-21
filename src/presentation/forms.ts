@@ -115,7 +115,9 @@ export function pose(id: string, progress: number, age?: number, index = 0) {
       t >= 1 ? b[i] : v + (b[i] - v) * t * t * (3 - 2 * t),
     ) as Frame;
   const u = Math.max(0, Math.min(1, progress));
-  const ready = blend(rest, f.gather, Math.min(1, u / 0.52));
+  const brush = flourishes[id],
+    start = brush?.launch ?? 0.55;
+  const ready = blend(rest, f.gather, Math.min(1, u / (start - 0.09)));
   const strike: Frame =
     id === "move.willow" && index === 1
       ? [0.47, 0, 0.31, 0.42, 0.1, 0, 0.82, -0.11, -0.08, -0.61, 0.22]
@@ -124,9 +126,34 @@ export function pose(id: string, progress: number, age?: number, index = 0) {
     age === undefined ? 0 : Math.min(1, Math.max(0, (age - 55) / 320));
   const hit =
     age === undefined && u < 1
-      ? blend(ready, strike, Math.max(0, (u - 0.56) / 0.44))
+      ? blend(
+          ready,
+          strike,
+          Math.pow(
+            Math.max(0, (u - start) / (1 - start)),
+            brush?.fist ? 1.8 : brush?.sword ? 1.14 : 0.81,
+          ),
+        )
       : strike;
   const frame = blend(hit, rest, settle);
+  if (brush) {
+    // A shoulder-led turn followed by the wrist; reverse the arc on recovery.
+    const wave =
+      age === undefined && u < 1
+        ? Math.sin(Math.PI * Math.max(0, (u - start) / (1 - start)))
+        : settle === 1
+          ? 0
+          : -Math.sin(Math.PI * settle) * 0.41;
+    const axis = brush.bend * wave;
+    frame[4] += 0.39 * axis;
+    frame[7] -= 0.26 * axis;
+    if (brush.sword) frame[8] -= 0.73 * axis;
+    if (brush.fist) {
+      frame[3] += 0.18 * wave;
+      frame[2] += 0.091 * wave;
+    }
+    if (brush.verb === "回" || brush.verb === "旋") frame[9] -= 0.28 * wave;
+  }
   // Pull the sword back for the second stab.
   if (id === "move.willow" && age !== undefined && !index && age < 200) {
     const pull = Math.sin((Math.PI * age) / 200);
@@ -354,6 +381,23 @@ for (const [id, b] of Object.entries(flourishes)) {
   const f = forms[id],
     gather: Frame = [...f.gather],
     release: Frame = [...f.release];
+  if (b.fist) {
+    gather[2] += 0.19;
+    gather[6] = 0.14;
+    gather[4] -= 0.57;
+    release[6] = 0.82;
+    release[3] = 0.31;
+  }
+  if (b.verb === "劈") {
+    gather[7] = 0.72;
+    release[7] = -0.38;
+  }
+  if (b.verb === "刺") {
+    gather[6] = 0.11;
+    release[3] = 0.38;
+    release[6] = 0.86;
+  }
+  if (b.verb === "橫" || b.verb === "掃") gather[4] -= 0.55;
   gather[4] += b.bend * 0.22;
   gather[7] -= 0.09 * b.bend;
   release[0] += (b.i % 4) * 0.039;

@@ -337,13 +337,13 @@ export function troupe(canvas: HTMLCanvasElement) {
         const a =
             hand[0] +
             (sword && form?.blade !== undefined
-              ? 0.83 * Math.cos(form.blade)
+              ? 1.26 * Math.cos(form.blade)
               : 0.06),
-          z = hand[2] * breadth,
+          z = (sword && form ? 0.25 : hand[2]) * breadth,
           h =
             hand[1] +
             (sword && form?.blade !== undefined
-              ? 0.83 * Math.sin(form.blade)
+              ? 1.26 * Math.sin(form.blade)
               : 0);
         origin = [
           x + (a * cYaw - z * sYaw) * scale,

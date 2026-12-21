@@ -1,6 +1,6 @@
 import { repertoire, family } from "../content/scrolls.ts";
 import { moves51, art } from "../content/data.ts";
-import { brushes, type Paper } from "./ink.ts";
+import { nib, brushes, type Paper } from "./ink.ts";
 import { stain } from "./mineral.ts";
 import { seed } from "../core/math.ts";
 // Each row follows the order taught in the art. The brush verbs select
@@ -49,6 +49,15 @@ export const flourishes = Object.fromEntries(
         id,
         {
           verb,
+          fist: key === "art.j30",
+          dry: (sword ? 0.66 : 0.22) + (n % 17) * 0.012,
+          launch: (key === "art.j30" ? 0.66 : 0.45) + ((n >>> 4) % 13) * 0.012,
+          width:
+            (sword ? 0.082 : key === "art.j30" ? 0.22 : 0.167) *
+            (power ? 1.27 : 1) *
+            (0.92 + (n % 9) * 0.026),
+          tip: verb === "刺" ? 0.01 : verb === "劈" ? 0.21 : 0.08,
+          sprayCount: (power ? 22 : 9) + (n % 6),
           sword,
           kind,
           n,
@@ -56,9 +65,9 @@ export const flourishes = Object.fromEntries(
           i,
           bend: bends[verb] + ((n % 17) - 8) * 0.019,
           shade: [
-            "#146569",
-            "#9f7b37",
-            "#437493",
+            "#165166",
+            "#375b47",
+            "#526684",
             sword ? "#496845" : "#895038",
           ][kind],
           spray: ["浪花", "竹葉", "梅雪", sword ? "枯葉" : "塵砂"][kind],
@@ -96,6 +105,7 @@ export function flourish(
   burst: boolean,
   force: number,
   low: boolean,
+  counter = false,
 ) {
   const b = flourishes[id];
   if (!b) return;
@@ -110,47 +120,159 @@ export function flourish(
   g.save();
   g.rotate(a);
   g.globalAlpha = (1 - t) ** 1.25;
-  const layers = (burst ? 6 : b.rays) + (b.kind === 0 ? Math.min(4, force) : 0);
+  const crit = result === "crit",
+    load = crit ? 1.42 : 1;
+  const layers = Math.min(
+    low ? 3 : 6,
+    (burst ? 5 : b.rays) + (b.kind === 0 ? Math.min(2, force) : 0),
+  );
+  const span = reach + (b.sword ? 0.55 : 0.09) * (1 + t);
+  if (counter) {
+    nib(g, b.n, -0.32, 0.67, 0.33, -0.45, 0.49, 0.119, "#B99551", 0.53);
+    nib(g, b.n + 2, -0.12, -0.32, span, 0.13, -0.31, 0.095, "#263438", 0.72);
+  }
   for (let j = 0; j < layers; j++) {
-    const shift = (j % 2 ? 1 : -1) * j * (b.sword ? 0.31 : 0.21);
-    const end = reach + (b.sword ? 0.47 : 0.12) * (1 + t);
-    const bend = (b.verb === "合" && j % 2 ? -1 : 1) * b.bend + shift;
-    const wind = (t + 0.25) * shift;
-    for (let v = 0; v < 7; v++) {
-      const w =
-          (v === 0
-            ? burst
-              ? 0.34
-              : b.sword
-                ? 0.088
-                : 0.17
-            : r(0.006, 0.035)) *
-          (1 - t * 0.61),
-        q = bend + (v === 0 ? 0 : r(-0.22, 0.22));
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.quadraticCurveTo(end * 0.46, q + w, end, wind);
-      g.quadraticCurveTo(end * 0.58, q - w, 0, 0);
-      g.fillStyle = v % 2 ? white + "db" : color + (v ? "bf" : "99");
-      g.fill();
-    }
+    const shift = (j % 2 ? 1 : -1) * j * (b.sword ? 0.22 : 0.18);
+    const thick =
+      b.width * load * (1 - t * 0.62) * (j ? 0.62 : 1) * (burst ? 1.47 : 1);
+    const curl = (b.verb === "合" && j % 2 ? -1 : 1) * b.bend * 0.52 + shift;
+    const end = span + j * 0.054;
+    nib(
+      g,
+      b.n + j,
+      0,
+      0,
+      end,
+      shift * t,
+      b.fist ? curl * 0.22 : curl,
+      thick,
+      j % 2 ? color + "ac" : color,
+      b.dry,
+      b.tip,
+      low ? 3 : 7,
+    );
+    nib(
+      g,
+      b.n + 17 + j,
+      0,
+      -0.02,
+      end,
+      -0.021 + shift * t,
+      curl * 0.96,
+      thick * 0.47,
+      white + "ce",
+      0.73,
+      0.01,
+      3,
+    );
     if (b.kind === 0) {
-      g.beginPath();
-      g.ellipse(
-        reach - j * 0.18,
-        wind,
-        0.19 + t * 0.46,
-        0.26 + t * 0.79 + j * 0.094,
-        -0.36,
-        -1.8,
-        1.83,
+      const x = reach - 0.13 * j;
+      nib(
+        g,
+        b.n + j,
+        x - 0.52,
+        0.37 + j * 0.08,
+        x + 0.14,
+        -0.36 - t * 0.52 - j * 0.1,
+        0.37,
+        thick * 0.67,
+        "#58b6ac",
+        0.28,
       );
-      g.lineWidth = 0.058;
-      g.strokeStyle = j % 2 ? white : color;
-      g.stroke();
+    }
+  }
+  if (burst) {
+    if (b.kind === 0) {
+      // Folding surf, with a dry lip curling back towards the palm.
+      for (let j = 0; j < 3; j++) {
+        const x = reach - 0.42 * j + 0.43 * t,
+          y = 0.66 + j * 0.1;
+        nib(
+          g,
+          b.n + j,
+          x - 1.2,
+          y,
+          x + 0.22,
+          -0.74,
+          1.07,
+          0.31,
+          j % 2 ? "#368d89" : "#163b56",
+          0.22,
+        );
+        nib(g, b.n + j, x - 0.64, y, x + 0.34, -0.82, 0.69, 0.14, white, 0.47);
+        nib(
+          g,
+          b.n + j,
+          x + 0.34,
+          -0.82,
+          x + 0.05,
+          -0.4,
+          -0.34,
+          0.111,
+          white,
+          0.17,
+        );
+      }
+    } else if (b.kind === 1) {
+      for (let j = -2; j <= 2; j++) {
+        nib(
+          g,
+          b.n + j,
+          -1,
+          j * 0.58,
+          span + 1.16,
+          -j * 0.28,
+          -0.14,
+          0.108,
+          j % 2 ? "#284739" : "#c3a35c",
+          0.76,
+        );
+        nib(
+          g,
+          b.n + j,
+          -0.88,
+          j * 0.58,
+          span + 0.87,
+          -j * 0.27,
+          -0.13,
+          0.048,
+          white,
+          0.49,
+        );
+      }
+    } else if (b.kind === 2) {
+      for (let j = 0; j < 5; j++) {
+        const q = j * 1.257 + 0.18 + t * 0.77;
+        nib(
+          g,
+          b.n + j,
+          reach,
+          0,
+          reach + cos(q) * 1.28,
+          sin(q) * 1.28,
+          0.26,
+          0.26,
+          "#defbff",
+          0.32,
+          0.29,
+        );
+        dot(reach + cos(q) * 0.79, sin(q) * 0.79, 0.203, 0.103, "#ab354aaa", q);
+      }
     }
   }
   if (!miss) {
+    for (let i = 0; i < (low ? 5 : crit ? 21 : b.fist ? 15 : 9); i++) {
+      const a = i * 2.4,
+        l = r(0.14, 0.73) * load * (1 + t);
+      dot(
+        reach + l * cos(a),
+        l * sin(a),
+        r(0.034, 0.086) * load,
+        r(0.014, 0.057),
+        guard ? white : crit && i % 2 ? "#ab4035" : "#151c20c9",
+        a,
+      );
+    }
     stain(
       g,
       reach,
@@ -179,19 +301,20 @@ export function flourish(
       for (let i = 0; i < 13; i++)
         line(reach, 0, reach + r(-0.76, 0.89), r(-0.8, 0.88), 0.024, "#ffbd4c");
   }
-  for (let i = 0; i < (low ? 8 : burst ? 64 : b.power ? 33 : 14); i++) {
-    const q = i * 2.4,
-      s = (t + 0.12) * r(0.5, burst ? 3.4 : 1.97);
-    const x = reach * r(0.2, 1.07) + s * cos(q),
-      y = sin(q) * s + b.bend * 0.27 + t * t * 0.59;
-    dot(
-      x,
-      y,
-      b.kind === 1 ? 0.135 : r(0.027, 0.103),
-      r(0.012, 0.044),
-      i % 4 === 0 ? white : b.kind === 2 ? "#b73858" : color,
-      q + t * 3,
-    );
-  }
+  if (!miss)
+    for (let i = 0; i < (low ? 7 : burst ? 43 : b.sprayCount); i++) {
+      const q = i * 2.4,
+        s = (t + 0.12) * r(0.5, burst ? 3.4 : 1.97);
+      const x = reach * r(0.2, 1.07) + s * cos(q),
+        y = sin(q) * s + b.bend * 0.27 + t * t * 0.59;
+      dot(
+        x,
+        y,
+        b.kind === 1 ? 0.135 : r(0.027, 0.103),
+        r(0.012, 0.044),
+        i % 4 === 0 ? white : b.kind === 2 ? "#b73858" : color,
+        q + t * 3,
+      );
+    }
   g.restore();
 }

@@ -58,3 +58,27 @@ for (const k of Object.keys(climbs))
       assert(Math.abs(unproject(k, x, groundY(k, x, z)) - z) < 0.0001);
     }
   });
+import { pose } from "../src/presentation/forms.ts";
+import { flourishes } from "../src/presentation/flourish.ts";
+import { repertoire } from "../src/content/scrolls.ts";
+test("八十招均有蓄、發、觸、收，手腕與筆勢可重現", () => {
+  const fingerprints = new Set();
+  for (const id of Object.values(repertoire).flat()) {
+    const f = flourishes[id],
+      release = pose(id, 1);
+    assert(f.width > 0 && f.launch > 0.4 && f.dry < 1);
+    assert.deepEqual(pose(id, 0), pose(id, 1, 380));
+    assert.deepEqual(release, pose(id, 1, 0));
+    const arc = [
+      pose(id, 0),
+      pose(id, f.launch),
+      pose(id, 0.85),
+      release,
+      pose(id, 1, 180),
+    ];
+    assert.equal(new Set(arc.map((x) => JSON.stringify(x))).size, 5, id);
+    assert(arc.every((x) => Object.values(x).every(Number.isFinite)));
+    fingerprints.add(JSON.stringify(arc));
+  }
+  assert.equal(fingerprints.size, 80);
+});

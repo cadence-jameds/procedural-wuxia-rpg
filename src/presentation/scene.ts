@@ -85,6 +85,18 @@ export function scene(root: HTMLElement) {
   ];
   function paint(s: GameSave) {
     drawField(g, s, X, Z, S, centerY, settings.low);
+    if (s.activeCombat) {
+      // Wash out distracting branches on the terrain layer only.
+      g.save();
+      g.translate(W * 0.5, H * (handset.matches ? 0.419 : 0.44) - S);
+      g.scale(S * 4.4, S * 2.3);
+      const halo = g.createRadialGradient(0, 0, 0.19, 0, 0, 1);
+      halo.addColorStop(0, "#f3efdfa6");
+      halo.addColorStop(1, "#f3efdf00");
+      g.fillStyle = halo;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
     if (!s.activeCombat) {
       const dpi = W / root.clientWidth;
       for (const [i, r] of (
@@ -200,7 +212,11 @@ export function scene(root: HTMLElement) {
     if (now - last < (settings.low ? 32 : 15)) return;
     const previous = last;
     last = now;
-    const pixelBudget = settings.low ? 600000 : settings.high ? 2400000 : 1280000;
+    const pixelBudget = settings.low
+      ? 600000
+      : settings.high
+        ? 2400000
+        : 1280000;
     const dpi = min(
       settings.low ? 1 : settings.high ? 2 : 1.5,
       devicePixelRatio,
@@ -282,6 +298,7 @@ export function scene(root: HTMLElement) {
       S,
       centerY,
       settings.low,
+      !!enemy,
       walking?.targetX,
       walking?.targetZ,
       walking?.nextWaypoint,
@@ -634,11 +651,36 @@ export function scene(root: HTMLElement) {
                   blow.event.hitIndex,
                 )
               : undefined;
+      if (
+        form &&
+        blow?.event.type === "HitResolved" &&
+        "detail" in blow.event &&
+        String(blow.event.detail).includes("借勢反擊")
+      ) {
+        const recoil = Math.max(0, 1 - (now - blow.time) / 225);
+        form.back += 0.44 * recoil;
+        form.spread += 0.35 * recoil;
+        form.turn -= 0.38 * recoil;
+      }
       const phase =
         (walking || running) && !settings.reduced
           ? sin(self ? footfall : now * (running ? 0.024 : 0.017))
           : 0;
-      if (action === "dodge" && !settings.reduced) x -= dir * S * 0.38 * pulse;
+      if (action === "dodge" && !settings.reduced) {
+        o.save();
+        o.translate(x, y);
+        o.scale(dir * S, S);
+        o.globalAlpha = 0.29 * (1 - hurtAge / 300);
+        o.fillStyle = "#314b48";
+        o.fill(
+          new Path2D(
+            "M-.18 -1.6q.22 -.49 .41 -.02l-.13 .18 .21 .67 -.17 .04 .21 .55 -.89 .04 .32 -.72 -.15 -.53 .22 -.1Z",
+          ),
+        );
+        o.restore();
+        x -= dir * S * 0.49 * pulse;
+        y -= S * 0.14 * pulse;
+      }
       if (action === "sit" && !settings.reduced) {
         o.strokeStyle = "#fffae2";
         o.lineWidth = S * 0.021;
@@ -800,21 +842,27 @@ export function scene(root: HTMLElement) {
         o.save();
         o.translate(ox, oy);
         o.scale(S, S);
+        const contact =
+          e.result === "block" || e.result === "parry"
+            ? sockets.get(target.id)
+            : undefined;
         const burst = "detail" in e && String(e.detail).includes("迸發");
         flourish(
           o,
           e.moveId,
-          (tx - ox) / S,
-          (ty - oy) / S - 1 - (e.result === "dodge" ? 0.58 : 0),
+          ((contact?.[0] ?? tx) - ox) / S,
+          ((contact?.[1] ?? ty - S) - oy) / S -
+            (e.result === "dodge" ? 0.58 : 0),
           age,
           e.result,
           burst,
           s.book?.river?.change?.flow[a.id]?.n ?? 0,
           settings.low,
+          "detail" in e && String(e.detail).includes("借勢反擊"),
         );
         o.restore();
       }
-      if (!settings.reduced && u < 0.34 && !flourishes[e.moveId]?.power) {
+      if (!settings.reduced && u < 0.34 && !flourishes[e.moveId]) {
         o.save();
         o.translate(x, y - S);
         o.scale(tx < x ? -S : S, S);
