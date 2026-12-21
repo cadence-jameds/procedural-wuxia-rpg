@@ -1,3 +1,4 @@
+import { slab } from "./shingle.ts";
 import { paths } from "./paths.ts";
 import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
@@ -245,14 +246,11 @@ export function ponds(g: Paper, k: string, world: string) {
         1.66,
       );
       flag(5.11, 1.71, true);
-      for (let i = 0; i < 4; i++)
-        dot(
-          3.4,
-          2.83 - 0.12 * i,
-          1.9 - i * 0.15,
-          0.64,
-          p[i === 3 ? "far" : "smoke"],
-        );
+      const rock = seed(world, k, "flag-rock");
+      slab(g, rock, 4.74, 2.27, 0.66, 0.66, -0.12);
+      slab(g, rock + 1, 3.22, 2.9, 1.32, 0.76, -0.07);
+      slab(g, rock + 2, 4.18, 3.12, 0.62, 0.4, 0.1);
+      slab(g, rock + 3, 2.05, 3.35, 0.38, 0.31, 0.19);
     } else if (k === "ridge") {
       trail(
         [
