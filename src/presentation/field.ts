@@ -76,7 +76,8 @@ function meadow(world: string, index: number) {
       h = r(0.5, 18);
     for (const dx of [0, x < 192 ? 384 : -384])
       for (const dy of [0, y < 128 ? 256 : -256])
-        dot(x + dx, y + dy, w, h, i % 3 ? "#fffdf410" : "#607f7914", -0.22);
+        if (x + dx >= -60 && x + dx <= 444 && y + dy >= -36 && y + dy <= 292)
+          dot(x + dx, y + dy, w, h, i % 3 ? "#fffdf410" : "#607f7914", -0.22);
   }
   for (let j = 0; j < 390; j++) {
     const x = r(0, 384),
@@ -115,15 +116,18 @@ export function field() {
   const plates = () => ({ place: "", land: landscape(), bank: riverbank() });
   let active = plates(),
     previous = plates();
-  const scroll = document.createElement("canvas"),
-    ctx = scroll.getContext("2d")!;
+  // Current view plus two return views. Never retain an oversized extra.
+  type View = { key: string; x: number; z: number; sheet: HTMLCanvasElement };
+  const views: View[] = [];
+  let scroll: HTMLCanvasElement;
+  const pixels = (v: View) => v.sheet.width * v.sheet.height;
   let fabric: HTMLCanvasElement[] = [];
   let key = "",
     world = "",
     x0 = 0,
     z0 = 0;
   function rebuild(s: GameSave, S: number, low: boolean) {
-    const g = ctx,
+    const g = scroll.getContext("2d")!,
       w = scroll.width,
       h = scroll.height;
     if (world !== s.worldSeed || !fabric.length) {
@@ -214,9 +218,12 @@ export function field() {
             z > z0 + rz + 9
           )
             continue;
+          const visible = abs(x - x0) <= rx + 1 && abs(z - z0) <= rz + 1;
+          if (!visible && a >= (bamboo ? 6 : 3)) continue;
           // Town squares are reserved by the same world geometry.
           const d = clearance(round(x * 1000), round(z * 1000)) / 1000;
           if (d < 0) {
+            if (!visible) continue;
             if (f < 0.18)
               dot(
                 x,
@@ -230,9 +237,9 @@ export function field() {
               line(x, z, x + 0.23 * m, z - 0.08 * b, 0.021, "#6f594423");
             else dot(x, z, 0.24 * m, 0.07 * b, "#fff9e388");
           } else {
-            if (f < 0.38)
+            if (visible && f < 0.38)
               dot(x, z, 0.29 + m * 0.48, 0.13 + b * 0.32, "#34584c21", m - 0.6);
-            if (!low || a % 3 === 0) {
+            if (visible && (!low || a % 3 === 0)) {
               const size = 0.09 + m * 0.22;
               for (let v = -1; v <= 1; v++)
                 line(
@@ -309,6 +316,15 @@ export function field() {
               x - home.anchorX / 1000,
               z - home.anchorZ / 1000,
             );
+      // Conservative union of stamp and shadow in projected pixels.
+      const m = S * k;
+      if (
+        py + m * 1.6 < -1 ||
+        py - m * 5 > h + 1 ||
+        px + m * 5 < -1 ||
+        px - m * 5 > w + 1
+      )
+        continue;
       dot(
         px - S * k * 0.41,
         py + S * k * 0.14,
@@ -410,7 +426,7 @@ export function field() {
       S,
       s.worldSeed,
       place,
-      s.worldDeltas.length,
+      s.worldDeltas.some((d) => d.id === "chest.qingxi"),
       low,
     ].join();
     const mx = X / 1000,
@@ -419,10 +435,40 @@ export function field() {
       key = version;
       x0 = mx;
       z0 = mz;
-      scroll.width = w + ceil(6.4 * S);
-      scroll.height = h + ceil(6.4 * S * pitch);
-      active.land.prepare(seed(s.worldSeed, "brush"), place);
-      rebuild(s, S, low);
+      const index = views.findIndex(
+        (v) => v.key === key && abs(v.x - mx) <= 3 && abs(v.z - mz) <= 3,
+      );
+      if (index >= 0) {
+        const [view] = views.splice(index, 1);
+        views.unshift(view);
+        x0 = view.x;
+        z0 = view.z;
+        scroll = view.sheet;
+      } else {
+        const sw = w + ceil(6.4 * S),
+          sh = h + ceil(6.4 * S * pitch);
+        let spare: HTMLCanvasElement | undefined;
+        while (
+          views.length &&
+          (views.length >= 3 ||
+            views.reduce((a, v) => a + pixels(v), sw * sh) > 12000000)
+        ) {
+          const sheet = views.pop()!.sheet;
+          if (sheet.width === sw && sheet.height === sh && !spare)
+            spare = sheet;
+          else sheet.width = 0;
+        }
+        scroll = spare ?? document.createElement("canvas");
+        if (spare && typeof scroll.getContext("2d")!.reset === "function")
+          scroll.getContext("2d")!.reset();
+        else {
+          scroll.width = sw;
+          scroll.height = sh;
+        }
+        active.land.prepare(seed(s.worldSeed, "brush"), place);
+        rebuild(s, S, low);
+        views.unshift({ key, x: x0, z: z0, sheet: scroll });
+      }
     }
     const x = (scroll.width - w) / 2 + (mx - x0) * S,
       z = (scroll.height - h) / 2 + (mz - z0) * S * pitch;
@@ -449,7 +495,7 @@ export function compass(el: HTMLCanvasElement | null) {
       angle,
       m?.targetX,
       m?.targetZ,
-      s.worldDeltas.length,
+      s.worldDeltas.some((d) => d.id === "chest.qingxi"),
       s.book?.gates?.pins,
       s.book?.gates?.found.length,
       floor(s.activeTick / 6),

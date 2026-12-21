@@ -1,6 +1,6 @@
 import { nib, brushes, type Paper } from "./ink.ts";
 import { pigment as p, stain } from "./mineral.ts";
-import { groundY, bendAt, climbs, lift } from "../world/relief.ts";
+import { groundY, bendAt, climbs, lift, pitch } from "../world/relief.ts";
 import { seed } from "../core/math.ts";
 import { map } from "../world/world.ts";
 import { loc } from "../content/data.ts";
@@ -249,8 +249,11 @@ export function terraces(
       const a = i * 4.7 + j * 1.7,
         b = -depth / 2 - j * 2.6;
       if (abs(x - a) > rx + 9 || abs(z - b) > rz + 21) continue;
+      // Nothing below the crest extends beyond the mist at 0.27 height.
+      const base = y(a, b);
+      if (base + 3 < (z - rz) * pitch) continue;
       g.save();
-      g.translate(a, y(a, b));
+      g.translate(a, base);
       g.globalAlpha = 0.86 - j * 0.24;
       const n = seed(s.worldSeed, k, i, j);
       cliff(
