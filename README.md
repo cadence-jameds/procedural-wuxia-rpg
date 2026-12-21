@@ -1,4 +1,6 @@
-# 青溪行記 · P5.1 Art Edition RC2《墨韻江湖・紙上山河》
+# 青溪行記 · P5.1 Art Edition RC3《墨韻江湖・紙上山河》
+
+[RC3 畫面與測試](docs/art-rc3/ACCEPTANCE.md) · [RC3 實測](docs/art-rc3/PERFORMANCE.md)
 
 [紙上山河驗收](docs/art-rc2/ACCEPTANCE.md) · [實測](docs/art-rc2/PERFORMANCE.md)
 

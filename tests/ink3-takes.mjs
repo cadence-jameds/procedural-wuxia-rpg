@@ -19,7 +19,7 @@ const ids = Object.values(repertoire).flat(),
     "",
     "十三套外功依正式招式順序列出。其餘內功、輕功、招架沿用被動判定，沒有另外創造招式。主動招式由既有蓄勢、發勁、接觸及收勢姿勢取樣，節奏依正式事件與視覺年齡決定。",
     "",
-    "序｜武學｜招式｜腕路｜動作｜墨色｜筆寬｜乾度｜出手點｜命中後毫秒".replaceAll(
+    "序｜武學｜招式｜腕路｜動作｜墨色｜一般主筆寬｜乾度｜出手點｜命中後毫秒".replaceAll(
       "｜",
       "|",
     ),
@@ -84,7 +84,7 @@ try {
           f.verb,
           f.spray,
           f.shade,
-          f.width?.toFixed(3),
+          (f.width * 1.15).toFixed(3),
           f.dry?.toFixed(2),
           f.launch?.toFixed(2),
           f.life,

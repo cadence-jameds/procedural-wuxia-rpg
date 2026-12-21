@@ -4,7 +4,8 @@ import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { renameSync, mkdirSync } from "node:fs";
-import { traveler } from "./story-fixtures.mjs";
+import { sites } from "../src/content/gates.ts";
+import { arrive, traveler } from "./story-fixtures.mjs";
 import { anchor } from "../src/world/world.ts";
 import { pack } from "../src/persistence/save.ts";
 import assert from "node:assert/strict";
@@ -77,7 +78,11 @@ try {
     await p.goto("http://127.0.0.1:" + server.address().port);
     await p.locator("[data-act=new]").waitFor();
     const s = traveler();
-    Object.assign(s.player, anchor("loc.ridge"), { locationId: "loc.ridge" });
+    arrive(
+      s,
+      sites.find((t) => t.id === "loc.tidecourt"),
+      anchor("loc.tidecourt"),
+    );
     s.lastSettledWallMs = Date.now();
     await p.setInputFiles("#file", {
       name: "crowd.json",
