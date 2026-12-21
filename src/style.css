@@ -1958,13 +1958,14 @@ dialog button {
 }
 .front .chapter {
   font:
-    bold clamp(20px, 3.4vh, 36px)/1.4 KaiTi,
+    bold clamp(15px, min(2vw, 2.9vh), 32px)/1.4 KaiTi,
     "DFKai-SB",
     serif;
   color: var(--chapter);
   margin-bottom: 0.3em;
   gap: 0.42em;
-  letter-spacing: 0.42em;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
 }
 .poem {
   font-size: clamp(14px, 1.95vh, 22px);
@@ -2045,7 +2046,7 @@ dialog button {
   }
   .front .chapter {
     gap: 0.23em;
-    font-size: clamp(19px, 2.9vh, 28px);
+    font-size: clamp(16px, min(4.95vw, 2.9vh), 28px);
   }
   .poem {
     width: 9em;

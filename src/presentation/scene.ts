@@ -466,7 +466,29 @@ export function scene(root: HTMLElement) {
     const heightPx =
       min(H, Math.ceil((max(...ys) + max(S * 2.6, 108 * dpi)) / tile) * tile) -
       top;
-    for (const canvas of [body, overlay]) {
+    // Keep the full lettering and particle apron on the overlay alone.
+    // Fighters use the original swing envelope. Walking figures need less empty space.
+    const bodyLeft = enemy
+      ? left
+      : max(0, floor((min(...xs) - 2 * S) / tile) * tile);
+    const bodyTop = enemy
+      ? top
+      : max(0, floor((min(...ys) - 3 * S) / tile) * tile);
+    const aw = enemy
+      ? width
+      : min(W, Math.ceil((max(...xs) + 2 * S) / tile) * tile) - bodyLeft;
+    const ah = enemy
+      ? heightPx
+      : min(H, Math.ceil((max(...ys) + 1.25 * S) / tile) * tile) - bodyTop;
+    place(body, bodyLeft, bodyTop, aw, ah);
+    place(overlay, left, top, width, heightPx);
+    function place(
+      canvas: HTMLCanvasElement,
+      left: number,
+      top: number,
+      width: number,
+      heightPx: number,
+    ) {
       if (canvas.width !== width || canvas.height !== heightPx) {
         canvas.width = width;
         canvas.height = heightPx;
@@ -506,8 +528,8 @@ export function scene(root: HTMLElement) {
         o.restore();
       } else
         mesh.draw(
-          x - left,
-          y - top,
+          x - bodyLeft,
+          y - bodyTop,
           S * 0.92,
           a.angle,
           a.robe,
@@ -738,8 +760,8 @@ export function scene(root: HTMLElement) {
         }
       }
       const socket = mesh.draw(
-        x - left,
-        y - top,
+        x - bodyLeft,
+        y - bodyTop,
         S,
         angle,
         self
@@ -769,14 +791,14 @@ export function scene(root: HTMLElement) {
                 height(world, a.xMm, a.zMm)) /
               1000,
       );
-      sockets.set(a.id, [socket[0] + left, socket[1] + top]);
+      sockets.set(a.id, [socket[0] + bodyLeft, socket[1] + bodyTop]);
       if (
         !settings.reduced &&
         cast?.event.type === "CastStarted" &&
         castAge < windup
       ) {
         o.save();
-        o.translate(socket[0] + left, socket[1] + top);
+        o.translate(socket[0] + bodyLeft, socket[1] + bodyTop);
         o.scale(S, S);
         gather(o, cast.event.moveId, castAge / windup);
         o.restore();

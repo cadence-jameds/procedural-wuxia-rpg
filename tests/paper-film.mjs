@@ -1,4 +1,5 @@
 // Live, unmodified production client. Instrument only the position of the player's compass arrow.
+import { bendAt, groundY } from "../src/world/relief.ts";
 import { step } from "../src/sim/game.ts";
 import { chromium } from "playwright-core";
 import { traveler, arrive } from "./story-fixtures.mjs";
@@ -146,6 +147,30 @@ try {
         await walk(-4.15, "橋上");
         await walk(-8, "過橋");
         await walk(2, "回望");
+      } else if (index === 3 && process.env.CLIMB) {
+        await snap("遠望");
+        await walk(-2.1, "入山");
+        for (const z of [
+          -4, -6, -8, -10, -12, -14, -17, -14, -12, -10, -8, -6, -4,
+        ]) {
+          const x = bendAt("ridge", z);
+          const [px, pz] = await p.evaluate(() => window.coords);
+          await p.mouse.click(
+            512 + (x - px) * 40,
+            640 * 0.41 +
+              40 * (groundY("ridge", x, z) - groundY("ridge", px, pz)),
+          );
+          await wait(650);
+          await p
+            .locator("#actions [data-act=halt]")
+            .waitFor({ state: "hidden" });
+          await wait(450);
+          const [u, v] = await p.evaluate(() => window.coords);
+          console.log("循階", x, z, u, v);
+          assert(Math.hypot(x - u, z - v) < 0.45);
+          if (z === -17 || z === -8) await snap(z === -17 ? "觀雲亭" : "平台");
+        }
+        await walk(5, "下山");
       } else if (index === 3) {
         await snap("遠望");
         for (const [z, l] of [

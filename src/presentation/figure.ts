@@ -8,7 +8,10 @@ export function troupe(canvas: HTMLCanvasElement) {
   const start = performance.now();
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
   const fallback = gl ? null : canvas.getContext("2d");
-  const data: number[] = [];
+  // Stream the same triangles without allocating a new JS array per frame.
+  let data = new Float32Array(65536),
+    used = 0;
+  const circles: { x: number; z: number; light: number }[][] = [];
   if (gl) {
     function shader(type: number, src: string) {
       const sh = gl!.createShader(type)!;
@@ -104,44 +107,58 @@ export function troupe(canvas: HTMLCanvasElement) {
       sYaw = Math.sin(angle);
     const cf = Math.cos(fall),
       sf = Math.sin(fall);
+    const width = canvas.width,
+      height = canvas.height;
     function vertex([a, h, z]: V, c: number, b: number) {
+      if (used + 6 > data.length) {
+        const next = new Float32Array(data.length * 2);
+        next.set(data);
+        data = next;
+      }
       z *= breadth;
       const u = a * cf + h * sf,
-        v = h * cf - a * sf;
-      data.push(
-        ((x + (u * cYaw - z * sYaw) * scale) * 2) / canvas.width - 1,
-        1 -
-          ((y + ((z * cYaw + u * sYaw) * pitch - v * lift) * scale) * 2) /
-            canvas.height,
-        -(y + ((z * cYaw + u * sYaw) * lift + v * pitch) * scale * 0.55) /
-          canvas.height /
-          2,
-        ((c >> 16) * b) / 255,
-        (((c >> 8) & 255) * b) / 255,
-        ((c & 255) * b) / 255,
-      );
+        v = h * cf - a * sf,
+        depth = z * cYaw + u * sYaw;
+      data[used++] = ((x + (u * cYaw - z * sYaw) * scale) * 2) / width - 1;
+      data[used++] =
+        1 - ((y + (depth * pitch - v * lift) * scale) * 2) / height;
+      data[used++] =
+        -(y + (depth * lift + v * pitch) * scale * 0.55) / height / 2;
+      data[used++] = ((c >> 16) * b) / 255;
+      data[used++] = (((c >> 8) & 255) * b) / 255;
+      data[used++] = ((c & 255) * b) / 255;
     }
     function tube(a: V, b: V, r: number, s: number, c: number, n = 8) {
       if (!detail) n = Math.min(5, n);
       const dx = b[0] - a[0],
         dy = b[1] - a[1],
         d = Math.hypot(dx, dy) || 1;
+      const rim = (circles[n] ??= Array.from({ length: n + 1 }, (_, i) => ({
+        x: Math.cos((tau * i) / n),
+        z: Math.sin((tau * i) / n),
+        light: 0.83 + 0.21 * Math.cos((tau * (i + 2)) / n),
+      })));
       function ring(p: V, t: number, i: number): V {
-        const w = t * Math.cos((tau * i) / n);
-        return [
-          p[0] + (w * dy) / d,
-          p[1] - (w * dx) / d,
-          p[2] + t * Math.sin((tau * i) / n),
-        ];
+        const w = t * rim[i].x;
+        return [p[0] + (w * dy) / d, p[1] - (w * dx) / d, p[2] + t * rim[i].z];
       }
+      let l = ring(a, r, 0),
+        u = ring(b, s, 0);
       for (let i = 0; i < n; i++) {
-        const l = ring(a, r, i),
-          m = ring(a, r, i + 1),
-          u = ring(b, s, i),
+        const m = ring(a, r, i + 1),
           v = ring(b, s, i + 1),
-          light = 0.83 + 0.21 * Math.cos((tau * (i + 2)) / n);
-        for (const p of [l, m, u, u, m, v]) vertex(p, c, light);
-        for (const p of [u, v, b]) vertex(p, c, 1.1);
+          light = rim[i].light;
+        vertex(l, c, light);
+        vertex(m, c, light);
+        vertex(u, c, light);
+        vertex(u, c, light);
+        vertex(m, c, light);
+        vertex(v, c, light);
+        vertex(u, c, 1.1);
+        vertex(v, c, 1.1);
+        vertex(b, c, 1.1);
+        l = m;
+        u = v;
       }
     }
     const ink = 0x132126,
@@ -618,11 +635,11 @@ export function troupe(canvas: HTMLCanvasElement) {
     if (gl) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-      gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, used), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, used / 6);
     } else if (fallback) {
       fallback.clearRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < data.length; i += 18) {
+      for (let i = 0; i < used; i += 18) {
         fallback.beginPath();
         for (let k = i; k < i + 18; k += 6)
           fallback.lineTo(
@@ -639,7 +656,7 @@ export function troupe(canvas: HTMLCanvasElement) {
         fallback.fill();
       }
     }
-    data.length = 0;
+    used = 0;
   }
   return { draw, flush };
 }
