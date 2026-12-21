@@ -1,3 +1,4 @@
+import { paths } from "./paths.ts";
 import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
 import { groundY, lift, spurs, climbs } from "../world/relief.ts";
@@ -177,15 +178,111 @@ export function ponds(g: Paper, k: string, world: string) {
       if (z < -5) stain(g, x, y, 5, 1.45, "#f6f8edcb");
     }
     for (const d of [-1, 1]) {
-      grove(
-        k === "ridge" ? "枯" : "松",
-        d < 0 ? -5.68 : 3.94,
-        d < 0 ? 2.14 : 4.16,
-        d < 0 ? 1.33 : 0.64,
-      );
+      if (!(a && d < 0) && !(snow && !a))
+        grove(
+          k === "ridge" ? "枯" : "松",
+          d < 0 ? -5.68 : 3.94,
+          d < 0 ? 2.14 : 4.16,
+          d < 0 ? 1.33 : 0.64,
+        );
       stain(g, d * 8, 3.27, 7, 1.6, "#f4f4efc8");
       for (let i = 0; i < 3; i++)
         stain(g, d * (7 + i * 2), 4 + i, 6, 2.2, "#f4f4efe3");
+    }
+    const trail = paths(g, k, world);
+    if (a) {
+      trail(
+        [
+          [-6, -1],
+          [-4.5, 1.36],
+          [-5.34, 3],
+          [-8.4, 4],
+          [-14, 7],
+        ],
+        "stream",
+        1.24,
+      );
+      grove("松", -7.32, 1.86, 0.87);
+      pool(-6.47, -1.59, 0.95, 0.27);
+      house(-7.16, -1.24, 0.44, "", true);
+      trail(
+        [
+          [0, 0],
+          [1.27, 0.97],
+          [5.22, 1.56],
+          [9, 3.4],
+        ],
+        "stone",
+        0.69,
+      );
+    } else if (snow) {
+      fall(6.28, -1.23, 3.9, 0.69);
+      grove("枯", 5.67, 3.41, 1.01);
+      block(-3.1, 1.42, 1.85, 0.3, p.smoke);
+      block(-2.76, -0.44, 1.1, 1.92, "#374648");
+      block(-2.78, -0.51, 1.16, 0.19, "#fffef9");
+      for (let j = 0; j < 3; j++)
+        line(-2.48, 0.01 + j * 0.33, -2.2, -0.05 + j * 0.33, 0.046, p.gold);
+      trail(
+        [
+          [0, -0.01],
+          [-0.87, 1.54],
+          [-4.65, 3.03],
+          [-4, 5.64],
+          [-1, 9],
+        ],
+        "snow",
+      );
+    } else if (b) {
+      trail(
+        [
+          [-5.67, -1.6],
+          [-3.84, 1.84],
+          [-4.98, 4.11],
+          [-9.7, 5.45],
+        ],
+        "stream",
+        1.66,
+      );
+      flag(5.11, 1.71, true);
+      for (let i = 0; i < 4; i++)
+        dot(
+          3.4,
+          2.83 - 0.12 * i,
+          1.9 - i * 0.15,
+          0.64,
+          p[i === 3 ? "far" : "smoke"],
+        );
+    } else if (k === "ridge") {
+      trail(
+        [
+          [0, 0],
+          [-1, 1.47],
+          [0.47, 3.8],
+          [4.9, 4.83],
+          [7, 8],
+        ],
+        "sand",
+      );
+      for (let i = 0; i < 11; i++) {
+        const x = -4.62 - i * 0.81,
+          y = 1.85 + i * 0.28;
+        line(x, y, x + 0.23, y - r(1.1, 2.68), 0.049, p.ink);
+        if (i % 3 === 0)
+          at(x, y, r(0.49, 0.89), () => flag(0, 0), r(-0.11, 0.24));
+      }
+      for (let i = 0; i < 3; i++)
+        at(
+          2.6 + i * 1.3,
+          2.74 + i * 0.54,
+          0.76,
+          () => {
+            line(0, 0, 1.48, -0.32, 0.103, p.ink);
+            line(0.36, -0.28, 0.46, 0.11, 0.075, p.smoke);
+            line(0.46, -0.11, 1.45, -0.32, 0.033, p.paper);
+          },
+          r(-0.4, 0.68),
+        );
     }
     stairs(g, k, world);
     if (a) house(4.32, groundY(k, 4.32, -2) - 2.86, 0.63, "望湖", true);
