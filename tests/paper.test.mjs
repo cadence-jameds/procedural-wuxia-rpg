@@ -42,3 +42,19 @@ test("門派、首席與掌門衣飾只讀角色資料", () => {
     f.champ = "";
   }
 });
+import { climbs, bendAt, groundY, unproject } from "../src/world/relief.ts";
+import { worldMap, anchor } from "../src/world/world.ts";
+for (const k of Object.keys(climbs))
+  test(k + " 彎道踏面及雙向投影", () => {
+    const a = anchor("loc." + k),
+      map = worldMap("海棠", true);
+    for (let j = 0; j <= 320; j++) {
+      const z = -j * 0.05,
+        x = bendAt(k, z);
+      assert(
+        map.walkable(a.xMm + Math.round(x * 1000), a.zMm - j * 50),
+        [x, z].join(),
+      );
+      assert(Math.abs(unproject(k, x, groundY(k, x, z)) - z) < 0.0001);
+    }
+  });

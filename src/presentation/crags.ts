@@ -1,6 +1,6 @@
-import { brushes, type Paper } from "./ink.ts";
+import { nib, brushes, type Paper } from "./ink.ts";
 import { pigment as p, stain } from "./mineral.ts";
-import { groundY, climbs, lift } from "../world/relief.ts";
+import { groundY, bendAt, climbs, lift } from "../world/relief.ts";
 import { seed } from "../core/math.ts";
 import { map } from "../world/world.ts";
 import { loc } from "../content/data.ts";
@@ -23,11 +23,11 @@ export function cliff(
     crack = r(0.15, 0.4);
   const edge = (u: number) => {
     const t = abs(u),
-      a = 1 - pow(t, 2.45),
+      a = 1 - pow(t, 1.6 + 0.97 * (1 + sin(phi * 4))),
       b = Math.max(0, Math.min(1, 1.38 - t * 1.43));
     const ripple =
-      (0.105 * sin(7 * u + phi) +
-        0.058 * sin(17 * u + phi) +
+      (0.184 * sin(7 * u + phi) +
+        0.081 * sin(17 * u + phi) +
         0.023 * cos(39 * u) +
         0.009 * sin(108 * u) +
         0.006 * cos(212 * u)) *
@@ -86,6 +86,26 @@ export function cliff(
     }
     g.stroke();
   }
+  if (!distant)
+    for (let j = 0; j < 30; j++) {
+      const u = r(-0.86, 0.83),
+        a = edge(u),
+        x = w * (u + lean * a);
+      nib(
+        g,
+        n + j,
+        x,
+        -h * a,
+        x + r(-0.35, 0.18) * w,
+        -h * a * r(0, 0.6),
+        r(-0.18, 0.12) * w,
+        r(0.024, 0.102) * w,
+        j % 4 ? "#152630a3" : "#fff5d594",
+        0.81,
+        0.02,
+        4,
+      );
+    }
   for (let i = 0; i < (distant ? 70 : 220); i++) {
     const u = r(-1, 1),
       y = edge(u) * r(0.78, 1.08);
@@ -216,39 +236,94 @@ export function stairs(g: Paper, k: string, world: string) {
   const { line, dot, r } = brushes(g, seed(world, k, "stair"));
   const snow = k === "plumwild" || k === "summit";
   const y = (x: number, z: number) => groundY(k, x, z);
-  for (const d of [-1, 1]) {
-    for (let j = 0; j < 68; j++) {
-      const u = -j * 0.24,
-        a = d * (1.44 + (u < -8 && u > -10 ? 0.52 : 0));
-      stain(g, a, y(0, u), 0.8, 0.62, "#26353d62");
-    }
-  }
+  const edge = (z: number, d: number) => {
+    const wide =
+      1.07 + 0.53 * Math.exp(-((z + 9) ** 2)) + 0.103 * sin(z * 1.81);
+    const x = bendAt(k, z) + wide * d;
+    return [x, y(x, z)];
+  };
   for (let i = 0; i < 66; i++) {
-    const a = -16.5 + i * 0.25,
-      b = a + 0.25,
-      d = 1.3 + (a > -10 && a < -8 ? 0.52 : 0);
-    const t = y(0, a),
-      e = y(0, b);
-    const wood = k === "ridge" || (k === "plumwild" && i >= 23 && i <= 34);
-    g.fillStyle = wood ? "#805e42" : snow ? "#dce6e5" : "#b3ada0";
-    g.fillRect(-d, t, d * 2, e - t + 0.025);
-    line(-d, e, d, e, wood ? 0.055 : 0.043, "#273435bb");
-    line(-d, e - 0.05, d, e - 0.05, 0.024, "#fff3cfda");
-    for (let j = 0; j < 10; j++)
+    const z = -16.5 + i * 0.25,
+      [a, t] = edge(z, -1),
+      [b, u] = edge(z, 1),
+      [c, v] = edge(z + 0.25, 1),
+      [d, e] = edge(z + 0.25, -1);
+    const wood =
+      (k === "ridge" && i >= 22 && i < 46) ||
+      (k === "plumwild" && i >= 23 && i <= 34) ||
+      (k === "tidewild" && i < 22);
+    const platform = z >= -10 && z < -8;
+    for (const [x, q] of [
+      [a, t],
+      [b, u],
+    ]) {
+      stain(g, x, q, 0.73, 0.34, "#192a349c");
+      const dx = x + Math.sign(x - bendAt(k, z)) * r(0.18, 0.96);
       dot(
-        r(-d, d),
-        r(t, e),
-        r(0.05, 0.4),
-        0.013,
-        j % 2 ? "#14283666" : "#fffffe8a",
+        dx,
+        q,
+        r(0.04, 0.27),
+        r(0.036, 0.114),
+        snow ? "#81919577" : "#32403bbf",
+        r(-0.34, 0.26),
       );
-    if (i > 0 && i % 5 === 0)
-      for (let side of [-1, 1]) {
-        const a = side * d;
-        line(a, e, a, e - 0.73, 0.12, wood ? "#3c2c24" : "#41565a");
-        line(a, e - 0.52, a, y(0, b - 1.25) - 0.52, 0.077, "#344445");
-        dot(a, e - 0.74, 0.085, 0.07, "#e6d9b9");
+      dot(dx, q - 0.046, 0.095, 0.048, snow ? "#fffef5" : "#cbb89d");
+    }
+    g.beginPath();
+    g.moveTo(a, t);
+    g.lineTo(b, u);
+    g.lineTo(c, v + 0.042);
+    g.lineTo(d, e + 0.042);
+    g.closePath();
+    g.fillStyle = wood
+      ? i % 3
+        ? "#87674d"
+        : "#967855"
+      : snow
+        ? i % 4
+          ? "#e2edec"
+          : "#ced9d9"
+        : i % 2
+          ? "#c6bfae"
+          : "#b8b5a7";
+    g.fill();
+    line(d, e, c, v, platform ? 0.019 : wood ? 0.049 : 0.065, "#273435aa");
+    line(d, e - 0.054, c, v - 0.054, 0.029, "#fffae3d5");
+    if (!wood)
+      line(
+        a + 0.85 + (i % 2) * 0.48,
+        t,
+        d + 0.85 + (i % 2) * 0.48,
+        e,
+        0.013,
+        "#26343877",
+      );
+    for (let j = 0; j < 9; j++)
+      dot(
+        r(d, c),
+        r(t, e),
+        r(0.05, 0.25),
+        0.015,
+        j % 2 ? "#14283640" : "#fffef994",
+      );
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 66; i++) {
+      const z = -16.5 + i * 0.25,
+        [x, t] = edge(z, side),
+        [u, v] = edge(z + 0.25, side);
+      if (
+        (k === "ridge" && side === 1 && i > 43) ||
+        (k === "summit" && side < 0 && i < 32) ||
+        (k === "plumwild" && side === 1 && i < 22)
+      )
+        continue;
+      line(x, t - 0.5, u, v - 0.5, 0.069, "#334143");
+      if (i % 4 === 0) {
+        line(x, t, x, t - 0.68, 0.094, p.smoke);
+        dot(x, t - 0.7, 0.084, 0.062, snow ? p.paper : p.gold);
       }
+    }
   }
   // The landing sits behind the hall and connects to the final step.
   const terrace = y(0, -16.5);
@@ -283,6 +358,98 @@ export function stairs(g: Paper, k: string, world: string) {
           0.132,
           l === 0 ? p.ink : "#71746e",
         );
+    }
+  }
+}
+
+// Continuous skyline, separated into a distant wash and a shoulder on each side.
+// x is in world metres. Adjacent samples share elevation, not a row of cones.
+export function ranges(g: Paper, world: string, k: string, snow: boolean) {
+  const { r, wash, line, dot } = brushes(g, seed(world, k, "divide"));
+  for (let layer = 0; layer < 3; layer++) {
+    const a = r(0, 6),
+      b = r(0, 6);
+    const foot = (x: number) =>
+      layer === 0
+        ? -7.6
+        : Math.min(1.45, -6.7 + abs(x) * 0.94) + 0.55 * sin(x * 0.79 + a);
+    const ridge = (x: number) => {
+      const shoulder =
+        layer === 0 ? 1 : Math.min(1, Math.max(0, (abs(x) - 1.85) / 3.75));
+      const peak =
+        3.2 +
+        1.34 * sin(x * 0.78 + a) +
+        0.98 * cos(x * 1.63 + b) +
+        0.48 * sin(x * 4.76 + a) +
+        0.19 * cos(x * 11) +
+        0.1 * sin(x * 31 + b) +
+        0.045 * sin(x * 94);
+      return (
+        foot(x) -
+        (layer === 0 ? 0.95 : layer === 1 ? 1.6 : 0.89) * peak * shoulder
+      );
+    };
+    g.save();
+    g.beginPath();
+    for (let i = -950; i <= 950; i++) g.lineTo(i / 40, ridge(i / 40));
+    for (let i = 238; i >= -238; i--) g.lineTo(i / 10, foot(i / 10) + 0.12);
+    g.closePath();
+    g.fillStyle = wash(
+      -11,
+      1,
+      layer === 0 ? "#809b9960" : snow ? "#889ca6" : "#34555b",
+      snow ? "#cedadf" : "#647f7b",
+      "#ced6c8",
+    );
+    g.fill();
+    g.clip();
+    for (let i = 0; i < 235; i++) {
+      const x = r(-22, 22),
+        t = ridge(x),
+        h = foot(x) - t;
+      if (h < 0.15) continue;
+      const light = sin(x * 2.78 + b) > 0.13;
+      nib(
+        g,
+        i + 71,
+        x,
+        t,
+        x + 0.62 * cos(a + x),
+        t + h * r(0.31, 1.01),
+        0.58 * sin(x + a),
+        r(0.04, 0.63),
+        light ? (snow ? "#fdfef6aa" : "#e3d4b85e") : "#162a3385",
+        0.7,
+        0.02,
+        3,
+      );
+      for (let j = 0; j < 5; j++)
+        dot(
+          x + r(-0.15, 0.15),
+          t + r(0, 0.48),
+          r(0.02, 0.151),
+          0.038,
+          "#172d34ac",
+        );
+    }
+    g.restore();
+    for (let i = -22; i < 23; i++) {
+      if (layer && abs(i) < 2) continue;
+      stain(g, i, foot(i), r(1.8, 4.2), r(0.45, 1.43), "#f1f2eabb");
+      if (layer === 1 && abs(i) > 4) {
+        const x = i + r(-0.37, 0.5),
+          y = ridge(x) + 0.18,
+          h = r(0.31, 0.98);
+        line(x, y, x + 0.11, y - h, 0.033, p.ink);
+        for (let j = 0; j < 13; j++)
+          dot(
+            x + r(-0.28, 0.28),
+            y - h * r(0.5, 1),
+            r(0.081, 0.23),
+            0.053,
+            "#192f31cd",
+          );
+      }
     }
   }
 }

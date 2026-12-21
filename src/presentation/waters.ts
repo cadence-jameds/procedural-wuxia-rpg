@@ -2,7 +2,7 @@ import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
 import { groundY, lift, spurs, climbs } from "../world/relief.ts";
 import { seed } from "../core/math.ts";
-import { cliff, stairs } from "./crags.ts";
+import { cliff, stairs, ranges } from "./crags.ts";
 import type { Paper } from "./ink.ts";
 export function ponds(g: Paper, k: string, world: string) {
   const { at, line, dot, wash, r, grove, house, block, roof, leaf } = garden(
@@ -148,23 +148,14 @@ export function ponds(g: Paper, k: string, world: string) {
         i % 5 ? "#f9fcf3cf" : "#50757959",
       );
     }
-    for (const [x, z, w, , h] of spurs.slice().sort((a, b) => a[1] - b[1])) {
-      const y = groundY(k, x, z);
+    ranges(g, world, k, snow);
+    for (const [x, z, w, , height] of spurs
+      .slice()
+      .sort((a, b) => a[1] - b[1])) {
+      const y = groundY(k, x, z),
+        h = height * (0.68 + (seed(world, k, x, "crest") % 60) / 100);
       at(x, y, 1, () => {
-        for (const d of [-1, 1]) cliffAt(d);
-        function cliffAt(d: number) {
-          at(d * w * 0.82, -0.2, 1, () =>
-            cliff(
-              g,
-              seed(world, k, x, z, d),
-              w * 0.82,
-              h * lift * (d === 1 ? 0.66 : 0.52),
-              snow,
-              true,
-            ),
-          );
-        }
-        cliff(g, seed(world, k, x, z), w * 1.25, h * lift, snow);
+        cliff(g, seed(world, k, x, z), w * 1.24, h * lift, snow);
         for (let i = 0; i < 46; i++)
           stain(
             g,
@@ -186,7 +177,12 @@ export function ponds(g: Paper, k: string, world: string) {
       if (z < -5) stain(g, x, y, 5, 1.45, "#f6f8edcb");
     }
     for (const d of [-1, 1]) {
-      grove(k === "ridge" ? "枯" : "松", d * 4.4, 3.42, 0.91);
+      grove(
+        k === "ridge" ? "枯" : "松",
+        d < 0 ? -5.68 : 3.94,
+        d < 0 ? 2.14 : 4.16,
+        d < 0 ? 1.33 : 0.64,
+      );
       stain(g, d * 8, 3.27, 7, 1.6, "#f4f4efc8");
       for (let i = 0; i < 3; i++)
         stain(g, d * (7 + i * 2), 4 + i, 6, 2.2, "#f4f4efe3");

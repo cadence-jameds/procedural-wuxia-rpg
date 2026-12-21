@@ -19,9 +19,14 @@ export function elevation(k: string, x: number, z: number) {
   const rate = climbs[k];
   if (rate) {
     // Two ramps separated by a landing, with rock folds at the shoulders.
-    const u = -z;
+    const u = -z,
+      lateral = Math.abs(x - bendAt(k, z));
+    // Lower the gully outside the tread, retaining a strictly monotone projection.
+    const bank =
+      clamp01((lateral - 1.3) / 4) * clamp01(u / 6) * clamp01((17 - u) / 5);
     return (
       rate * (7 * clamp01((u - 1) / 7) + 6 * clamp01((u - 10) / 6)) +
+      -0.14 * bank +
       clamp01((Math.abs(x) - 2) / 9) *
         (0.46 * Math.sin(x * 0.39 + z * 0.08) + 0.13 * Math.sin(z * 0.44))
     );
@@ -66,4 +71,19 @@ export function scarp(k: string, x: number, z: number) {
     !!climbs[k] &&
     spurs.some(([u, v, w, d]) => ((x - u) / w) ** 2 + ((z - v) / d) ** 2 <= 1)
   );
+}
+// Horizontal metres at surveyed stations from the foot to the platform.
+// Stay inside the existing pass. The open shoulder is still traversable.
+const stations: Record<string, number[]> = {
+  ridge: [0, 0.82, 1.6, 0.28, -1.21, -0.25, 1.36, 0.68, 0],
+  tidewild: [0, -1.32, -1.54, -0.46, 1.18, 1.62, 0.26, -1.24, 0],
+  plumwild: [0, 0.27, -0.91, -1.5, 0.63, 1.49, -0.08, -1.64, 0],
+  summit: [0, 1.26, 1.68, 1.46, 0.32, -1.35, -1.72, -0.41, 0],
+};
+export function bendAt(k: string, z: number) {
+  const points = stations[k],
+    t = clamp01(-z / 16) * 8,
+    i = Math.min(7, Math.floor(t)),
+    u = t - i;
+  return points[i] + (points[i + 1] - points[i]) * u * u * (3 - 2 * u);
 }
