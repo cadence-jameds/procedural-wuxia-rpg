@@ -4,7 +4,7 @@ import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
 import { groundY, lift, spurs, climbs } from "../world/relief.ts";
 import { seed } from "../core/math.ts";
-import { cliff, stairs, ranges } from "./crags.ts";
+import { cliff, crestStyle, stairs, ranges } from "./crags.ts";
 import type { Paper } from "./ink.ts";
 export function ponds(g: Paper, k: string, world: string) {
   const { at, line, dot, wash, r, grove, house, block, roof, leaf } = garden(
@@ -161,7 +161,32 @@ export function ponds(g: Paper, k: string, world: string) {
       const y = groundY(k, x, z),
         h = height * (0.68 + (seed(world, k, x, "crest") % 60) / 100);
       at(x, y, 1, () => {
-        cliff(g, seed(world, k, x, z), w * 1.24, h * lift, snow);
+        const n = seed(world, k, x, z);
+        const type =
+          z === -3
+            ? a
+              ? 1
+              : b
+                ? 5
+                : snow
+                  ? 4
+                  : 2
+            : z === -2
+              ? a || snow
+                ? 0
+                : b
+                  ? 2
+                  : 3
+              : crestStyle(k, x, n);
+        cliff(
+          g,
+          n,
+          w * [1.06, 1.33, 1.23, 1.2, 1.41, 1.52][type],
+          h * lift * (type === 0 ? 1.23 : 1),
+          snow,
+          false,
+          type,
+        );
         for (let i = 0; i < 46; i++)
           stain(
             g,

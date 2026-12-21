@@ -7,6 +7,51 @@ import { loc } from "../content/data.ts";
 import { atlas } from "../world/regions.ts";
 import type { GameSave } from "../content/types.ts";
 const { sin, cos, abs, pow } = Math;
+// Shape order: needle, table, scarp, tilted, twin, massif.
+// Only the painted silhouette varies. The summit walk and rock footprints stay fixed.
+export function crestStyle(k: string, x: number, n: number) {
+  const list =
+    k === "ridge"
+      ? [2, 3, 2, 3, 5]
+      : k === "tidewild"
+        ? [5, 2, 5, 1]
+        : k === "plumwild"
+          ? [0, 4, 0, 4, 5]
+          : [0, 1, 0, 4, 1];
+  return list[(Math.floor(abs(x) * 3) + (n >>> 8)) % list.length];
+}
+export function profileAt(type: number, u: number, phi: number) {
+  if (abs(u) >= 1) return 0;
+  const t = abs(u),
+    side = phi > 3 ? -u : u;
+  const tent = (x: number) => Math.max(0, 1 - abs(x));
+  const shape =
+    type === 0
+      ? pow(1 - t, 1.75)
+      : type === 1
+        ? Math.min(1, 1.56 * (1 - t * t))
+        : type === 2
+          ? Math.min(1, (side + 1) * 0.76, (1 - side) * 5.3)
+          : type === 3
+            ? Math.min((side + 1) * 0.74, (1 - side) * 1.91)
+            : type === 4
+              ? Math.max(
+                  tent((u + 0.32) / 0.68),
+                  0.78 * tent((u - 0.35) / 0.65),
+                )
+              : (1 - t * t) *
+                (0.88 + 0.105 * sin(u * 10 + phi) + 0.08 * cos(u * 6));
+  const spur = type === 1 ? 0.016 : 0.063;
+  return Math.max(
+    0,
+    shape +
+      (1 - t) *
+        (spur * sin(11 * u + phi) +
+          0.039 * cos(27 * u + phi) +
+          0.014 * sin(102 * u) +
+          0.007 * cos(189 * u)),
+  );
+}
 // One profile sampled at multiple frequencies. Split wash and dry brush
 // use the same ridgeline. Draw in projected metres from the foot of the rock.
 export function cliff(
@@ -16,12 +61,15 @@ export function cliff(
   h: number,
   snow = false,
   distant = false,
+  type = -1,
 ) {
   const { r, line, dot, wash } = brushes(g, n);
   const phi = r(0, 6),
-    lean = r(-0.31, 0.31),
+    lean = r(-0.31, 0.31) * (type === 3 ? 1.45 : type === 1 ? 0.34 : 1),
     crack = r(0.15, 0.4);
+  const grain = type === 2 ? 0.17 : type === 3 ? -0.24 : 0;
   const edge = (u: number) => {
+    if (type >= 0) return profileAt(type, u, phi);
     const t = abs(u),
       a = 1 - pow(t, 1.6 + 0.97 * (1 + sin(phi * 4))),
       b = Math.max(0, Math.min(1, 1.38 - t * 1.43));
@@ -63,7 +111,7 @@ export function cliff(
       y = edge(u),
       l = r(0.15, 0.96),
       wide = r(0.002, i % 6 ? 0.019 : 0.08) * w;
-    const light = sin(19 * u + phi) + 0.7 * cos(41 * u) - u > 0.17;
+    const light = sin(19 * u + phi) + 0.7 * cos(41 * u) - u > 0.17 + grain;
     g.strokeStyle = light
       ? i % 4
         ? "#f0dfbe42"
@@ -81,6 +129,7 @@ export function cliff(
           lean * v +
           sin(9 * t + 6 * u) * 0.085 * t +
           sin(t * 2.8) * u * 0.28 +
+          grain * t +
           (t > 0.58 ? 0.037 : 0);
       g.lineTo(w * (x + r(-0.013, 0.013)), -h * v + foot(u) * t);
     }
@@ -96,7 +145,7 @@ export function cliff(
         n + j,
         x,
         -h * a,
-        x + r(-0.35, 0.18) * w,
+        x + (grain + r(-0.35, 0.18)) * w,
         -h * a * r(0, 0.6),
         r(-0.18, 0.12) * w,
         r(0.024, 0.102) * w,
@@ -151,7 +200,12 @@ export function cliff(
   g.fillRect(-w * 2, -h * 0.48, w * 4, h);
   g.restore();
   for (let j = 0; j < (h < 1.6 ? 0 : 7); j++) {
-    const u = r(-0.76, 0.76),
+    const u =
+        type === 1
+          ? r(0.36, 0.72) * (j % 2 ? 1 : -1)
+          : type === 0
+            ? r(-0.46, 0.46)
+            : r(-0.76, 0.76),
       t = edge(u),
       x = w * (u + lean * t),
       y = -h * t,
@@ -206,6 +260,7 @@ export function terraces(
         (4 + (n % 83) / 10) * lift,
         k === "summit" || k.startsWith("plum"),
         true,
+        climbs[k] ? crestStyle(k, a, n) : -1,
       );
       g.restore();
     }
@@ -228,6 +283,8 @@ export function terraces(
       a.radius / 1000 + 0.72,
       (1.7 + a.radius * 0.005) * lift,
       snow,
+      false,
+      crestStyle(k, u, seed(s.worldSeed, a.id)),
     );
     g.restore();
   }

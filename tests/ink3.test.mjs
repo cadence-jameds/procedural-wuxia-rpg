@@ -42,3 +42,22 @@ test("兩岸各自成群、留有空岸與大小石，沒有等距點列", () =>
     );
   }
 });
+import { profileAt } from "../src/presentation/crags.ts";
+test("六種輪廓同座標重畫一致，山腳連地，雙峰鞍部低於兩側", () => {
+  const lines = Array.from({ length: 6 }, (_, i) =>
+    Array.from({ length: 221 }, (_, j) => profileAt(i, j / 110 - 1, 2)),
+  );
+  assert.equal(new Set(lines.map((l) => l.join())).size, 6);
+  for (const [i, l] of lines.entries()) {
+    assert.equal(l[0], 0);
+    assert.equal(l.at(-1), 0);
+    assert(
+      l.every(
+        (v, j) =>
+          Number.isFinite(v) && v >= 0 && v === profileAt(i, j / 110 - 1, 2),
+      ),
+    );
+  }
+  assert(lines[1][155] > lines[0][155]);
+  assert(Math.min(lines[4][75], lines[4][149]) > lines[4][110]);
+});
