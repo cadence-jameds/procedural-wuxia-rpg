@@ -208,6 +208,7 @@ export function scene(root: HTMLElement) {
     }
   }
 
+  const widths = new Map<string, number>();
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;
     const previous = last;
@@ -324,7 +325,14 @@ export function scene(root: HTMLElement) {
       o.font = "bold " + round(15 * dpi) + "px serif";
       o.textAlign = "center";
       o.textBaseline = "middle";
-      const w = o.measureText(text).width + 16 * dpi;
+      const id = o.font + "|" + text;
+      let measured = widths.get(id);
+      if (measured === undefined) {
+        measured = o.measureText(text).width;
+        if (widths.size >= 192) widths.clear();
+        widths.set(id, measured);
+      }
+      const w = measured + 16 * dpi;
       x = max(w / 2 + 6 * dpi, min(W - w / 2 - 6 * dpi, x));
       if (!s.activeCombat) {
         while (
@@ -489,10 +497,8 @@ export function scene(root: HTMLElement) {
       width: number,
       heightPx: number,
     ) {
-      if (canvas.width !== width || canvas.height !== heightPx) {
-        canvas.width = width;
-        canvas.height = heightPx;
-      }
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== heightPx) canvas.height = heightPx;
       const rect = [left, top, width, heightPx, W, H].join();
       if (canvas.dataset.rect !== rect) {
         canvas.dataset.rect = rect;
@@ -542,6 +548,8 @@ export function scene(root: HTMLElement) {
           a.id === "guide.porter",
           false,
           wardrobe(s, a.id),
+          undefined,
+          !s.activeCombat && Math.hypot(a.xMm - p.xMm, a.zMm - p.zMm) > 5000,
         );
       let badge = y / dpi;
       if ("activity" in a)
@@ -794,6 +802,10 @@ export function scene(root: HTMLElement) {
               (height(world, a.xMm + dx * 1000, a.zMm + dz * 1000) -
                 height(world, a.xMm, a.zMm)) /
               1000,
+        !self &&
+          !s.activeCombat &&
+          !cues.length &&
+          Math.hypot(a.xMm - p.xMm, a.zMm - p.zMm) > 5000,
       );
       sockets.set(a.id, [socket[0] + bodyLeft, socket[1] + bodyTop]);
       if (

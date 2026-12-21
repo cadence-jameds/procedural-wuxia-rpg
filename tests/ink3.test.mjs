@@ -83,3 +83,56 @@ test("八十式閃避無命中花，核心、反擊與招架交點有獨立筆�
     assert(trace("crit", true, true).length > miss.length);
   }
 });
+
+import { troupe } from "../src/presentation/figure.ts";
+test("遠景減面不改交點，主角及交手仍提交完整模型，沿用同一頂點緩衝", () => {
+  let count = 0,
+    realloc = 0;
+  const gl = new Proxy(
+    {
+      getProgramParameter: () => true,
+      drawArrays: (_t, _s, n) => {
+        count = n;
+      },
+      bufferData() {
+        realloc++;
+      },
+    },
+    { get: (t, k) => t[k] ?? (() => {}) },
+  );
+  const cast = troupe({
+    dataset: {},
+    width: 1440,
+    height: 900,
+    getContext: () => gl,
+  });
+  function submit(far, duel = false, self = false) {
+    const wrist = cast.draw(
+      720,
+      450,
+      56,
+      0.25,
+      0,
+      true,
+      true,
+      0.45,
+      "walk",
+      0,
+      undefined,
+      false,
+      duel,
+      { self, trade: "" },
+      undefined,
+      far,
+    );
+    cast.flush();
+    return { count, wrist };
+  }
+  const close = submit(false),
+    far = submit(true);
+  assert(close.count > far.count);
+  assert.deepEqual(close.wrist, far.wrist);
+  assert.deepEqual(submit(true, true), submit(false, true));
+  assert.deepEqual(submit(true, false, true), submit(false, false, true));
+  assert.equal(realloc, 1);
+});

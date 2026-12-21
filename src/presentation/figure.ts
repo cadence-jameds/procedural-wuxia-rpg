@@ -9,6 +9,7 @@ export function troupe(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
   const fallback = gl ? null : canvas.getContext("2d");
   // Stream the same triangles without allocating a new JS array per frame.
+  let capacity = 0;
   let data = new Float32Array(65536),
     used = 0;
   const circles: { x: number; z: number; light: number }[][] = [];
@@ -72,7 +73,9 @@ export function troupe(canvas: HTMLCanvasElement) {
     duel = false,
     dress?: ReturnType<typeof wardrobe>,
     footHeight?: (dx: number, dz: number) => number,
+    far = false,
   ) {
+    far = far && !duel && !dress?.self && !form;
     const n = dress?.n ?? 0,
       clan = dress?.clan ?? -1,
       rank = dress?.rank ?? 0;
@@ -80,7 +83,7 @@ export function troupe(canvas: HTMLCanvasElement) {
     robe = dress?.coat ?? robe;
     const trim = dress?.trim ?? 0xdcb566;
     const breadth = 0.98 + (n % 11) * 0.009,
-      detail = scale >= 37 || duel;
+      detail = !far && (scale >= 37 || duel);
     scale *= 0.964 + (n % 13) * 0.006;
     let origin = [x, y - scale];
 
@@ -129,7 +132,10 @@ export function troupe(canvas: HTMLCanvasElement) {
       data[used++] = ((c & 255) * b) / 255;
     }
     function tube(a: V, b: V, r: number, s: number, c: number, n = 8) {
-      if (!detail) n = Math.min(5, n);
+      if (far) {
+        if (Math.max(r, s) < 0.02) return;
+        n = Math.min(n, Math.max(r, s) >= 0.18 ? 6 : 4);
+      } else if (!detail) n = Math.min(5, n);
       const dx = b[0] - a[0],
         dy = b[1] - a[1],
         d = Math.hypot(dx, dy) || 1;
@@ -144,6 +150,7 @@ export function troupe(canvas: HTMLCanvasElement) {
       }
       let l = ring(a, r, 0),
         u = ring(b, s, 0);
+      const pivot = u;
       for (let i = 0; i < n; i++) {
         const m = ring(a, r, i + 1),
           v = ring(b, s, i + 1),
@@ -154,9 +161,12 @@ export function troupe(canvas: HTMLCanvasElement) {
         vertex(u, c, light);
         vertex(m, c, light);
         vertex(v, c, light);
-        vertex(u, c, 1.1);
-        vertex(v, c, 1.1);
-        vertex(b, c, 1.1);
+        // Convex end cap, triangulated from the rim instead of the centre.
+        if (i > 0 && i < n - 1) {
+          vertex(u, c, 1.1);
+          vertex(v, c, 1.1);
+          vertex(pivot, c, 1.1);
+        }
         l = m;
         u = v;
       }
@@ -201,9 +211,10 @@ export function troupe(canvas: HTMLCanvasElement) {
     }
     // Flared folds follow the hip. A slit reveals the forward knee.
     const hem = (clan === 1 ? 0.5 : clan === 2 ? 0.17 : 0.31) - sit * 0.46;
-    for (let j = 0; j < 18; j++) {
+    const panels = far ? 10 : 18;
+    for (let j = 0; j < panels; j++) {
       const fold = (i: number, t: number): V => {
-        const a = (i * tau) / 18,
+        const a = (i * tau) / panels,
           r = 0.18 + t * (0.135 + 0.032 * Math.sin(7 * a + phase));
         return [
           Math.cos(a) * r - t * (0.08 + 0.098 * phase),
@@ -635,7 +646,11 @@ export function troupe(canvas: HTMLCanvasElement) {
     if (gl) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, used), gl.DYNAMIC_DRAW);
+      if (capacity < data.byteLength) {
+        capacity = data.byteLength;
+        gl.bufferData(gl.ARRAY_BUFFER, capacity, gl.DYNAMIC_DRAW);
+      }
+      if (used) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, used);
       gl.drawArrays(gl.TRIANGLES, 0, used / 6);
     } else if (fallback) {
       fallback.clearRect(0, 0, canvas.width, canvas.height);
