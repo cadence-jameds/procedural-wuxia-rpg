@@ -1,3 +1,4 @@
+import { shore } from "./shingle.ts";
 import { brushes, type Paper } from "./ink.ts";
 import { pigment as p, stain } from "./mineral.ts";
 import { groundY, channels, pitch } from "../world/relief.ts";
@@ -434,19 +435,14 @@ export function garden(g: Paper, n: number) {
       );
     }
     g.restore();
+    const banks = [shore(g, n, k), shore(g, n + 12345, k)];
     for (let i = -110; i < 110; i++)
       for (const d of [-1, 1]) {
         if (abs(i) < 4) continue;
         const a = 0.4 * i,
           b = d * h + bend(i);
-        dot(a, b, r(0.13, 0.52), r(0.053, 0.24), "#293937cf");
-        dot(
-          a,
-          b - 0.087,
-          r(0.1, 0.34),
-          r(0.04, 0.19),
-          i % 3 ? "#808574" : "#c9c7b4",
-        );
+        if (abs(i) > 4) banks[d < 0 ? 0 : 1](i, a, b, 0, d);
+        for (let j = 0; j < 4; j++) r(0, 1);
         if (i % 3 === 1)
           for (let j = 0; j < 13; j++)
             leaf(a, b, r(-2.4, -0.7), r(0.1, 0.72), 0.039, "#355438ce");

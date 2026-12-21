@@ -116,3 +116,46 @@ export function slab(
     tilt,
   );
 }
+
+// Sample correlated pockets along a bank. The normal points onto dry land.
+export function shore(g: Paper, n: number, k: string) {
+  const { r, line } = brushes(g, n);
+  const cliff = k === "tidewild" || k === "summit",
+    reed = k.startsWith("reed") || k === "valley";
+  const scale = cliff ? 1.35 : reed ? 0.72 : 1,
+    phase = r(0, 6.28);
+  return (i: number, x: number, y: number, nx: number, ny: number) => {
+    const wave =
+      0.46 +
+      0.29 * Math.sin(phase + i * 0.32) +
+      0.27 * Math.sin(i * 0.117 + phase * 3) +
+      0.18 * Math.cos(i * 0.71);
+    if (wave < 0.2 || r(0, 1) > (cliff ? 0.91 : 0.72) * wave) return;
+    const spread = r(-0.1, 0.2),
+      pieces = wave > 0.65 ? 4 : 2;
+    const w0 = scale * r(0.15, 0.49);
+    for (let j = 0; j < pieces; j++) {
+      const s = spread + r(-0.18, 0.22),
+        u = r(-0.27, 0.27);
+      const a = x + nx * s - ny * u,
+        b = y + ny * s + nx * u;
+      const w = w0 * (j ? r(0.13, 0.55) : 1);
+      slab(
+        g,
+        n + 311 * i + j,
+        a,
+        b,
+        w,
+        w * r(0.42, 0.99),
+        r(-0.51, 0.48),
+        s < 0,
+      );
+    }
+    if (reed && wave > 0.65)
+      for (let j = 0; j < 5; j++) {
+        const a = x + nx * 0.25 + r(-0.12, 0.13),
+          b = y + ny * 0.25;
+        line(a, b, a + r(-0.37, 0.18), b - r(0.15, 0.66), 0.023, "#465b448e");
+      }
+  };
+}

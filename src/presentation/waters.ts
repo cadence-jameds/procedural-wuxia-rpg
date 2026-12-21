@@ -1,4 +1,4 @@
-import { slab } from "./shingle.ts";
+import { slab, shore } from "./shingle.ts";
 import { paths } from "./paths.ts";
 import { garden } from "./garden.ts";
 import { stain, pigment as p } from "./mineral.ts";
@@ -39,13 +39,17 @@ export function ponds(g: Paper, k: string, world: string) {
         if (i % 5 === 1) line(a, -h, a + 0.025, b, 0.073, "#29393833");
       }
       g.restore();
-      for (let i = 0; i < 77; i++) {
-        const a = r(0, 6.28),
-          b = w * Math.cos(a),
-          v = h * Math.sin(a);
-        dot(b, v, r(0.09, 0.42), r(0.09, 0.22), p.smoke);
-        dot(b, v - 0.087, r(0.06, 0.29), 0.106, i % 3 ? "#879384" : "#c6c8ac");
+      const bank = shore(g, seed(world, k, x, y), k);
+      const count = Math.ceil(w * 17);
+      for (let i = 0; i < count; i++) {
+        const a = (i * 2 * Math.PI) / count,
+          u = Math.cos(a),
+          v = Math.sin(a),
+          c = 1 + 0.057 * Math.sin(9 * a);
+        bank(i, u * w * c, v * h * c, u, v);
       }
+      // Preserve the local brush stream used for the waterfall and pine.
+      for (let i = 0; i < 77 * 4; i++) r(0, 1);
     });
   }
   function fall(x: number, y: number, h: number, w: number) {

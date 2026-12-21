@@ -1,3 +1,4 @@
+import { shore } from "./shingle.ts";
 import { brushes, nib, type Paper } from "./ink.ts";
 import { seed } from "../core/math.ts";
 import { stain } from "./mineral.ts";
@@ -122,13 +123,14 @@ export function paths(g: Paper, k: string, world: string) {
         step++;
       }
     }
-    for (const [x, y, h, u, v] of stream) {
+    if (!stream.length) return;
+    for (const [x, y, h] of stream)
       stain(g, x, y, h * 0.96, h * 0.82, "#94cdbd94");
+    const banks = [shore(g, n + 274, k), shore(g, n + 981, k)];
+    for (const [i, [x, y, h, u, v]] of stream.entries()) {
       for (const d of [-1, 1]) {
-        const a = x + u * h * d,
-          b = y + v * h * d;
-        dot(a, b, 0.25, 0.14, "#2e4441ad");
-        dot(a, b - 0.06, 0.18, 0.083, r(0, 1) > 0.32 ? "#acafa2" : "#eae6d3");
+        banks[d < 0 ? 0 : 1](i, x + u * h * d, y + v * h * d, u * d, v * d);
+        r(0, 1);
       }
     }
     for (const [x, y, h] of stream)
