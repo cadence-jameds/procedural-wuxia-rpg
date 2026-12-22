@@ -1,6 +1,6 @@
 # 青溪行記 ｜ 墨韻江湖・紙上山河
 
-**[▶ 在瀏覽器開始遊戲](https://cadence-jameds.github.io/procedural-wuxia-rpg/)**　·　P5.1 Art Edition RC3　·　繁體中文　·　單機　·　支援離線
+**[▶ 在瀏覽器開始遊戲](https://cadence-jameds.github.io/procedural-wuxia-rpg/)**　·　P5.1 Art Edition RC3　·　[GPL-3.0-only](LICENSE)　·　繁體中文　·　單機　·　支援離線
 
 《青溪行記》是一款用程式畫出山水的武俠 RPG。從青溪村出發，你可以先去武館學劍，也可以沿溪北上逛白沙鎮，或循著一封急信走進三派恩怨。交手時，角色會依你搭配的武功自動出招，戰報逐招記下攻防。
 
@@ -67,4 +67,4 @@ git switch -c feature/your-change
 - [Procedural RPG / Brushwild](https://kevintngo.github.io/procedural-rpg/)（kevintngo）提供了程序化世界與繪圖設計的參考。[原始碼與 MIT 授權](https://github.com/kevintngo/procedural-rpg/blob/941a4008cf7bc64f50de5932458c148a7cbf927d/LICENSE)
 - [武俠黎明](https://github.com/lude2001/wxlm)（lude2001 與貢獻者）提供了 MUD 戰鬥、師承和修煉規則的參考。[上游授權說明](https://github.com/lude2001/wxlm/blob/dbd4283967536e8f64e15a129ed09fc223f68af6/README.md)
 
-[來源與授權查核](docs/SOURCES.md) · [第三方授權原文](THIRD_PARTY_NOTICES.txt)。這些授權各自適用於對應的上游內容。本專案的原創部分目前未指定開源授權。
+[來源與授權查核](docs/SOURCES.md) · [第三方授權原文](THIRD_PARTY_NOTICES.txt)。這些授權各自適用於對應的上游內容。遊戲採 [GPL-3.0-only](LICENSE)，允許商用。散布修改版時請依授權提供對應原始碼。詳見[授權範圍與品牌說明](CONTENT-LICENSE.md)。

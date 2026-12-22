@@ -1376,6 +1376,7 @@ function settings() {
         )
         .join("") +
       "</select></label>" +
+      (document.getElementById("legal")?.innerHTML ?? "") +
       '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
       Object.entries({
         master: "總音量",

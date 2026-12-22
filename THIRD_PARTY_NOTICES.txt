@@ -1,5 +1,5 @@
 青溪行記 · 參考作品與第三方聲明
-以下條款分別適用於各自的上游內容。青溪行記的原創部分未授予通用開源授權。
+以下條款分別適用於各自的上游內容。本作遊戲採 GPL-3.0-only，詳見 LICENSE 與 CONTENT-LICENSE.md。
 
 武俠黎明（規則研究）
 https://github.com/lude2001/wxlm/tree/dbd4283967536e8f64e15a129ed09fc223f68af6
