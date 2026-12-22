@@ -5,23 +5,23 @@ import type { GameSave } from "../content/types.ts";
 import { seed, next } from "../core/math.ts";
 // Ink coordinates only. No physical world units.
 const places: Record<string, number[]> = {
-  summit: [285, 51],
-  cavern: [151, 111],
-  ridge: [421, 103],
-  valley: [135, 242],
-  market: [267, 214],
-  ferry: [396, 222],
-  qingxi: [202, 380],
-  school: [166, 514],
-  bamboo: [314, 407],
+  summit: [272, 61],
+  cavern: [147, 118],
+  ridge: [395, 98],
+  valley: [119, 232],
+  market: [245, 213],
+  ferry: [378, 212],
+  qingxi: [211, 366],
+  school: [175, 499],
+  bamboo: [316, 416],
   plumhall: [63, 342],
   plumcourt: [109, 430],
   plumwild: [55, 535],
-  reedhall: [344, 310],
+  reedhall: [338, 312],
   reedcourt: [425, 446],
   reedwild: [344, 542],
   tidehall: [494, 298],
-  tidecourt: [476, 184],
+  tidecourt: [490, 175],
   tidewild: [515, 54],
 };
 const pt = (id: string) => places[id.slice(4)];
@@ -31,7 +31,13 @@ const roads = new Set(
     exits("loc." + k).map((e) => key("loc." + k, e.id)),
   ),
 );
+const arcs = new Map<string, string>();
 function road(a: string, b: string) {
+  const k = a + "/" + b;
+  if (!arcs.has(k)) arcs.set(k, curve(a, b));
+  return arcs.get(k)!;
+}
+function curve(a: string, b: string) {
   const [x, y] = pt(a),
     [u, v] = pt(b),
     dx = u - x,
@@ -46,7 +52,7 @@ function road(a: string, b: string) {
     bend = (a < b ? 1 : -1) * Math.min(20, r * 0.13);
   return `M${x + l * nx} ${y + l * ny} C${x + 0.41 * dx - ny * bend} ${y + 0.41 * dy + nx * bend} ${u - 0.45 * dx + ny * bend} ${v - 0.45 * dy - nx * bend} ${u - h * nx} ${v - h * ny}`;
 }
-const paper = "#f3e7c9",
+const paper = "#f3eddb",
   ink = "#263b36";
 function path(d: string, fill = "none", stroke = ink, w = 1.3) {
   return `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -119,15 +125,16 @@ function paint(world: string) {
   const river =
     "M292 54C227 146 398 131 395 207S529 252 468 353S508 480 566 468M397 193Q340 256 301 260T219 314Q174 365 248 424T245 607";
   const range = (x: number, y: number, count: number, k: number) =>
-    `<g opacity=".64">${repeat(count, (i) => put("crag", x + i * 27, y + rnd(37), k * (0.58 + rnd(80) / 100)))}</g>`;
-  return `<defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#495f58"/><stop offset="1" stop-color="#e4e0c7" stop-opacity=".1"/></linearGradient>${Object.entries(
+    `<g opacity=".77">${repeat(count, (i) => put("crag", x + i * 27, y + rnd(37), k * (0.58 + rnd(80) / 100)))}</g>`;
+  return `<defs><linearGradient id="mist" x2="0" y2="1"><stop stop-color="#25484a"/><stop offset="1" stop-color="#e4e0c7" stop-opacity=".1"/></linearGradient>${Object.entries(
     defs,
   )
     .map(([k, d]) => `<g id="ink-${k}">${d}</g>`)
     .join("")}</defs>
  <rect width="560" height="610" fill="${paper}"/>
+ ${range(25, 15, 17, 2.13) + range(-13, 312, 3, 2.15) + range(475, 485, 5, 1.62)}
  ${range(8, 47, 21, 1.37) + range(-7, 170, 5, 1.6) + range(8, 275, 3, 1.3) + range(-4, 483, 4, 1.8) + range(84, 580, 7, 1.1) + range(403, 552, 6, 1.85) + range(265, 137, 4, 0.77)}
- ${path(river, "none", "#8caaa190", 17) + path(river, "none", "#ece9ce", 1)}
+ ${path(river, "none", "#508f91a0", 17) + path(river, "none", "#ece9ce", 1)}
  ${put("pool", 281, 58, 1.83) + put("pool", 479, 337, 2) + put("pool", 406, 471, 1.6)}
  ${repeat(90, (i) => {
    const [x, y] = [
@@ -205,7 +212,11 @@ function icon(k: string) {
 }
 let background = "",
   world = "";
+import { objective, current } from "../sim/errand.ts";
 export function diagram(s: GameSave, goal = s.book!.destination) {
+  const duty = objective(s),
+    m = current(s);
+  goal ??= duty?.place;
   if (!background || world !== s.worldSeed)
     background = paint((world = s.worldSeed));
   const here = s.player.locationId,
@@ -227,9 +238,33 @@ export function diagram(s: GameSave, goal = s.book!.destination) {
      return `<g data-dest="${id}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})"><rect x="-39" y="-38" width="79" height="80" fill="transparent"/>
  ${open ? icon(k) : '<ellipse rx="40" ry="29" fill="#ebdfc5" opacity=".82"/><path d="M-19 0q5 -8 13 -5q4 -16 15 -5q9 -2 12 10Z" fill="#b9b59f"/>'}
  ${id === here || goal === id ? `<circle r="30" cy="-8" fill="none" stroke="${here === id ? "#b32a18" : "#c98a0e"}" stroke-width="4"/><path d="M-7 -47h14L0 -35Z" fill="${here === id ? "#b32a18" : "#c98a0e"}"/>` : ""}
+ ${id === here ? '<g transform="translate(-24,-22)"><rect x="-10" y="-15" width="21" height="33" fill="#a83122" stroke="#fff2d3"/><path fill="#fff5da" d="M-9 -6L0 -13L9 -6H3L1 -2L8 10L1 8L-2 15L-4 8L-9 10L-3 -2L-4 -6Z"/></g>' : ""}
+ ${duty?.place === id ? `<g transform="translate(30,-27)"><circle r="13" fill="#87391e"/><text style="fill:#fff4dc;font-size:16px" text-anchor="middle" y="6">${m?.done ? "交" : m?.paused ? "護" : m?.n === 3 ? "採" : m?.n === 7 ? "追" : "查"}</text></g>` : ""}
  <text y="32" text-anchor="middle" style="fill:${id === here ? "#9c2618" : open ? "#202c25" : "#726751"}">${label}</text></g>`;
    })
    .join("")}</svg>`;
+}
+// Keep just the current sheet. Never reuse a route after travel, discovery or a change of errand.
+let cache: { key: string; node: SVGSVGElement } | undefined;
+export function sheet(s: GameSave) {
+  const m = current(s);
+  const key = JSON.stringify([
+    s.worldSeed,
+    s.player.locationId,
+    s.book?.destination,
+    s.book?.gates?.seen,
+    objective(s)?.place,
+    m?.done,
+    m?.paused,
+    m?.n,
+  ]);
+  if (!cache || cache.key !== key) {
+    const paper = document.createElement("template");
+    paper.innerHTML = diagram(s);
+    cache = { key, node: paper.content.firstElementChild as SVGSVGElement };
+  }
+  cache.node.setAttribute("viewBox", "0 0 560 610");
+  return cache.node;
 }
 export function controls(
   svg: SVGSVGElement,

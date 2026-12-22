@@ -1,4 +1,5 @@
 // Serve exactly the compiled player files on loopback. No network dependencies.
+import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -35,6 +36,13 @@ createServer((req, res) => {
       "X-Content-Type-Options": "nosniff",
     })
     .end(files.get(key));
-}).listen(port, "127.0.0.1", () =>
-  console.log("青溪行記　http://127.0.0.1:" + port + "/　按 Ctrl+C 關閉"),
-);
+}).listen(port, "127.0.0.1", () => {
+  const local = "http://127.0.0.1:" + port + "/";
+  console.log("青溪行記　" + local + "　按 Ctrl+C 關閉");
+  if (process.platform === "win32" && process.argv.includes("--open")) {
+    spawn("rundll32.exe", ["url.dll,FileProtocolHandler", local], {
+      windowsHide: true,
+      stdio: "ignore",
+    }).on("error", () => console.log("請在瀏覽器開啟 " + local));
+  }
+});

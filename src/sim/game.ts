@@ -1,3 +1,8 @@
+import { accompany } from "./errand.ts";
+import { kit, upkeep } from "./tonic.ts";
+import { rememberBond } from "./bonds.ts";
+import { seasons } from "./school.ts";
+import { operate } from "./river.ts";
 import { activateRC2 } from "./revision.ts";
 import { story } from "./stories.ts";
 import { teach, potential, upgrade } from "./study.ts";
@@ -97,11 +102,23 @@ export function equip(
   check(
     slot === "weapon" &&
       (!instanceId ||
-        (inst?.templateId === "item.sword" && p.arts["art.sword"])),
+        (inst &&
+          item[inst.templateId].weaponType === "sword" &&
+          p.arts["art.sword"])),
     "須先學會流雲劍法",
   );
   p.equipped.weapon = instanceId;
-  p.loadout.external = instanceId ? "art.sword" : "art.palm";
+  const w = instanceId ? "sword" : "unarmed",
+    j = s.book?.river,
+    old = p.loadout.external;
+  if (j && old && art[old].weaponTypes.includes(w)) return;
+  const remembered = j?.memory[w];
+  p.loadout.external =
+    remembered && p.arts[remembered] && art[remembered].weaponTypes.includes(w)
+      ? remembered
+      : instanceId
+        ? "art.sword"
+        : "art.palm";
   return;
 }
 
@@ -113,6 +130,8 @@ function execute(s: GameSave, c: Command) {
     readNews(s, c.eventId);
     return;
   }
+  if (s.activeCombat && c.type === "Interact" && c.targetId.startsWith("j."))
+    return operate(s, c.targetId.slice(2));
   if (c.type === "Retreat") return retreat(s);
   check(!s.activeCombat, "請先結束交手");
   if (c.type === "StopActivity") {
@@ -123,6 +142,7 @@ function execute(s: GameSave, c: Command) {
   check(!s.offlineActivity, "請先停止修練");
   switch (c.type) {
     case "MoveTo":
+      if (kit(s)?.mission) kit(s)!.mission!.guide = false;
       if (s.book) delete s.book.destination;
       if (c.xMm === p.xMm && c.zMm === p.zMm) delete s.movement[p.id];
       else go(s, p, c);
@@ -150,6 +170,10 @@ function execute(s: GameSave, c: Command) {
       return;
     case "Interact": {
       const id = c.targetId;
+      if (id.startsWith("j.")) {
+        operate(s, id.slice(2));
+        break;
+      }
       const lesson = /^lesson\.(once|up)\.(art\.[a-z]+)$/.exec(id);
       if (lesson) return teach(s, lesson[2], lesson[1] === "up", near);
       // The map requests local movement to a gate, never a free jump.
@@ -360,6 +384,9 @@ function execute(s: GameSave, c: Command) {
     default:
       throw Error("未支援的操作");
   }
+  if (s.book?.river && p.loadout.external)
+    s.book.river.memory[p.equipped.weapon ? "sword" : "unarmed"] =
+      p.loadout.external;
   const d = stats(s);
   p.hp = Math.min(d.hp, p.hp);
   p.mp = Math.min(d.mp, p.mp);
@@ -372,6 +399,7 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     "指令重複或過量",
   );
   s.activeTick++;
+  seasons(s);
   const errors: string[] = [];
   let talking: string | undefined;
   for (const c of [...commands].sort((a, b) => a.seq - b.seq)) {
@@ -393,7 +421,8 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
   for (const q of Object.values(s.quests))
     if (q.state === "accepted" && q.acceptedTick !== s.activeTick)
       q.state = "inProgress";
-  const battle = s.activeCombat;
+  const battle = s.activeCombat,
+    challenge = s.book?.river?.duel?.mode;
   if (
     !battle &&
     !s.offlineActivity &&
@@ -403,13 +432,50 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
     discover(s);
   }
   if (s.book && !s.movement[s.player.id]) delete s.book.destination;
+  if (!battle && kit(s)) {
+    upkeep(s);
+    accompany(s);
+  }
   schedule(s, talking);
   if (s.book) living(s, talking);
   // The whole tick belongs to combat even if it ends in this step.
   settle(s, 1000 / R.tickHz);
+  const focus = s.player.loadout.external!,
+    old = s.player.arts[focus],
+    prev = old?.xp,
+    lv = old?.level;
   const events = battle ? fight(s) : [];
   for (const e of events) {
     remember(s, e);
+    if (challenge && e.type === "CombatEnded" && s.book?.river?.notice) {
+      const action = (
+        {
+          field: "野外交手",
+          death: "死鬥",
+          wager: "決鬥",
+          settle: "迎戰",
+          spar: "切磋",
+        } as Record<string, string>
+      )[challenge];
+      s.journal.at(-1)!.params.text =
+        "【" +
+        action +
+        (e.outcome === "retreat"
+          ? "撤退"
+          : e.outcome === "sparWin"
+            ? "得勝"
+            : "惜敗") +
+        "】" +
+        s.book.river.notice;
+    }
+    if (
+      e.type === "CombatEnded" &&
+      s.book?.river?.change &&
+      old &&
+      (old.xp !== prev || old.level !== lv)
+    )
+      s.journal.at(-1)!.params.text +=
+        " 主修 " + old.level + " 級，熟練 " + old.xp + "。";
     if (e.type === "CombatEnded" && e.outcome === "victory")
       objective(s, battle!.actorIds[1]);
   }
@@ -418,6 +484,17 @@ export function step(s: GameSave, commands: readonly Command[] = []) {
       if (a.alive && !battle?.actorIds.includes(a.id) && a.hp < stats(s, a).hp)
         a.hp++;
     }
+  if (
+    battle &&
+    !s.activeCombat &&
+    s.book?.river &&
+    !battle.actorIds[1].startsWith("wild.") &&
+    battle.mode === "spar" &&
+    events.some((e) => e.type === "CombatEnded" && e.outcome === "sparWin") &&
+    !s.book.river.generations[battle.actorIds[1]] &&
+    !s.book.river.bonds[battle.actorIds[1]]
+  )
+    rememberBond(s, battle.actorIds[1], "切磋相識", 2);
   if (battle && !s.activeCombat && s.book?.gates) activateRC2(upgrade(s));
   return { events, errors };
 }

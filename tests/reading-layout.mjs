@@ -29,6 +29,8 @@ try {
   await tap("travel:loc.school");
   await tap("npc:npc.master");
   await tap("battle:spar");
+  // Live is now the default. Exercise the explicit slow-reading control.
+  await p.locator("#log .pace").tap();
   await p.locator(".more:enabled").waitFor();
   for (const [width, height] of [
     [320, 640],

@@ -15,6 +15,7 @@ const base = "/procedural-wuxia-rpg/",
     RC10: "cf5ad3d",
     RC1: "bb47049",
     RC2: "be83a61",
+    RC3: "f73b7c4",
   }[from];
 const rc1 = from === "RC1";
 const historical = process.env.RC1_DIR + "/dist-pages" + base;
@@ -50,6 +51,10 @@ const browser = await chromium.launch({
 });
 const server = createServer((req, res) => {
   const path = req.url === base ? base + "index.html" : req.url;
+  if (path === "/observe.html")
+    return res
+      .writeHead(200, { "Content-Type": "text/html" })
+      .end("<title>更新觀測</title>");
   const file = files.get(path);
   if (!file) return res.writeHead(404).end();
   res
@@ -139,6 +144,8 @@ try {
     await act("close");
     await act("map");
     await p.locator('[data-dest="loc.market"] text').tap();
+    if (from === "RC3")
+      await p.locator('#route [data-act="travel:loc.market"]').tap();
     await p.locator("#where").filter({ hasText: "白沙鎮" }).waitFor();
   }
   await act("pause");
@@ -160,9 +167,18 @@ try {
   await p.waitForFunction(
     async () => !!(await navigator.serviceWorker.ready).waiting,
   );
-  await p.close();
-  p = await ctx.newPage();
+  // Observe activation from the same origin OUTSIDE the game scope. Opening a
+  // new client during the waiting -> active transition can pin the old worker.
+  const observer = await ctx.newPage();
+  await observer.goto(new URL("/observe.html", url).href);
   await ctx.setOffline(true);
+  await p.close();
+  await observer.waitForFunction(async (url) => {
+    const r = await navigator.serviceWorker.getRegistration(url);
+    return r && !r.waiting && !r.installing && r.active?.state === "activated";
+  }, url);
+  await observer.close();
+  p = await ctx.newPage();
   assert((await p.goto(url)).fromServiceWorker());
   assert.equal(
     await p.locator("#cover .edition").innerText(),
@@ -173,11 +189,15 @@ try {
   await act("close");
   assert.match(await p.locator("#hero").innerText(), /沈苔/);
   const landed = await read();
-  if (from === "RC2") {
+  if (from === "RC2" || from === "RC3") {
     assert.deepEqual(landed.player.arts, road.player.arts);
     assert.deepEqual(landed.book.study, road.book.study);
   } else assert.deepEqual(await read(rc1 ? "preRC2" : "preP5"), road);
   assert.equal(landed.rulesVersion, 5);
+  if (["RC1", "RC2", "RC3"].includes(from)) {
+    assert.deepEqual(await read("pre51"), road);
+    assert.equal(landed.book.river.version, 51);
+  }
   assert.equal(landed.book.study.edition, 2);
   if (rc1) {
     assert.deepEqual(landed.book.study.fractions, road.book.study.fractions);

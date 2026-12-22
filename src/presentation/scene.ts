@@ -1,27 +1,38 @@
+import { sky } from "./seasons.ts";
+import { gather, flourish, flourishes } from "./flourish.ts";
+import { wardrobe } from "./costume.ts";
+import { veil } from "./scrollwork.ts";
 import { player } from "./music.ts";
 import { siteAt } from "../content/gates.ts";
 import { handset } from "./scroll.ts";
 import { exits as portals } from "../world/portals.ts";
+import { figures } from "../sim/errand.ts";
+import { wander } from "../sim/roaming.ts";
 import { street } from "./street.ts";
 import { formId, pose, trail } from "./forms.ts";
 import { field, compass, pitch, lift, seal } from "./field.ts";
 import { residents } from "../content/north.ts";
 import type { GameSave, FightEvent } from "../content/types.ts";
-import { move, npc, loc } from "../content/data.ts";
+import { moves51 as move, npc, loc } from "../content/data.ts";
 import { troupe } from "./figure.ts";
 import { seed } from "../core/math.ts";
-import { point, present, height as terrainHeight } from "../world/world.ts";
+import { point, present } from "../world/world.ts";
 import { results, title } from "./log.ts";
 const { sin, cos, min, max, abs, floor } = Math;
-const height = (world: string, x: number, z: number) =>
-  terrainHeight(world, x, z, true);
+import { elevation, unproject } from "../world/relief.ts";
 export function scene(root: HTMLElement) {
+  let region = "qingxi",
+    ax = 0,
+    az = 0;
+  const height = (_world: string, x: number, z: number) =>
+    elevation(region, (x - ax) / 1000, (z - az) / 1000) * 1000;
   const drawField = field(),
     compassView = compass(document.querySelector("#compass canvas"));
   const [ground, body, overlay] = root.querySelectorAll("canvas");
   const g = ground.getContext("2d", { alpha: false })!,
     o = overlay.getContext("2d")!,
     mesh = troupe(body);
+  const air = sky(root);
   let W = 0,
     H = 0,
     S = 0,
@@ -32,11 +43,13 @@ export function scene(root: HTMLElement) {
     last = 0;
   let cues: { time: number; event: FightEvent }[] = [];
   const score = player();
+  let footfall = 0;
   let labels: { x: number; y: number; id: string; top: number }[] = [];
   const settings = {
     quiet: false,
     reduced: matchMedia("(prefers-reduced-motion)").matches,
     low: false,
+    high: false,
     hat: true,
   };
   function receive(events: FightEvent[], time = performance.now()) {
@@ -66,12 +79,24 @@ export function scene(root: HTMLElement) {
     followZ = 0,
     playerX = 0,
     playerZ = 0;
-  const project = (x: number, z: number, h = 0) => [
+  const project = (x: number, z: number, h = height(world, x, z)) => [
     W / 2 + ((x - X) * S) / 1000,
     centerY + (((z - Z) * pitch - h * lift) * S) / 1000,
   ];
   function paint(s: GameSave) {
     drawField(g, s, X, Z, S, centerY, settings.low);
+    if (s.activeCombat) {
+      // Wash out distracting branches on the terrain layer only.
+      g.save();
+      g.translate(W * 0.5, H * (handset.matches ? 0.419 : 0.44) - S);
+      g.scale(S * 4.4, S * 2.3);
+      const halo = g.createRadialGradient(0, 0, 0.19, 0, 0, 1);
+      halo.addColorStop(0, "#f3efdfa6");
+      halo.addColorStop(1, "#f3efdf00");
+      g.fillStyle = halo;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
     if (!s.activeCombat) {
       const dpi = W / root.clientWidth;
       for (const [i, r] of (
@@ -183,13 +208,18 @@ export function scene(root: HTMLElement) {
     }
   }
 
+  const widths = new Map<string, number>();
   function render(s: GameSave, now: number) {
     if (now - last < (settings.low ? 32 : 15)) return;
     const previous = last;
     last = now;
-    const pixelBudget = settings.low ? 600000 : 1280000;
+    const pixelBudget = settings.low
+      ? 600000
+      : settings.high
+        ? 2400000
+        : 1280000;
     const dpi = min(
-      settings.low ? 1 : 1.5,
+      settings.low ? 1 : settings.high ? 2 : 1.5,
       devicePixelRatio,
       Math.sqrt(pixelBudget / (root.clientWidth * root.clientHeight)),
     );
@@ -217,6 +247,7 @@ export function scene(root: HTMLElement) {
     else if (abs(dx) + abs(dz) > 20) facing = Math.atan2(dz, dx);
     playerX = ease(playerX, p.xMm, 0.035);
     playerZ = ease(playerZ, p.zMm, 0.035);
+    footfall = snap ? 0 : footfall + Math.hypot(dx, dz) * 0.0046;
     const walking = s.movement[p.id];
     const waypoint = walking?.path[walking.nextWaypoint];
     if (waypoint && (waypoint.xMm !== p.xMm || waypoint.zMm !== p.zMm))
@@ -239,6 +270,25 @@ export function scene(root: HTMLElement) {
     centerY = enemy
       ? H * (handset.matches ? (H / dpi <= 540 ? 0.41 : 0.419) : 0.44)
       : max(H * 0.41, min(H * 0.53, H - journal - 5.1 * S));
+    region = p.locationId.slice(4);
+    ax = loc[p.locationId].anchorX;
+    az = loc[p.locationId].anchorZ;
+    centerY += (height(world, X, Z) * lift * S) / 1000;
+    const [originX, originY] = project(ax, az);
+    air(
+      s,
+      region,
+      now,
+      W,
+      H,
+      S,
+      originX,
+      originY,
+      settings.low ? 0 : settings.high ? 2 : 1,
+      settings.reduced,
+      (p.xMm - ax) / 1000,
+      (p.zMm - az) / 1000,
+    );
     compassView(s, facing);
 
     const key = [
@@ -249,6 +299,7 @@ export function scene(root: HTMLElement) {
       S,
       centerY,
       settings.low,
+      !!enemy,
       walking?.targetX,
       walking?.targetZ,
       walking?.nextWaypoint,
@@ -261,15 +312,38 @@ export function scene(root: HTMLElement) {
       paint(s);
       cache = key;
     }
+    // Advance only cues already seen. Preserve a first visible impact at ×4.
+    const tempo = s.book?.river?.road?.speed ?? 1;
+    if (tempo > 1 && previous)
+      for (const cue of cues)
+        if (cue.time <= previous) cue.time -= dt * (tempo - 1);
     cues = cues.filter((c) => now - c.time < 1000);
 
     labels = [];
+    const plaques: number[][] = [];
     function label(text: string, x: number, y: number, color: string) {
       o.font = "bold " + round(15 * dpi) + "px serif";
       o.textAlign = "center";
       o.textBaseline = "middle";
-      const w = o.measureText(text).width + 16 * dpi;
-      x = max(w / 2, min(W - w / 2, x));
+      const id = o.font + "|" + text;
+      let measured = widths.get(id);
+      if (measured === undefined) {
+        measured = o.measureText(text).width;
+        if (widths.size >= 192) widths.clear();
+        widths.set(id, measured);
+      }
+      const w = measured + 16 * dpi;
+      x = max(w / 2 + 6 * dpi, min(W - w / 2 - 6 * dpi, x));
+      if (!s.activeCombat) {
+        while (
+          plaques.some(
+            ([cx, cy, width]) =>
+              abs(x - cx) < (w + width) / 2 + 8 * dpi && abs(y - cy) < 27 * dpi,
+          )
+        )
+          y -= 28 * dpi;
+        plaques.push([x, y, w]);
+      }
       o.fillStyle = color;
       o.beginPath();
       const l = x - w / 2 - 3 * dpi,
@@ -285,6 +359,7 @@ export function scene(root: HTMLElement) {
       o.fill();
       o.fillStyle = "#fff8df";
       o.fillText(text, x, y);
+      return y / dpi;
     }
     const list = [
       p,
@@ -320,7 +395,7 @@ export function scene(root: HTMLElement) {
     const offset = max(1.2, separation * 0.5) * S;
     const position = (a: typeof p) =>
       profile
-        ? [W / 2 + (a === p ? -offset : offset), centerY]
+        ? [W / 2 + (a === p ? -offset : offset), project(X, Z)[1]]
         : a === p
           ? project(
               playerX,
@@ -328,13 +403,31 @@ export function scene(root: HTMLElement) {
               height(world, round(playerX), round(playerZ)),
             )
           : project(a.xMm, a.zMm, height(world, a.xMm, a.zMm));
-    const extras = street(s)
+    const extras = [...street(s), ...wander(s), ...figures(s)]
       .map((a) => ({ ...a, pt: project(a.xMm, a.zMm) }))
       .filter(
         (a) =>
           a.pt[0] > -S && a.pt[0] < W + S && a.pt[1] > 0 && a.pt[1] < H + S,
       );
-    const coords = [...visible.map(position), ...extras.map((a) => a.pt)];
+    const coords = visible.map(position);
+    // Keep the escort beside the group without moving its saved trail or the route target.
+    for (const a of extras) {
+      const [x, y] = a.pt;
+      if (a.id === "duty.escort") {
+        for (const delta of [0, 1.2, -1.2, 2.4, -2.4]) {
+          const u = x + delta * S;
+          if (
+            u < S / 2 ||
+            u > W - S / 2 ||
+            coords.some(([cx, cy]) => abs(cx - u) < S && abs(cy - y) < 1.35 * S)
+          )
+            continue;
+          a.pt[0] = u;
+          break;
+        }
+      }
+      coords.push(a.pt);
+    }
     if (!s.activeCombat)
       for (const gate of portals(p.locationId)) {
         const [x, y] = project(
@@ -381,11 +474,31 @@ export function scene(root: HTMLElement) {
     const heightPx =
       min(H, Math.ceil((max(...ys) + max(S * 2.6, 108 * dpi)) / tile) * tile) -
       top;
-    for (const canvas of [body, overlay]) {
-      if (canvas.width !== width || canvas.height !== heightPx) {
-        canvas.width = width;
-        canvas.height = heightPx;
-      }
+    // Keep the full lettering and particle apron on the overlay alone.
+    // Fighters use the original swing envelope. Walking figures need less empty space.
+    const bodyLeft = enemy
+      ? left
+      : max(0, floor((min(...xs) - 2 * S) / tile) * tile);
+    const bodyTop = enemy
+      ? top
+      : max(0, floor((min(...ys) - 3 * S) / tile) * tile);
+    const aw = enemy
+      ? width
+      : min(W, Math.ceil((max(...xs) + 2 * S) / tile) * tile) - bodyLeft;
+    const ah = enemy
+      ? heightPx
+      : min(H, Math.ceil((max(...ys) + 1.25 * S) / tile) * tile) - bodyTop;
+    place(body, bodyLeft, bodyTop, aw, ah);
+    place(overlay, left, top, width, heightPx);
+    function place(
+      canvas: HTMLCanvasElement,
+      left: number,
+      top: number,
+      width: number,
+      heightPx: number,
+    ) {
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== heightPx) canvas.height = heightPx;
       const rect = [left, top, width, heightPx, W, H].join();
       if (canvas.dataset.rect !== rect) {
         canvas.dataset.rect = rect;
@@ -402,29 +515,65 @@ export function scene(root: HTMLElement) {
     for (const a of extras) {
       const [x, y] = a.pt;
       ellipse(o, x - 0.15 * S, y, S * 0.5, S * 0.14, "#242b2648", -0.14);
-      mesh.draw(
-        x - left,
-        y - top,
-        S * 0.92,
-        a.angle,
-        a.robe,
-        a.id !== "guide.herbalist",
-        false,
-        settings.reduced ? 0 : a.phase,
-        "walk",
-        0,
-        undefined,
-        a.id === "guide.porter",
-      );
-      if (a.waiting)
-        label(a.name + "・問路", x, y - 1.63 * S - 14 * dpi, "#34584ee6");
+      const activity = "activity" in a ? a.activity : "";
+      const gesture = ["歇腳", "修煉", "採集"].includes(activity)
+        ? "sit"
+        : activity === "切磋"
+          ? "attack"
+          : activity === "交談"
+            ? "cast"
+            : "walk";
+      if (a.id === "duty.mark") {
+        o.save();
+        o.fillStyle = "#933b21";
+        o.translate(x, y - S * 0.55);
+        o.rotate(0.7854);
+        o.fillRect(-0.25 * S, -0.25 * S, 0.5 * S, 0.5 * S);
+        o.strokeStyle = "#f8eac4";
+        o.strokeRect(-0.18 * S, -0.18 * S, 0.36 * S, 0.36 * S);
+        o.restore();
+      } else
+        mesh.draw(
+          x - bodyLeft,
+          y - bodyTop,
+          S * 0.92,
+          a.angle,
+          a.robe,
+          a.id !== "guide.herbalist",
+          false,
+          settings.reduced ? 0 : a.phase,
+          gesture,
+          settings.reduced ? 0 : (1 + Math.sin(s.activeTick * 0.26)) / 2,
+          undefined,
+          a.id === "guide.porter",
+          false,
+          wardrobe(s, a.id),
+          undefined,
+          !s.activeCombat && Math.hypot(a.xMm - p.xMm, a.zMm - p.zMm) > 5000,
+        );
+      let badge = y / dpi;
+      if ("activity" in a)
+        badge = label(
+          a.name + " · " + a.activity,
+          x,
+          y - 1.63 * S - 14 * dpi,
+          "#763e2ce6",
+        );
+      else if (a.waiting)
+        badge = label(
+          a.name + "・問路",
+          x,
+          y - 1.63 * S - 14 * dpi,
+          "#34584ee6",
+        );
       labels.push({
         id: a.id,
         x: x / dpi,
         y: y / dpi,
-        top: (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0),
+        top: min(badge, (y - 1.55 * S) / dpi - (a.waiting ? 20 : 0)),
       });
     }
+    const sockets = new Map<string, number[]>();
     const captions: (() => void)[] = [];
     for (const a of visible.sort((a, b) => a.zMm - b.zMm)) {
       let [x, y] = position(a);
@@ -469,7 +618,35 @@ export function scene(root: HTMLElement) {
         (walking && s.activeCombat);
       let action = "idle",
         pulse = 0.5 + 0.5 * sin(now * 0.003);
-      if (!a.alive) {
+      const drug = s.book?.river?.road;
+      const ended = cues.findLast((c) => c.event.type === "CombatEnded");
+      if (
+        ended?.event.type === "CombatEnded" &&
+        ended.event.winnerId &&
+        ended.event.winnerId !== a.id &&
+        cues.some(
+          (c) => c.event.type === "HitResolved" && c.event.targetId === a.id,
+        )
+      ) {
+        action = "fall";
+        pulse = Math.max(
+          0,
+          Math.min(
+            1,
+            (now - ended.time) / 238,
+            (1000 - now + ended.time) / 340,
+          ),
+        );
+      } else if (
+        self &&
+        drug &&
+        s.activeCombat &&
+        drug.last >= 0 &&
+        drug.ticks - drug.last < 6 &&
+        !blow
+      ) {
+        action = "drink";
+      } else if (!a.alive) {
         action = "fall";
         pulse = min(1, hurtAge / 250);
       } else if (blow && now - blow.time < 110) {
@@ -504,11 +681,40 @@ export function scene(root: HTMLElement) {
                   blow.event.hitIndex,
                 )
               : undefined;
+      if (
+        form &&
+        blow?.event.type === "HitResolved" &&
+        "detail" in blow.event &&
+        String(blow.event.detail).includes("借勢反擊")
+      ) {
+        const recoil = Math.max(0, 1 - (now - blow.time) / 225);
+        form.back += 0.44 * recoil;
+        form.spread += 0.35 * recoil;
+        form.turn -= 0.62 * recoil;
+        form.lean += 0.12 * recoil;
+        form.knee += 0.16 * recoil;
+      }
       const phase =
         (walking || running) && !settings.reduced
-          ? sin(now * (running ? 0.024 : 0.017))
+          ? sin(self ? footfall : now * (running ? 0.024 : 0.017))
           : 0;
-      if (action === "dodge" && !settings.reduced) x -= dir * S * 0.38 * pulse;
+      if (action === "dodge" && !settings.reduced) {
+        o.save();
+        o.translate(x, y);
+        o.scale(dir * S, S);
+        o.globalAlpha = 0.34 * Math.max(0, 1 - hurtAge / 270);
+        o.fillStyle = "#314b48";
+        const ghost = new Path2D(
+          "M-.18 -1.6q.22 -.49 .41 -.02l-.13 .18 .21 .67 -.17 .04 .21 .55 -.89 .04 .32 -.72 -.15 -.53 .22 -.1Z",
+        );
+        o.fill(ghost);
+        o.translate(-0.24 * pulse, -0.07 * pulse);
+        o.globalAlpha *= 0.54;
+        o.fill(ghost);
+        o.restore();
+        x -= dir * S * 0.49 * pulse;
+        y -= S * 0.14 * pulse;
+      }
       if (action === "sit" && !settings.reduced) {
         o.strokeStyle = "#fffae2";
         o.lineWidth = S * 0.021;
@@ -544,9 +750,30 @@ export function scene(root: HTMLElement) {
         x += S * cos(angle) * form.step;
         y += S * (sin(angle) * pitch * form.step - form.jump);
       }
-      mesh.draw(
-        x - left,
-        y - top,
+      if (
+        form &&
+        !settings.reduced &&
+        blow?.event.type === "HitResolved" &&
+        blow.event.moveId.includes("j11") &&
+        now - blow.time < 218
+      ) {
+        for (const d of [0.48, 0.88]) {
+          o.save();
+          o.translate(x - dir * S * d, y);
+          o.scale(dir * S, S);
+          o.globalAlpha = 0.19 * (1 - (now - blow.time) / 220);
+          o.fillStyle = "#284846";
+          o.fill(
+            new Path2D(
+              "M0 -1.5q-.21 -.28 -.38 .02l.07 .21 -.4 .44 .22 -.03 -.28 .66 .75 -.12 .37 .15 -.26 -.89 .57 -.29 -.71 .04Z",
+            ),
+          );
+          o.restore();
+        }
+      }
+      const socket = mesh.draw(
+        x - bodyLeft,
+        y - bodyTop,
         S,
         angle,
         self
@@ -568,11 +795,34 @@ export function scene(root: HTMLElement) {
         form,
         false,
         profile,
+        wardrobe(s, a.id),
+        profile
+          ? undefined
+          : (dx, dz) =>
+              (height(world, a.xMm + dx * 1000, a.zMm + dz * 1000) -
+                height(world, a.xMm, a.zMm)) /
+              1000,
+        !self &&
+          !s.activeCombat &&
+          !cues.length &&
+          Math.hypot(a.xMm - p.xMm, a.zMm - p.zMm) > 5000,
       );
+      sockets.set(a.id, [socket[0] + bodyLeft, socket[1] + bodyTop]);
+      if (
+        !settings.reduced &&
+        cast?.event.type === "CastStarted" &&
+        castAge < windup
+      ) {
+        o.save();
+        o.translate(socket[0] + bodyLeft, socket[1] + bodyTop);
+        o.scale(S, S);
+        gather(o, cast.event.moveId, castAge / windup);
+        o.restore();
+      }
       const ly = s.activeCombat
         ? max(
             (handset.matches ? (H / dpi <= 540 ? 82 : 180) : 32) * dpi,
-            centerY - 2.34 * S - 16 * dpi,
+            project(X, Z)[1] - 2.34 * S - 16 * dpi,
           )
         : max(16 * dpi, y - 2 * S - 15 * dpi);
       if (
@@ -582,8 +832,8 @@ export function scene(root: HTMLElement) {
         y >= 0 &&
         y <= H + S
       )
-        captions.push(() =>
-          label(
+        captions.push(() => {
+          const badge = label(
             cast && cast.event.type === "CastStarted"
               ? title(cast.event.moveId)
               : a.name,
@@ -592,12 +842,30 @@ export function scene(root: HTMLElement) {
               : x,
             ly,
             enemy ? "#8a3529ed" : self ? "#283b43ef" : "#262420e6",
-          ),
-        );
+          );
+          const target = labels.find((t) => t.id === a.id);
+          if (target) target.top = badge;
+        });
       if (!self)
         labels.push({ id: a.id, x: x / dpi, y: y / dpi, top: ly / dpi });
     }
     mesh.flush();
+    if (!s.activeCombat)
+      for (const a of visible) {
+        const [x, y] = position(a);
+        veil(
+          o,
+          ground,
+          region,
+          ax,
+          az,
+          (a.xMm - ax) / 1000,
+          (a.zMm - az) / 1000,
+          x,
+          y,
+          S,
+        );
+      }
     const counts: Record<string, number> = {};
     for (const { time, event: e } of cues.slice().reverse()) {
       if (e.type !== "HitResolved" || e.result === "cancel") continue;
@@ -606,7 +874,33 @@ export function scene(root: HTMLElement) {
       const [x, y] = position(a),
         [tx, ty] = position(target),
         u = max(0, now - time) / 1000;
-      if (!settings.reduced && u < 0.34) {
+      const age = (u * 1000) / (flourishes[e.moveId]?.life ?? 340);
+      if (!settings.reduced && age < 1) {
+        const [ox, oy] = sockets.get(a.id) ?? [x, y - S];
+        o.save();
+        o.translate(ox, oy);
+        o.scale(S, S);
+        const contact =
+          e.result === "block" || e.result === "parry"
+            ? sockets.get(target.id)
+            : undefined;
+        const burst = "detail" in e && String(e.detail).includes("迸發");
+        flourish(
+          o,
+          e.moveId,
+          ((contact?.[0] ?? tx) - ox) / S,
+          ((contact?.[1] ?? ty - S) - oy) / S -
+            (e.result === "dodge" ? 0.58 : 0),
+          age,
+          e.result,
+          burst,
+          s.book?.river?.change?.flow[a.id]?.n ?? 0,
+          settings.low,
+          "detail" in e && String(e.detail).includes("借勢反擊"),
+        );
+        o.restore();
+      }
+      if (!settings.reduced && u < 0.34 && !flourishes[e.moveId]) {
         o.save();
         o.translate(x, y - S);
         o.scale(tx < x ? -S : S, S);
@@ -630,7 +924,7 @@ export function scene(root: HTMLElement) {
       label(
         results[e.result] + (e.appliedDamage ? " −" + e.appliedDamage : ""),
         W / 2 + side * (compact ? 120 * dpi : max(61 * dpi, offset)),
-        (compact ? H * 0.455 : centerY + S * 0.5 + 10 * dpi) +
+        (compact ? H * 0.455 : project(X, Z)[1] + S * 0.5 + 10 * dpi) +
           idx * 26 * dpi +
           (settings.reduced ? 0 : u * 10 * dpi),
         e.appliedDamage ? "#a33a27" : "#245951",
@@ -659,9 +953,10 @@ export function scene(root: HTMLElement) {
     if (a) return a.id;
     const u = round(X + ((x * d - W / 2) * 1000) / S);
     const flat = Z + ((y * d - centerY) * 1000) / (pitch * S);
-    let v = round(flat);
-    for (let i = 0; i < 5; i++)
-      v = round(flat + (height(world, u, v) * lift) / pitch);
+    const v = round(
+      az +
+        1000 * unproject(region, (u - ax) / 1000, ((flat - az) * pitch) / 1000),
+    );
     return point(u, v);
   }
   return {

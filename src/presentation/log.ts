@@ -1,5 +1,5 @@
 import { formId, forms } from "./forms.ts";
-import { C, art, move, item, R } from "../content/data.ts";
+import { C, art, moves51 as move, item, R } from "../content/data.ts";
 import type { GameSave, FightEvent, JianghuEvent } from "../content/types.ts";
 import { actor } from "../sim/combat.ts";
 export const results = {
@@ -53,7 +53,8 @@ export function describe(s: GameSave, e: FightEvent) {
       target +
       "使出「" +
       title(m.id) +
-      "」！"
+      "」！" +
+      (s.book?.river?.change && e.mpCost ? " 內力 −" + e.mpCost : "")
     );
   }
   const params: Record<string, string> = {
@@ -81,7 +82,10 @@ export function remember(s: GameSave, e: FightEvent) {
     activeTick: e.tick,
     eventClockMs: null,
     templateId: "log.combat",
-    params: { text: describe(s, e) },
+    params: {
+      ...(s.book?.river?.road ? { battle: e.battleId } : {}),
+      text: describe(s, e) + ("detail" in e ? " " + e.detail : ""),
+    },
     read: false,
     createdAtMs: null,
   });

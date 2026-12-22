@@ -1,3 +1,5 @@
+import { successor } from "../sim/honor.ts";
+import { validateRiver } from "../sim/river.ts";
 import { validateStories } from "../sim/stories.ts";
 import { cost, validateStudy } from "../sim/study.ts";
 import { guests } from "../content/gates.ts";
@@ -19,7 +21,7 @@ import {
   R,
   allowsCombat,
   art,
-  move,
+  moves51 as move,
   loc,
   npc,
   quest,
@@ -118,6 +120,7 @@ export function migrateSave(raw: unknown, target = 1) {
   validateVisits(s);
   validateStudy(s);
   validateStories(s);
+  validateRiver(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -173,6 +176,7 @@ export function migrateSave(raw: unknown, target = 1) {
         Object.keys(book)
           .filter(
             (k) =>
+              k !== "river" &&
               k !== "gates" &&
               k !== "stories" &&
               k !== "study" &&
@@ -187,9 +191,12 @@ export function migrateSave(raw: unknown, target = 1) {
           (school && whole(p.relationships[school.teacher], 0, 100))) &&
         typeof book.heir === "boolean" &&
         (!book.heir || (school && book.stage >= 2)) &&
-        clans.every(
-          (c) => Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
-        ) &&
+        (book.river
+          ? !book.heir || !!p.arts["art." + school?.id]
+          : clans.every(
+              (c) =>
+                Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
+            )) &&
         whole(book.stage, 0, orderCount) &&
         ["ready", "idle", "accepted"].includes(book.job) &&
         (book.stage < orderCount || book.job === "idle") &&
@@ -224,6 +231,7 @@ export function migrateSave(raw: unknown, target = 1) {
     ? [
         ...C.npcs,
         ...residents.map((id) => npc[id]),
+        ...(book.river?.visitors ?? []).map((id) => npc[id]),
         ...(book.gates ? guests.map((id) => npc[id]) : []),
       ]
     : C.npcs;
@@ -240,11 +248,13 @@ export function migrateSave(raw: unknown, target = 1) {
           s.actors[n.id]?.id === n.id &&
           s.actors[n.id].templateId === n.id &&
           s.actors[n.id].name ===
-            (residents.includes(n.id)
-              ? portrait(s.worldSeed, n.id).name
-              : n.name) &&
+            (successor(s, n.id) ||
+              (residents.includes(n.id)
+                ? portrait(s.worldSeed, n.id).name
+                : n.name)) &&
           (n.hostile || s.actors[n.id].alive) &&
-          (wanderers.includes(n.id) ||
+          (book?.river?.visitors.includes(n.id) ||
+            wanderers.includes(n.id) ||
             loc[s.actors[n.id].locationId]?.npcIds.includes(n.id)) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
@@ -255,7 +265,7 @@ export function migrateSave(raw: unknown, target = 1) {
   const world = map(s);
   let legacy: ReturnType<typeof map> | undefined;
   const validCell = (x: number, z: number) =>
-    world.walkable(x, z) ||
+    world.legacyCell(x, z) ||
     (!!book &&
       !book.atlas &&
       !book.destination &&
@@ -412,22 +422,28 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   if (b) {
+    const now = book?.river?.road
+      ? b.startedTick + book.river.road.ticks
+      : s.activeTick;
     const e = s.actors[b.actorIds[1]];
     check(
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
-        allowsCombat(p.locationId, b.mode) &&
+        (book?.river?.duel?.id === e.id ||
+          allowsCombat(p.locationId, b.mode)) &&
         (b.mode === "spar" ? e.hp > 1 && p.hp > 1 : npc[e.id].hostile) &&
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
         (b.stateByActor[p.id] !== "retreat" ||
-          b.retreatDeadlineByActor[p.id] > s.activeTick) &&
+          b.retreatDeadlineByActor[p.id] > now) &&
         b.startedTick <= s.activeTick &&
         b.actorIds.every(
           (id) =>
             b.cooldowns[id] &&
-            Object.keys(b.cooldowns[id]).every((k) => move[k]) &&
+            Object.keys(b.cooldowns[id]).every(
+              (k) => move[k] || (book?.river?.road && k === "beat"),
+            ) &&
             b.stateByActor[id] &&
             b.approachDeadlineByActor[id] !== undefined &&
             b.practiceGainByActor[id] !== undefined,
@@ -455,14 +471,14 @@ export function migrateSave(raw: unknown, target = 1) {
           q.hitBitmap < 2 ** m.impactOffsetsTicks.length &&
           q.actorId !== q.targetId &&
           [q.actorId, q.targetId].every((id) => b.actorIds.includes(id)) &&
-          q.startTick <= s.activeTick &&
-          q.recoveryEndTick > s.activeTick &&
+          q.startTick <= now &&
+          q.recoveryEndTick > now &&
           q.paidMp === m.mpCost &&
           q.hitTicks.length === m.impactOffsetsTicks.length &&
           q.hitTicks.every(
             (v, i) =>
               v === m.impactOffsetsTicks[i] + q.startTick &&
-              Boolean(q.hitBitmap & (1 << i)) === v <= s.activeTick,
+              Boolean(q.hitBitmap & (1 << i)) === v <= now,
           ) &&
           q.recoveryEndTick === q.hitTicks.at(-1)! + m.recoveryTicks,
         "戰鬥排程錯誤",
@@ -580,8 +596,17 @@ export async function openStore() {
           tx.abort();
           return;
         }
-        if (original)
-          store.put(original, backup?.rulesVersion === 5 ? "preRC2" : "preP5");
+        if (original) {
+          if (backup?.book?.river?.road) store.put(original, "pre54");
+          else if (backup?.book?.river?.change) store.put(original, "pre53");
+          else if (backup?.book?.river) store.put(original, "pre52");
+          else if (backup?.rulesVersion === 5) store.put(original, "pre51");
+          if (!backup?.book?.study?.edition)
+            store.put(
+              original,
+              backup?.rulesVersion === 5 ? "preRC2" : "preP5",
+            );
+        }
         if (old) store.put(old, "previous");
         store.put(entry, "current");
       };
