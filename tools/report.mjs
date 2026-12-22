@@ -1,3 +1,10 @@
+import { rc3 } from "../src/sim/tonic.ts";
+const openRiver = (s) => rc3(rc2(s));
+import { rc2 } from "../src/sim/progression.ts";
+import { activateRC2 } from "../src/sim/revision.ts";
+import { openStories } from "../src/sim/stories.ts";
+import { openGates } from "../src/sim/visits.ts";
+import { upgrade } from "../src/sim/study.ts";
 import { expand } from "../src/sim/chronicle.ts";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { brotliCompressSync, gzipSync } from "node:zlib";
@@ -16,13 +23,14 @@ const source = ["index.html", ...files("src")];
 const data = [
   "contracts/rules.v1.json",
   "contracts/p1.schema.json",
+  "contracts/p5.schema.json",
   "fixtures/content.v1.json",
   "fixtures/save.v1.json",
 ];
 console.log(
   "Source bytes",
   sum(source.map((f) => statSync(f).size)),
-  "v1 JSON bytes",
+  "runtime JSON bytes",
   sum(data.map((f) => statSync(f).size)),
 );
 for (const filename of source) assert.match(filename, /\.(html|ts|css)$/);
@@ -94,7 +102,9 @@ async function measure(s, name) {
     s.eventJournal.length,
   );
 }
-let s = expand(fresh());
+let s = openRiver(
+  activateRC2(openStories(upgrade(openGates(expand(fresh()))))),
+);
 await measure(s, "initial");
 startActivity(s, "art.palm");
 for (let i = 0; i < 20 * 36000; i++) step(s);

@@ -1,5 +1,6 @@
+import { siteAt, trialHealth } from "../content/gates.ts";
 import { assessment } from "../content/north.ts";
-import { R, item, check, fresh } from "../content/data.ts";
+import { R, item, check, fresh, art } from "../content/data.ts";
 import type { GameSave, ActorState } from "../content/types.ts";
 export const clamp = (v: number, min: number, max: number) =>
   Math.max(min, Math.min(v, max));
@@ -47,13 +48,31 @@ export const level = (a: ActorState, k: keyof ActorState["loadout"]) =>
 export const bag = (s: GameSave, a = s.player) => s.inventories[a.inventoryId];
 export function stats(s: GameSave, a = s.player) {
   const mods = [a.baseModifiers];
+  if (a.id === s.player.id && (s.book?.river?.focus ?? 0) > s.activeTick)
+    mods.push({ accuracy: 6 });
+  for (const id of Object.values(a.loadout))
+    if (id && a.arts[id]) mods.push(art[id].passiveModifiers);
+  // Arena defenders have time to set their guard. Only the NPC in a formal final.
   if (
-    s.book?.exam &&
+    s.activeCombat?.actorIds[1] === a.id &&
+    !s.book?.river?.road?.rules && s.book?.river?.road?.kind === "大比"
+  )
+    mods.push({ def: 18, atk: 12, accuracy: 9 });
+  const bonus = trialHealth[a.locationId];
+  if (
+    bonus &&
+    s.book?.study?.edition === 2 &&
+    a.id === siteAt(a.locationId)?.npcIds[1]
+  )
+    mods.push({ hp: bonus });
+  if (
+    !s.book?.river?.road?.rules && s.book?.exam &&
     s.book.exam === s.activeCombat?.battleId &&
     a.id === s.book.teacher
   ) {
     const rank = s.player.realm;
-    const reed = a.id === "npc.reed";
+    const reed =
+      a.id === "npc.reed" && !(s.book?.river?.road && a.equipped.weapon);
     mods.push({
       atk: assessment.attack[rank] + (reed ? assessment.reedAttack : 0),
       def: assessment.defense[rank] + (reed ? assessment.reedDefense : 0),
@@ -192,20 +211,26 @@ export function hit({
   } as const;
 }
 export const need = (l: number) => 100 + 15 * l + 5 * l * l;
-export function progress(level: number, xp: number, gain: number, gate = 100) {
+export function progress(
+  level: number,
+  xp: number,
+  gain: number,
+  gate = 100,
+  threshold = need,
+) {
   let accepted = 0;
   while (gain > 0 && level < gate) {
-    const n = Math.min(gain, need(level) - xp);
+    const n = Math.min(gain, threshold(level) - xp);
     accepted += n;
     xp += n;
     gain -= n;
-    if (xp === need(level)) {
+    if (xp === threshold(level)) {
       level++;
       xp = 0;
     }
   }
   if (level < 100 && gain > 0) {
-    const n = Math.min(gain, need(level) - 1 - xp);
+    const n = Math.min(gain, threshold(level) - 1 - xp);
     accepted += n;
     xp += n;
   }
@@ -215,7 +240,7 @@ export function progress(level: number, xp: number, gain: number, gate = 100) {
     accepted,
     level === 100
       ? "cap"
-      : level === gate && xp === need(level) - 1
+      : level === gate && xp === threshold(level) - 1
         ? "gate"
         : null,
   ] as const;

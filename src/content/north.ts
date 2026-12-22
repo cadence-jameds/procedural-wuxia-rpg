@@ -1,9 +1,13 @@
 import { C, loc, npc, item, art, move } from "./data.ts";
 import type { WorldLocation, Shop } from "./types.ts";
 export interface Chronicle {
+  river?: import("../sim/river.ts").River;
+  gates?: import("./gates.ts").Visits;
   atlas?: 2 | 3 | 4;
   destination?: string;
   teacher: string;
+  stories?: import("../sim/stories.ts").Stories;
+  study?: import("../sim/study.ts").Study;
   exam?: string;
   heir: boolean;
   stage: number;
@@ -218,3 +222,4 @@ export const assessment = {
   externalPercent: 86,
   innerPercent: 62,
 } as const;
+export const assessmentRC2 = { externalPercent: 30, innerPercent: 20 } as const;

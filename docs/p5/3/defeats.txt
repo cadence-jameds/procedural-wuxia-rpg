@@ -1,0 +1,6 @@
+PASS tidewild loss 【切磋惜敗】
+PASS tidewild retreat 【全身而退】
+PASS reedwild loss 【切磋惜敗】
+PASS reedwild retreat 【全身而退】
+PASS plumwild loss 【切磋惜敗】
+PASS plumwild retreat 【全身而退】

@@ -1,3 +1,4 @@
+import { speed, training } from "./study.ts";
 import { C, R, art, check, loc } from "../content/data.ts";
 import type {
   GameSave,
@@ -126,6 +127,7 @@ function slotStep(s: GameSave, slot: number) {
   return ids;
 }
 export function rate(s: GameSave, id: string | null) {
+  if (id && s.book?.study) return Math.floor(speed(s, id) / 100);
   const p = s.player;
   return id
     ? Math.floor(
@@ -158,7 +160,7 @@ export function startActivity(s: GameSave, id: string | null) {
     targetArtId: id,
     maxDurationMs: id ? t.capMs : t.meditationCapMs,
     elapsedEligibleMs: 0,
-    rulesVersion: 1,
+    rulesVersion: s.rulesVersion,
   };
 }
 // One settlement path for foreground ticks and offline intervals. No NPC or combat steps.
@@ -184,39 +186,70 @@ export function settle(s: GameSave, delta: number, summary?: CatchUpSummary) {
       const id = a.targetArtId,
         skill = id ? p.arts[id] : null,
         gate = id ? art[id].levelGate : 100;
-      let capacity = d.mp - p.mp;
-      if (skill) {
-        capacity = (gate === 100 ? 0 : need(gate) - 1) - skill.xp;
-        for (let i = skill.level; i < gate; i++) capacity += need(i);
-      }
-      const [g, carry, used] = accrue(a.rateMilliPerSec, ms, a.carry, capacity);
-      a.elapsedEligibleMs += used;
-      a.carry = carry;
-      const end = a.elapsedEligibleMs >= a.maxDurationMs;
-      if (summary) summary.appliedMsByActivity[a.kind] = used;
-      if (skill) {
-        const levelBefore = skill.level;
-        const [levelAfter, xp, xpGain, reason] = progress(
-          levelBefore,
-          skill.xp,
-          g,
-          gate,
-        );
-        skill.level = levelAfter;
-        skill.xp = xp;
-        if (g || reason || end)
-          summary?.trainingGains.push({
-            artId: id!,
-            levelBefore,
-            levelAfter,
-            xpGain,
-            stopReason: reason ?? (end ? "duration" : null),
-          });
+      if (skill && id && s.book?.study) {
+        const levelBefore = skill.level,
+          q = training(s, id, ms);
+        skill.level = q.level;
+        skill.xp = q.xp;
+        if (q.fraction) s.book.study.fractions[id] = q.fraction;
+        else delete s.book.study.fractions[id];
+        a.elapsedEligibleMs += q.used;
+        a.rateMilliPerSec = rate(s, id);
+        const stopReason =
+          q.reason ??
+          (a.elapsedEligibleMs >= a.maxDurationMs ? "duration" : null);
+        if (stopReason) s.offlineActivity = null;
+        if (summary) {
+          summary.appliedMsByActivity.training = q.used;
+          if (q.xpGain || stopReason)
+            summary.trainingGains.push({
+              levelBefore,
+              levelAfter: q.level,
+              xpGain: q.xpGain,
+              artId: id,
+              stopReason,
+            });
+        }
       } else {
-        p.mp += g;
-        if (summary) summary.mpGain = g;
+        let capacity = d.mp - p.mp;
+        if (skill) {
+          capacity = (gate === 100 ? 0 : need(gate) - 1) - skill.xp;
+          for (let i = skill.level; i < gate; i++) capacity += need(i);
+        }
+        const [g, carry, used] = accrue(
+          a.rateMilliPerSec,
+          ms,
+          a.carry,
+          capacity,
+        );
+        a.elapsedEligibleMs += used;
+        a.carry = carry;
+        const end = a.elapsedEligibleMs >= a.maxDurationMs;
+        if (summary) summary.appliedMsByActivity[a.kind] = used;
+        if (skill) {
+          const levelBefore = skill.level;
+          const [levelAfter, xp, xpGain, reason] = progress(
+            levelBefore,
+            skill.xp,
+            g,
+            gate,
+          );
+          skill.level = levelAfter;
+          skill.xp = xp;
+          if (g || reason || end)
+            summary?.trainingGains.push({
+              artId: id!,
+              levelBefore,
+              levelAfter,
+              xpGain,
+              stopReason: reason ?? (end ? "duration" : null),
+            });
+        } else {
+          p.mp += g;
+          if (summary) summary.mpGain = g;
+        }
+        if (g >= capacity || end) s.offlineActivity = null;
       }
-      if (g >= capacity || end) s.offlineActivity = null;
     }
   }
   s.eventClockMs += Math.min(delta, j.offlineCapMs);

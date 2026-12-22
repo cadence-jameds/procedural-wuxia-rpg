@@ -1,0 +1,9 @@
+PASS 390 p5.tidehall quest { 'p5.tidehall': 1 } 5
+PASS 390 p5.tidecourt quest { 'p5.tidecourt': 1 } 5
+PASS 390 p5.tidewild quest {} 13
+PASS 390 p5.reedhall quest { 'p5.reedhall': 1 } 5
+PASS 390 p5.reedcourt quest { 'p5.reedcourt': 1 } 5
+PASS 390 p5.reedwild quest {} 13
+PASS 390 p5.plumhall quest { 'p5.plumhall': 1 } 5
+PASS 390 p5.plumcourt quest { 'p5.plumcourt': 1 } 5
+PASS 390 p5.plumwild quest {} 13

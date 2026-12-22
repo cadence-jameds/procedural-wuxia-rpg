@@ -1,3 +1,9 @@
+import { successor } from "../sim/honor.ts";
+import { validateRiver } from "../sim/river.ts";
+import { validateStories } from "../sim/stories.ts";
+import { cost, validateStudy } from "../sim/study.ts";
+import { guests } from "../content/gates.ts";
+import { validateVisits } from "../sim/visits.ts";
 import { previousArea } from "../world/regions.ts";
 import { itinerary } from "../world/portals.ts";
 import {
@@ -13,8 +19,9 @@ import { portrait, orderCount } from "../sim/chronicle.ts";
 import {
   C,
   R,
+  allowsCombat,
   art,
-  move,
+  moves51 as move,
   loc,
   npc,
   quest,
@@ -72,7 +79,7 @@ export function migrateSave(raw: unknown, target = 1) {
       target,
       expanded ? 1 : s.saveVersion,
       s.contentVersion,
-      s.rulesVersion,
+      s.rulesVersion === 5 && book?.study ? 1 : s.rulesVersion,
       s.generationVersion,
     ].every((n) => n === 1),
     "不支援此版本",
@@ -110,6 +117,10 @@ export function migrateSave(raw: unknown, target = 1) {
       "舊存檔包含未支援的新內容",
     );
   }
+  validateVisits(s);
+  validateStudy(s);
+  validateStories(s);
+  validateRiver(s);
   if (book) {
     const unique = (v: unknown[], allowed: unknown[]) =>
       Array.isArray(v) &&
@@ -163,7 +174,16 @@ export function migrateSave(raw: unknown, target = 1) {
           book.atlas === 3 ||
           book.atlas === 4) &&
         Object.keys(book)
-          .filter((k) => k !== "exam" && k !== "destination" && k !== "atlas")
+          .filter(
+            (k) =>
+              k !== "river" &&
+              k !== "gates" &&
+              k !== "stories" &&
+              k !== "study" &&
+              k !== "exam" &&
+              k !== "destination" &&
+              k !== "atlas",
+          )
           .sort()
           .join() ===
           "cave,heir,job,keys,letters,sparDay,stage,teacher,victories,visited,visitedRooms" &&
@@ -171,9 +191,12 @@ export function migrateSave(raw: unknown, target = 1) {
           (school && whole(p.relationships[school.teacher], 0, 100))) &&
         typeof book.heir === "boolean" &&
         (!book.heir || (school && book.stage >= 2)) &&
-        clans.every(
-          (c) => Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
-        ) &&
+        (book.river
+          ? !book.heir || !!p.arts["art." + school?.id]
+          : clans.every(
+              (c) =>
+                Boolean(p.arts["art." + c.id]) === (book.heir && school === c),
+            )) &&
         whole(book.stage, 0, orderCount) &&
         ["ready", "idle", "accepted"].includes(book.job) &&
         (book.stage < orderCount || book.job === "idle") &&
@@ -205,7 +228,12 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   const profiles = book
-    ? [...C.npcs, ...residents.map((id) => npc[id])]
+    ? [
+        ...C.npcs,
+        ...residents.map((id) => npc[id]),
+        ...(book.river?.visitors ?? []).map((id) => npc[id]),
+        ...(book.gates ? guests.map((id) => npc[id]) : []),
+      ]
     : C.npcs;
   const shops = book ? [...C.shops, bazaar] : C.shops;
   check(
@@ -220,11 +248,13 @@ export function migrateSave(raw: unknown, target = 1) {
           s.actors[n.id]?.id === n.id &&
           s.actors[n.id].templateId === n.id &&
           s.actors[n.id].name ===
-            (residents.includes(n.id)
-              ? portrait(s.worldSeed, n.id).name
-              : n.name) &&
+            (successor(s, n.id) ||
+              (residents.includes(n.id)
+                ? portrait(s.worldSeed, n.id).name
+                : n.name)) &&
           (n.hostile || s.actors[n.id].alive) &&
-          (wanderers.includes(n.id) ||
+          (book?.river?.visitors.includes(n.id) ||
+            wanderers.includes(n.id) ||
             loc[s.actors[n.id].locationId]?.npcIds.includes(n.id)) &&
           s.npcStates[n.id]?.actorId === n.id &&
           s.actors[n.id].locationId === s.npcStates[n.id].logicLocationId,
@@ -235,7 +265,7 @@ export function migrateSave(raw: unknown, target = 1) {
   const world = map(s);
   let legacy: ReturnType<typeof map> | undefined;
   const validCell = (x: number, z: number) =>
-    world.walkable(x, z) ||
+    world.legacyCell(x, z) ||
     (!!book &&
       !book.atlas &&
       !book.destination &&
@@ -274,7 +304,7 @@ export function migrateSave(raw: unknown, target = 1) {
     for (const [id, x] of Object.entries(v.arts))
       check(
         x.level <= art[id]?.levelGate &&
-          x.xp < (x.level === 100 ? 1 : need(x.level)),
+          x.xp < (x.level === 100 ? 1 : (s.book?.study ? cost : need)(x.level)),
         "武學進度錯誤",
       );
     check(
@@ -381,7 +411,8 @@ export function migrateSave(raw: unknown, target = 1) {
       !b &&
         loc[p.locationId].safe &&
         !s.movement[p.id] &&
-        a.rulesVersion === 1 &&
+        a.rulesVersion === s.rulesVersion &&
+        (!s.book?.study || !id || !a.carry) &&
         (a.kind === "training"
           ? id && p.arts[id] && a.maxDurationMs === R.training.capMs
           : id === null && a.maxDurationMs === R.training.meditationCapMs) &&
@@ -391,26 +422,28 @@ export function migrateSave(raw: unknown, target = 1) {
     );
   }
   if (b) {
+    const now = book?.river?.road
+      ? b.startedTick + book.river.road.ticks
+      : s.activeTick;
     const e = s.actors[b.actorIds[1]];
     check(
       b.actorIds[0] === p.id &&
         e?.alive &&
         e.locationId === p.locationId &&
-        (b.mode === "spar"
-          ? e.hp > 1 &&
-            p.hp > 1 &&
-            ["both", "spar"].includes(loc[p.locationId].allowedCombatMode)
-          : npc[e.id].hostile &&
-            loc[p.locationId].allowedCombatMode === "both") &&
+        (book?.river?.duel?.id === e.id ||
+          allowsCombat(p.locationId, b.mode)) &&
+        (b.mode === "spar" ? e.hp > 1 && p.hp > 1 : npc[e.id].hostile) &&
         b.rewardStatus === (b.mode === "fight" ? "pending" : "none") &&
         tSafe(s.activeTick, b.startedTick, R.combat.battleTimeoutTicks) &&
         (b.stateByActor[p.id] !== "retreat" ||
-          b.retreatDeadlineByActor[p.id] > s.activeTick) &&
+          b.retreatDeadlineByActor[p.id] > now) &&
         b.startedTick <= s.activeTick &&
         b.actorIds.every(
           (id) =>
             b.cooldowns[id] &&
-            Object.keys(b.cooldowns[id]).every((k) => move[k]) &&
+            Object.keys(b.cooldowns[id]).every(
+              (k) => move[k] || (book?.river?.road && k === "beat"),
+            ) &&
             b.stateByActor[id] &&
             b.approachDeadlineByActor[id] !== undefined &&
             b.practiceGainByActor[id] !== undefined,
@@ -438,14 +471,14 @@ export function migrateSave(raw: unknown, target = 1) {
           q.hitBitmap < 2 ** m.impactOffsetsTicks.length &&
           q.actorId !== q.targetId &&
           [q.actorId, q.targetId].every((id) => b.actorIds.includes(id)) &&
-          q.startTick <= s.activeTick &&
-          q.recoveryEndTick > s.activeTick &&
+          q.startTick <= now &&
+          q.recoveryEndTick > now &&
           q.paidMp === m.mpCost &&
           q.hitTicks.length === m.impactOffsetsTicks.length &&
           q.hitTicks.every(
             (v, i) =>
               v === m.impactOffsetsTicks[i] + q.startTick &&
-              Boolean(q.hitBitmap & (1 << i)) === v <= s.activeTick,
+              Boolean(q.hitBitmap & (1 << i)) === v <= now,
           ) &&
           q.recoveryEndTick === q.hitTicks.at(-1)! + m.recoveryTicks,
         "戰鬥排程錯誤",
@@ -546,7 +579,8 @@ export async function openStore() {
     });
   }
   // Capture the payload before hashing. A stale writer may not rotate the backup.
-  async function commit(s: GameSave, expected: number) {
+  async function commit(s: GameSave, expected: number, backup?: GameSave) {
+    const original = backup ? await pack(backup) : null;
     const payload = migrateSave({ ...s, revision: expected + 1 });
     const entry = await pack(payload);
     await new Promise<void>((resolve, reject) => {
@@ -561,6 +595,17 @@ export async function openStore() {
         if ((old?.payload.revision ?? 0) !== expected) {
           tx.abort();
           return;
+        }
+        if (original) {
+          if (backup?.book?.river?.road) store.put(original, "pre54");
+          else if (backup?.book?.river?.change) store.put(original, "pre53");
+          else if (backup?.book?.river) store.put(original, "pre52");
+          else if (backup?.rulesVersion === 5) store.put(original, "pre51");
+          if (!backup?.book?.study?.edition)
+            store.put(
+              original,
+              backup?.rulesVersion === 5 ? "preRC2" : "preP5",
+            );
         }
         if (old) store.put(old, "previous");
         store.put(entry, "current");

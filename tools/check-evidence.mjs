@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 const text = (file) => readFileSync(file, "utf8");
 for (const path of [
   "README.md",
+  ...["01", "02", "03", "RC2", "PROGRESS"].map((f) => "docs/p5/" + f + ".md"),
   ...readdirSync("docs")
     .filter((f) => f.endsWith(".md"))
     .map((f) => "docs/" + f),
@@ -39,8 +40,84 @@ assert.equal(
 );
 assert.match(text(latest + "street.txt"), /PASS locate and approach crane/);
 assert.match(text(latest + "handset.txt"), /first page held/);
-const version = JSON.parse(text("package.json")).gameVersion;
-const report = text(latest + "size.txt");
+// Old Pages records must still agree with the RC10 edition they shipped.
+const version = "P4 RC10";
+const candidate = "docs/p5/3/";
+const edition = "P5.0 RC1";
+const review = "docs/p5/rc2/";
+const release = JSON.parse(text("package.json")).gameVersion;
+const log = (name) => text(review + name + ".txt");
+assert.equal(
+  log("package").split("PASS five menu controls and offline edition " + release)
+    .length - 1,
+  4,
+);
+assert.match(log("package"), /PASS cached play/);
+assert.match(log("test"), /fail 0/);
+assert.match(log("browser"), /PASS offline journey/);
+for (const rc of ["RC1", "RC6", "RC7", "RC10"])
+  assert.ok(log(rc).includes("to " + release + " retained character"));
+for (const mode of ["map", "bag", "pace", "trial"])
+  for (const dims of ["390 844", "1440 900", "3440 1440"])
+    assert.ok(
+      log(mode + "-ui").includes(
+        "PASS " + (mode === "map" ? "atlas" : mode) + " " + dims,
+      ),
+    );
+for (const mode of ["all", "single", "gear"]) {
+  const rows = text(review + mode + ".csv")
+    .trim()
+    .split("\n")
+    .slice(1);
+  assert.equal(rows.length, 12);
+  for (const row of rows) {
+    const fields = row.split(",");
+    assert.equal(fields[4], "1000");
+    if (mode === "all")
+      assert.ok(
+        text("docs/p5-input/rc2/trials.csv").includes(
+          "70-55-135," + fields.slice(1, 5).join(","),
+        ),
+      );
+  }
+}
+console.log(
+  "PASS",
+  release,
+  "upgrades, offline archive, 3 viewports, 36000 trials",
+);
+const fix = (name) => log("combat/" + name);
+assert.match(fix("before"), /REPRO 回聲洞交手/);
+assert.match(fix("after"), /PASS 回聲洞戰中重開/);
+assert.match(fix("test"), /fail 0/);
+assert.match(fix("browser"), /PASS offline journey/);
+assert.match(fix("package"), /PASS cached play/);
+const report = fix("size");
+const current = (name) => text(candidate + name + ".txt");
+assert.equal(
+  current("package").split(
+    "PASS five menu controls and offline edition " + edition,
+  ).length - 1,
+  4,
+);
+assert.match(current("package"), /PASS cached play/);
+for (const rc of ["RC6", "RC7"])
+  assert.ok(current(rc).includes("to " + edition + " retained character"));
+for (const name of ["scenes", "desktop-scenes", "gallery"])
+  assert.equal(current(name).match(/^PASS /gm)?.length, 9);
+for (const name of ["trip", "desktop"])
+  assert.equal(current(name).match(/^PASS return/gm)?.length, 3);
+assert.equal(current("defeats").match(/^PASS /gm)?.length, 6);
+assert.match(current("test"), /fail 0/);
+assert.match(current("browser"), /PASS offline journey/);
+assert.equal(current("street").match(/PASS dimensions/g)?.length, 9);
+assert.match(current("pace"), /PASS timed reading/);
+assert.match(current("return"), /PASS reopened via 江湖/);
+console.log(
+  "PASS",
+  edition,
+  "local archive, upgrades, 18 locations, 9 commissions, two paths and trials",
+);
 for (const name of ["pages", "package"]) {
   const result = text(latest + name + ".txt");
   assert.equal(
@@ -183,9 +260,7 @@ for (const folder of [proof, scroll]) {
 const archive = process.argv[2];
 if (archive) {
   const zip = readFileSync(archive);
-  const [, size, hash] = text(latest + "archive.txt")
-    .trim()
-    .split(" ");
+  const [, size, hash] = fix("archive").trim().split(" ");
   assert.equal(zip.length, Number(size));
   assert.equal(createHash("sha256").update(zip).digest("hex"), hash);
 }

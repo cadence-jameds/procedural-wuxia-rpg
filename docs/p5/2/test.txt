@@ -1,0 +1,90 @@
+
+> test
+> python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs
+
+test_clock (__main__.Contract.test_clock) ... ok
+test_combat_frozen (__main__.Contract.test_combat_frozen) ... ok
+test_damage (__main__.Contract.test_damage) ... ok
+test_event (__main__.Contract.test_event) ... ok
+test_events_long (__main__.Contract.test_events_long) ... ok
+test_hp_example (__main__.Contract.test_hp_example) ... ok
+test_idle (__main__.Contract.test_idle) ... ok
+test_invalid (__main__.Contract.test_invalid) ... ok
+test_meditation (__main__.Contract.test_meditation) ... ok
+test_partition (__main__.Contract.test_partition) ... ok
+test_prng (__main__.Contract.test_prng) ... ok
+test_reject_invalid_refs (__main__.Contract.test_reject_invalid_refs) ... ok
+test_schema (__main__.Contract.test_schema) ... ok
+test_stats (__main__.Contract.test_stats) ... ok
+test_training (__main__.Contract.test_training) ... ok
+test_training_cap (__main__.Contract.test_training_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.488s
+
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+✔ RC guide follows orders and transmission without modifying the book (10.274224ms)
+✔ RC assessment checks master, HP, battle identity and once per active day through save & reload (76.830219ms)
+✔ C1 structure and registries (10.928117ms)
+✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (17.118709ms)
+✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (6.618351ms)
+✔ T06 legal fallback and rejection (0.779981ms)
+✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (14.609853ms)
+✔ T02 opened chest stays empty on return (84.949459ms)
+✔ T18 full bag preserves pending quest and victory drop until enough space exists (8.322113ms)
+✔ C1 ordered inputs, passive growth and explicit realm confirmation (2.650863ms)
+✔ 十八區306條路線及三門往返、二十七物與重入 晴江 (499.910831ms)
+✔ 十八區306條路線及三門往返、二十七物與重入 寒宵 (412.040052ms)
+✔ 三門陣心逐站實走、無回彈、拒絕遠端調查與假足跡 (269.462209ms)
+✔ T04,T08,T25 v1 vectors and saturation (3.338512ms)
+✔ C1 offline projection + summary idle (1.492654ms)
+✔ C1 offline projection + summary meditation (2.307822ms)
+✔ C1 offline projection + summary training (3.502675ms)
+✔ C1 offline projection + summary rollback (0.944495ms)
+✔ C1 offline projection + summary events5h (1.211952ms)
+✔ T12–15 segmentation, bounded expiry and no inventory mutations (143.150653ms)
+✔ J1 100 seeds, each northern anchor reachable, cave exits stable and varied (3469.721617ms)
+✔ J4 J7 deterministic autonomous simulation and v1 migration, no offline actor simulation (111.161121ms)
+✔ J2 J3 J5 J6 澄江社 apprenticeship, letters and chain casts (83.565226ms)
+✔ J2 J3 J5 J6 葦渡門 apprenticeship, letters and chain casts (46.217155ms)
+✔ J2 J3 J5 J6 照雪莊 apprenticeship, letters and chain casts (44.460678ms)
+✔ J5 J6 no resale profit, bounded chain, actual trial and one relic (118.943067ms)
+✔ 九地經陣紋抵達，舊路徑取消，沒有跳時或領賞 (208.750024ms)
+✔ 地名、舊版世界、閉關、打坐與交手限制 (12.740627ms)
+✔ 巡行可存讀、可停談、離線不走路，九地接引人不離交談範圍 (110.640203ms)
+✔ 十一招、拂塵三式及穿柳二擊各有不同定勢，收招回復 (1.278932ms)
+✔ 十對傳送點雙向靠近、穩定落地與區域隔離 (170.763097ms)
+✔ 多站保存與停止，離線不代走，拒絕未登錄目的地 (50.9259ms)
+✔ 舊路中途存檔校驗後安全返回，擴大可走範圍 (23.585741ms)
+✔ 舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑 (34.724249ms)
+✔ 九區各有比例與輪廓，兩軸各為 30 至 120 公尺，邊界隔離 (275.518466ms)
+✔ 九區從長軸兩端引路回中心，行至半途重載，經過其他陣心不停靠 (358.057884ms)
+✔ 北境三名遊俠分住不同聚落，舊檔同地也分散 (10.225918ms)
+✔ RC9 界外舊存檔與跨區路線遷移，拒絕偽造的新界外位置 (34.847818ms)
+state+events b8a5ede79c35fcbae52b46c96c09eabc358d4a26cd53b720ed0c1ef8d4974bfb
+✔ T01 headless replay under synthetic frame schedules (125.072492ms)
+✔ T06 T07 T11 all registered moves, guard break and cancelled retreat; force friendly cooldowns only in fixture (116.889853ms)
+✔ T06 illegal blade, protected zone, locked move, insufficient MP (1.059316ms)
+✔ T23 read-only news, expiry deferred for master, accepted quest survives (7.921275ms)
+✔ T17 round trip, corrupted bytes, unknown versions and malformed references (40.320251ms)
+✔ B 逐列核對開發包 99 組門檻、速率、請教 (6.043982ms)
+✔ 藥泉谷 Lv28 餘85.097084，50ms 前景、480段與離線相同且不重領 (715.159875ms)
+✔ 滿級、分數邊界、升級前使用舊時計 (13.386401ms)
+✔ 近身請教、潛能不足不扣及上限 (4.021503ms)
+✔ 交手中舊規則、終局後一次遷移 (11.77166ms)
+✔ 戰鬥快照、攻守各一次、兩種首勝獨立與跨日 (5.561723ms)
+✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (4937.237693ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7837.789379
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

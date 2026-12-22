@@ -31,6 +31,7 @@ try {
   const visit = async (id, name) => {
     await p.locator("#compass").tap();
     await p.locator('[data-dest="loc.' + id + '"] text').tap();
+    await tap("travel:loc." + id);
     await p.locator("#where").filter({ hasText: name }).waitFor();
     await p.waitForTimeout(2800);
     await snap(id === "school" ? "arena" : id);
@@ -40,6 +41,8 @@ try {
   await visit("school", "雲松武館");
   await tap("npc:npc.master");
   await tap("battle:spar");
+  // Live is now the default. Exercise the explicit slow-reading control.
+  await p.locator("#log .pace").tap();
   await p.locator(".duel #enemy").waitFor();
   const feed = p.locator("#log div");
   assert.equal(await p.locator("nav").isVisible(), false);

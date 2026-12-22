@@ -1,3 +1,6 @@
+import { flourishes } from "./flourish.ts";
+import { techniques } from "../content/scrolls.ts";
+import { extraMoves } from "../content/jiang.ts";
 // Keyframes in model space. The simulation is the sole source of impact times.
 // step, elevation, sink, lean, turn (rad), front knee, hand x/y, blade pitch,
 // trailing hand x/y. Hand offsets are relative to the shoulder.
@@ -112,7 +115,9 @@ export function pose(id: string, progress: number, age?: number, index = 0) {
       t >= 1 ? b[i] : v + (b[i] - v) * t * t * (3 - 2 * t),
     ) as Frame;
   const u = Math.max(0, Math.min(1, progress));
-  const ready = blend(rest, f.gather, Math.min(1, u / 0.52));
+  const brush = flourishes[id],
+    start = brush?.launch ?? 0.55;
+  const ready = blend(rest, f.gather, Math.min(1, u / (start - 0.09)));
   const strike: Frame =
     id === "move.willow" && index === 1
       ? [0.47, 0, 0.31, 0.42, 0.1, 0, 0.82, -0.11, -0.08, -0.61, 0.22]
@@ -121,9 +126,41 @@ export function pose(id: string, progress: number, age?: number, index = 0) {
     age === undefined ? 0 : Math.min(1, Math.max(0, (age - 55) / 320));
   const hit =
     age === undefined && u < 1
-      ? blend(ready, strike, Math.max(0, (u - 0.56) / 0.44))
+      ? blend(
+          ready,
+          strike,
+          Math.pow(
+            Math.max(0, (u - start) / (1 - start)),
+            brush?.fist ? 1.8 : brush?.sword ? 1.14 : 0.81,
+          ),
+        )
       : strike;
   const frame = blend(hit, rest, settle);
+  if (brush) {
+    // A shoulder-led turn followed by the wrist; reverse the arc on recovery.
+    const wave =
+      age === undefined && u < 1
+        ? Math.sin(Math.PI * Math.max(0, (u - start) / (1 - start)))
+        : settle === 1
+          ? 0
+          : -Math.sin(Math.PI * settle) * 0.41;
+    const axis = brush.bend * wave;
+    const lift = "挑托翻".includes(brush.verb);
+    const drive = "推刺沉劈".includes(brush.verb);
+    frame[3] += wave * (drive ? 0.13 : -0.05);
+    frame[2] += wave * (lift ? 0.13 : 0.034);
+    frame[0] += wave * (brush.power ? 0.115 : 0.049);
+    frame[4] += (drive ? 0.29 : 0.52) * axis;
+    if (brush.verb === "橫" || brush.verb === "掃") frame[10] += 0.31 * wave;
+    if (lift) frame[9] -= 0.19 * wave;
+    frame[7] -= 0.26 * axis;
+    if (brush.sword) frame[8] -= 0.73 * axis;
+    if (brush.fist) {
+      frame[3] += 0.18 * wave;
+      frame[2] += 0.091 * wave;
+    }
+    if (brush.verb === "回" || brush.verb === "旋") frame[9] -= 0.28 * wave;
+  }
   // Pull the sword back for the second stab.
   if (id === "move.willow" && age !== undefined && !index && age < 200) {
     const pull = Math.sin((Math.PI * age) / 200);
@@ -185,6 +222,7 @@ export function trail(
     }
   }
   const out = d + 0.72 + t * 0.65;
+  id = traces[id] ?? id;
   switch (id) {
     case "dust.low":
       sweep(-0.75, 0.15, d * 0.28, 1.14, out, h + 0.14, 0.16);
@@ -318,4 +356,67 @@ export function trail(
     if ((damage || guard) && j % 2 === 0)
       sweep(d, h, (x + d) * 0.5, (y + h) * 0.5, x, y, 0.042);
   }
+}
+const traces: Record<string, string> = {};
+for (const [id, effect] of Object.entries(extraMoves)) {
+  const family = +id.slice(-3, -2),
+    sword = family === 1 || id.startsWith("move.j31");
+  traces[id] = (
+    sword
+      ? ["move.wind", "move.willow", "move.cloud", "move.reed.return"]
+      : ["move.dust", "move.stone", "move.tide", "move.plum.return"]
+  )[+id.slice(-1)];
+  forms[id] = {
+    ...forms[traces[id]],
+    verse:
+      [
+        "踏浪沉肩，掌風一波接著一波",
+        "劍尖顫如秋葦，擦著衣角掠過",
+        "旋身如飛雪，袖中忽探一掌",
+        sword ? "回鋒藏在肘後，劍影驟長" : "墊步鑽進空門，斜肩撞去",
+      ][family] + (effect.includes("連擊") ? "，後招緊隨" : ""),
+  };
+}
+
+for (const [id, t] of Object.entries(techniques)) {
+  traces[id] = t.trace;
+  forms[id] = { ...forms[t.trace], verse: t.verse };
+}
+
+// Make copies so related movements never mutate one another.
+for (const [id, b] of Object.entries(flourishes)) {
+  const f = forms[id],
+    gather: Frame = [...f.gather],
+    release: Frame = [...f.release];
+  if (b.fist) {
+    gather[2] += 0.19;
+    gather[6] = 0.14;
+    gather[4] -= 0.57;
+    release[6] = 0.82;
+    release[3] = 0.31;
+  }
+  if (b.verb === "劈") {
+    gather[7] = 0.72;
+    release[7] = -0.38;
+  }
+  if (b.verb === "刺") {
+    gather[6] = 0.11;
+    release[3] = 0.38;
+    release[6] = 0.86;
+  }
+  if (b.verb === "橫" || b.verb === "掃") gather[4] -= 0.55;
+  gather[4] += b.bend * 0.22;
+  gather[7] -= 0.09 * b.bend;
+  release[0] += (b.i % 4) * 0.039;
+  release[1] += ["翻", "挑", "托"].includes(b.verb) ? 0.16 : 0;
+  release[2] += b.verb === "沉" ? 0.1 : 0;
+  release[4] += b.bend * 0.12;
+  release[6] += ((b.n % 11) - 5) * 0.019;
+  release[7] += b.bend * 0.101;
+  if (b.sword) release[8] = b.verb === "刺" ? 0.03 : b.bend * 0.57;
+  if (b.verb === "合" || id.includes("j01")) {
+    release[9] = release[6] * 0.85;
+    release[10] = release[7] - 0.17;
+  }
+  forms[id] = { ...f, gather, release, ink: b.shade };
 }

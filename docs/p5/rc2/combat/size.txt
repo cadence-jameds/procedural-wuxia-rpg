@@ -1,0 +1,18 @@
+Source bytes 402037 runtime JSON bytes 163040
+dist/index.html 1605 742 551 92a91f1035276506beb38d53d34a33f17e933857b4d1d5be8cb8f87368a41272
+dist/sw.js 702 420 346 63d8ed65cdce8005c4d2c416c6c6b80db455d47d58bd5e70d0b043d40a98bd66
+dist/assets/index-BuscEiBH.js 269045 96169 79160 9104163293819500c82ae71f8d2089956859759fb689e4cf5f930c39f9878348
+dist/assets/index-DtEY21Nn.css 21519 6615 5887 94807c62a6dca7744cd73bbc004336b23347cb918e7717f1b8b01cd4344fabb4
+Build bytes raw / gzip / Brotli 292871 103946 85944
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 31112 validate + SHA ms 31.116 journal 0
+10 active hours envelope bytes 35557 validate + SHA ms 7.569 journal 5
+1006 events envelope bytes 100623 validate + SHA ms 12.928 journal 200
+30-day catch-up n=100 ms median / max 1.529 3.183

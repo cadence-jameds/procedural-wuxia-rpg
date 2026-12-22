@@ -1,0 +1,150 @@
+=== ci-final ===
+added 16 packages in 1s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+=== tests-final ===
+Ran 16 tests in 0.553s
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+ℹ tests 109
+ℹ suites 0
+ℹ pass 109
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19335.410929
+=== lastbuild ===
+> build
+> tsc && vite build && node tools/cache.mjs
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 58 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.61 kB │ gzip:   0.74 kB
+dist/assets/index-xruP1ypW.css   28.90 kB │ gzip:   8.53 kB
+dist/assets/index-lOjDzR5P.js   342.85 kB │ gzip: 128.78 kB
+✓ built in 983ms
+=== regression ===
+> browser
+> node tests/browser.mjs
+Chromium 156.0.8078.79 { shaderMs: '53.00', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Arrived 雲松武館 · 晨
+Arrived 青溪村 · 晨
+Arrived 聽竹林 · 晨
+Arrived 雲松武館 · 晨
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory
+=== follow2 ===
+390 { top: 8, gap: 0, n: 7 }
+390 { top: 69, gap: 0, n: 9 }
+停捲、最新、放大、終局 390 { top: 533, gap: 0, n: 26 }
+1440 { top: 9, gap: 0, n: 7 }
+1440 { top: 81, gap: 0, n: 9 }
+停捲、最新、放大、終局 1440 { top: 799, gap: 0, n: 38 }
+=== reading ===
+PASS controls 320 640
+PASS controls 800 360
+PASS landscape automatic reading and pause
+=== slow ===
+PASS timed reading, hold and resume 34 90
+PASS post-battle reading and jump to final result
+=== routes-final ===
+PASS 306 routes by actual movement 18237 ticks
+=== play ===
+PASS 390
+PASS 1440
+PASS 3440
+PASS 360
+PASS 430
+PASS 820
+PASS 1920
+=== enc ===
+PASS field
+PASS people
+PASS teacher
+=== home3 ===
+390 4174 2013.2000000029802
+390 4173 1575
+1440 4174 2278.2999999970198
+1440 4173 1565.699999988079
+3440 4174 2551.9000000059605
+3440 4173 2324.3999999910593
+360 4174 860.2999999970198
+360 4173 923.5
+412 4174 1043.2000000029802
+412 4173 812.2000000029802
+768 4174 2005.7999999970198
+768 4173 1545.8999999910593
+1366 4174 2897.2999999970198
+1366 4173 1771.7999999970198
+430 4174 1055
+430 4173 797.7000000029802
+820 4174 1726
+820 4173 927.2000000029802
+1920 4174 2101.8999999910593
+1920 4173 1480.2000000029802
+=== RC1 ===
+RC1 loc.qingxi {
+RC1 rollback clock, carried fraction { 'art.palm': 61807400 } RC2 {
+PASS Pages RC1 bb47049 to P5.1 RC1 retained character, offline version and 臂力, 1 cache, 0 images
+=== RC2 ===
+RC2 loc.market accepted
+PASS Pages RC2 be83a61 to P5.1 RC1 retained character, offline version and 臂力, 1 cache, 0 images
+=== RC3 ===
+RC3 loc.market accepted
+PASS Pages RC3 f73b7c4 to P5.1 RC1 retained character, offline version and 臂力, 1 cache, 0 images
+=== music ===
+PASS sound on by default, mute, gesture, 5 volumes, blur/focus and persistence
+=== long-final ===
+0 0 alive 31 stock [ 4, 15 ] champions [ '', '', '' ] bytes 34352 sec 0
+30 720000 alive 31 stock [ 7, 15 ] champions [ 'p5.tidecourt.host', 'p5.reedhall.guest', 'p5.plumcourt.guest' ] bytes 40298 sec 5
+100 2400000 alive 31 stock [ 10, 15 ] champions [ 'npc.tide', 'p5.reedcourt.guest', 'p5.plumcourt.guest' ] bytes 43872 sec 17
+365 8760000 alive 31 stock [ 10, 15 ] champions [ 'p5.tidehall.guest', 'p5.reedcourt.guest', 'p5.plumcourt.host' ] bytes 61648 sec 63
+=== pkg ===
+Chromium 156.0.8078.79 first menu visible 1014 ms
+Service worker at http://127.0.0.1:4193/sw.js
+390 844 PASS five menu controls and offline edition P5.1 RC1
+820 1180 PASS five menu controls and offline edition P5.1 RC1
+800 360 PASS five menu controls and offline edition P5.1 RC1
+1280 800 PASS five menu controls and offline edition P5.1 RC1
+PASS cached play, allocation feedback, reopen, map, name
+=== size2 ===
+Source bytes 540094 runtime JSON bytes 163041
+dist/index.html 1605 742 556 054e731ccec9605d4e8a6ee2c0e46bc297199ed7f172a1a096e55a45487aff45
+dist/sw.js 702 419 350 5fc1ba77cf789a0bdc4081e35d9c44f1c75f82bdac065d1424e82ce60870317a
+dist/assets/index-lOjDzR5P.js 342853 128776 106191 66866255671231e9f86c9d5c143a78180695f593a49066a2c6fb05bbccab1fcd
+dist/assets/index-xruP1ypW.css 28896 8529 7628 c729bacbb9b2a84cb4f8137f87383a0e0b7d50085a9fc69f085910aa1ead9160
+Build bytes raw / gzip / Brotli 374056 138466 114725
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 34283 validate + SHA ms 92.784 journal 0
+10 active hours envelope bytes 38784 validate + SHA ms 4.351 journal 5
+1006 events envelope bytes 103850 validate + SHA ms 8.077 journal 200
+30-day catch-up n=100 ms median / max 1.042 19.423
+=== perf ===
+RC3 0 167.7 132.5 5053396
+RC1 0 116.6 60.1 6710596
+RC1 1 143.9 78.9 6913412
+RC3 1 110.4 74.4 6008988
+RC3 2 90.3 94.3 5036672
+RC1 2 120.1 119.0 6275232
+RC1 3 182.2 78.3 5742804
+RC3 3 194.3 133.9 5603156
+RC3 4 203.2 143.5 4288128
+RC1 4 131.0 57.6 5408012
+RC1 5 125.1 109.7 4681292
+RC3 5 120.5 92.3 5868420
+RC3 median loadMs mapTwoFramesMs usedHeapBytes [ 144.1, 113.4, 5328276 ]
+RC1 median loadMs mapTwoFramesMs usedHeapBytes [ 128, 78.6, 6009018 ]
+=== package ===
+Qingxi-P5.1-RC1.zip 139321 ea36ccb53271dea106c8fde37e7185371f7e8b7cbee6fa189c83c02085bc39b6

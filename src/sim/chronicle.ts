@@ -1,9 +1,12 @@
+import { cost, potential } from "./study.ts";
 import {
   lodging,
   guideTo,
   advance,
   settleLegacyRoutes,
 } from "../world/portals.ts";
+import { rememberBond } from "./bonds.ts";
+import { log } from "./school.ts";
 import { art, loc, npc, check, fresh, R } from "../content/data.ts";
 import {
   north,
@@ -204,6 +207,7 @@ export function living(s: GameSave, talking?: string) {
         skill.xp,
         90 + (n % 90),
         45,
+        s.book?.study ? cost : undefined,
       );
       letter(
         s,
@@ -285,8 +289,13 @@ export function inspect(s: GameSave, code: string) {
       c = clans.find((x) => x.teacher === id);
     check(c && !b.teacher, "已有師承");
     nearby(id);
+    check(!b.river?.halls[clans.indexOf(c)].hostile, "先在恩怨簿中賑濟贖罪");
     b.teacher = id;
-    p.relationships[id] = 10;
+    p.relationships[id] = Math.max(10, p.relationships[id] ?? 0);
+    if (b.river) {
+      rememberBond(s, id, "入門", 2);
+      log(s, "拜入" + c.name + "，師承" + s.actors[id].name);
+    }
     if (!p.arts["art.breath"]) p.arts["art.breath"] = { level: 1, xp: 0 };
     if (c.weapon && !p.arts["art.sword"])
       p.arts["art.sword"] = { level: 1, xp: 0 };
@@ -306,7 +315,7 @@ export function inspect(s: GameSave, code: string) {
     const c = clans.find((x) => x.teacher === b.teacher);
     check(c && !b.heir && b.stage >= 2, "先拜師並完成兩封急信");
     nearby(c.teacher);
-    p.arts["art." + c.id] = { level: 1, xp: 0 };
+    p.arts["art." + c.id] ??= { level: 1, xp: 0 };
     b.heir = true;
     letter(s, c.name + "將" + c.style + "傳給了你。");
     return;
@@ -337,6 +346,7 @@ export function inspect(s: GameSave, code: string) {
     inv.silver += job.fee;
     b.job = "idle";
     b.stage++;
+    potential(s, 3);
     if (b.teacher)
       p.relationships[b.teacher] = bound(p.relationships[b.teacher] + 5);
     letter(s, "你回覆了第" + b.stage + "封急信，獲銀 " + job.fee + " 兩。");

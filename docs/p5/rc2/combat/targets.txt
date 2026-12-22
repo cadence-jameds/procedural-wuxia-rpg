@@ -1,0 +1,27 @@
+✔ 戰中存讀及勝敗撤退 npc.ridge (199.48ms)
+✔ 戰中存讀及勝敗撤退 npc.cavern (79.063372ms)
+✔ 戰中存讀及勝敗撤退 npc.summit (90.076855ms)
+✔ 戰中存讀及勝敗撤退 npc.bandit (67.318808ms)
+✔ 戰中存讀及勝敗撤退 npc.master (56.658179ms)
+✔ 戰中存讀及勝敗撤退 npc.reed (86.961069ms)
+✔ 戰中存讀及勝敗撤退 npc.tide (70.589063ms)
+✔ 戰中存讀及勝敗撤退 npc.plum (68.565731ms)
+✔ 戰中存讀及勝敗撤退 npc.crane (63.384455ms)
+✔ 戰中存讀及勝敗撤退 npc.sparrow (74.906096ms)
+✔ 戰中存讀及勝敗撤退 npc.heron (58.721941ms)
+✔ 戰中存讀及勝敗撤退 p5.tidecourt.guest (57.339028ms)
+✔ 戰中存讀及勝敗撤退 p5.tidewild.guest (58.903213ms)
+✔ 戰中存讀及勝敗撤退 p5.reedcourt.guest (63.877376ms)
+✔ 戰中存讀及勝敗撤退 p5.reedwild.guest (82.451807ms)
+✔ 戰中存讀及勝敗撤退 p5.plumcourt.guest (59.703822ms)
+✔ 戰中存讀及勝敗撤退 p5.plumwild.guest (122.844624ms)
+✔ 交手與切磋地區不可互換存檔模式 (13.359852ms)
+✔ 藥泉谷退路受阻後恢復切磋，仍可存讀 (51.592871ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1694.033664

@@ -1,3 +1,6 @@
+import { cliff } from "./crags.ts";
+import { stain } from "./mineral.ts";
+import { issue } from "../chapters.ts";
 import { brushes, paper } from "./ink.ts";
 import { traveller } from "./traveller.ts";
 import { bleed, mountains, pine } from "./shanshui.ts";
@@ -58,6 +61,15 @@ export function frontispiece(c: HTMLCanvasElement) {
   fog(l, 352 + drop * 0.7, 74);
   range(l, 624 + drop * 0.51, 385 - drop * 0.52, 0.37, Math.ceil(l / 185), 12);
   fog(l, 513 + drop * 0.55, 69);
+  for (let j = 0; j < 12; j++) {
+    const x = l * (0.54 + j * 0.046),
+      y = 533 + drop * 0.61 + Math.sin(j) * 29;
+    g.save();
+    g.globalAlpha = tall ? 0.28 : 0.46;
+    g.translate(x, y);
+    cliff(g, 340 + j, 158, 110 + ((j * 53) % 151), false, true);
+    g.restore();
+  }
   const foot = 624 + drop * 0.51;
   g.fillStyle = wash(
     foot - 105,
@@ -130,6 +142,14 @@ export function frontispiece(c: HTMLCanvasElement) {
       r(0.3, 1.3),
       j % 3 ? "#80786826" : "#ffffffa6",
     );
+  }
+  stain(g, l * 0.47, horizon + 124, l * 0.57, 164, "#6ca8a270");
+  if (!tall) {
+    birds(l * 0.46, 173, 0.81);
+    for (let i = 0; i < 3; i++)
+      at(65 + i * 93, 977 - i * 31, 1, () =>
+        cliff(g, 816 + i, 217, 311 - i * 53),
+      );
   }
   boat(l * (tall ? 0.185 : 0.286), horizon + 62, 0.78 * k);
   if (!tall)
@@ -221,8 +241,8 @@ export function frontispiece(c: HTMLCanvasElement) {
       g.strokeRect(1.8, 1.8, 16.4, 35.4);
       g.fillStyle = "#f6ebcf";
       g.font = "bold 15px serif";
-      g.fillText("卷", 2, 17);
-      g.fillText("壹", 2, 33);
+      g.fillText(issue.chapterSubtitle[0], 2, 17);
+      g.fillText(issue.chapterSubtitle[1], 2, 33);
     },
     0.052,
   );

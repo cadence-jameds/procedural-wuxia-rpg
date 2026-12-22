@@ -106,6 +106,10 @@ export const art = index(C.arts),
   npc = index(C.npcs),
   item = index(C.items),
   quest = index(C.quests);
+export function allowsCombat(locationId: string, mode: "spar" | "fight") {
+  const allowed = loc[locationId].allowedCombatMode;
+  return allowed === "both" || allowed === mode;
+}
 export function validateContent(c: Content) {
   check(
     valid(c, "Content") &&
@@ -222,3 +226,4 @@ export function validateContent(c: Content) {
     );
 }
 validateContent(C);
+export const moves51: typeof move = Object.create(move);
