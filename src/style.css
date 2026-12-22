@@ -2079,19 +2079,55 @@ dialog button {
   .front {
     justify-items: center;
   }
+  /* Keep the menu, announcement and edition in separate rows. */
+  #cover {
+    display: grid;
+    grid-template-rows: 29% minmax(0, 1fr) auto auto;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #cover .front {
+    grid-auto-rows: max-content;
+    position: relative;
+    grid-row: 2;
+    top: auto;
+    max-height: 100%;
+    align-self: start;
+    align-content: start;
+    min-height: 0;
+  }
+  #cover .edition {
+    position: relative;
+    grid-row: 4;
+    justify-self: end;
+    bottom: auto;
+    margin-top: 6px;
+  }
   #prologue {
-    right: auto;
-    left: 2%;
-    bottom: 4%;
-    width: 52%;
+    position: relative;
+    grid-row: 3;
+    inset: auto;
+    justify-self: center;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    width: min(92%, 340px);
     font-size: 14px;
     padding: 10px;
   }
   #prologue button {
     padding: 0 5px;
   }
-  #cover:has([data-act="continue"]) #prologue p {
+  #prologue strong {
     display: none;
+  }
+  #prologue p {
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: center;
+  }
+  @media (max-height: 730px) {
+    #prologue p { display: none; }
+    .front button { padding-block: 0; }
   }
 }
 #quick{position:absolute;right:10px;top:197px;display:grid;justify-items:end;gap:3px;z-index:2}
