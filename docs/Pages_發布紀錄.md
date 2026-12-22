@@ -4,8 +4,7 @@
 
 [遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 沿用原有網址與存檔。[Pages 工作流程](../.github/workflows/pages.yml) 只接受 `main` 的版本。先跑 `npm ci`、`npm test` 與 `npm run build:pages`，只發布 `dist-pages/procedural-wuxia-rpg/` 的遊戲檔案。第三方通知隨 HTML 快取。更新時先連網載入，再關閉同站所有遊戲分頁後開啟。請勿為了更新清掉網站資料。
 
-- 當 Pages 設為從分支發布時，`gh-pages` 只保存主線通過測試的靜態產物，禁止在此開發。自動流程會請求建置並核對發布的提交。
-- 當管理員把 Settings → Pages → Source 改成 GitHub Actions、在 Environments → github-pages 允許 `main` 後，同一工作流程會直接部署。請在 Actions 選「青溪行記 Pages」並從 `main` 執行，確認 deploy 成功後才移除舊發布分支。不要直接發布主線根目錄，該處是需要編譯的 TypeScript 原始碼。
+GitHub Pages 的來源為 GitHub Actions，部署環境只允許 `main`。測試通過後直接部署建置產物，無須網站分支。如需重新發布，可在 Actions 選「青溪行記 Pages」，從 `main` 執行 Run workflow。確認 build 與 deploy 都成功後，核對部署提交與主線版本。下方紀錄僅供歷史查閱。
 
 ## 歷史紀錄 · P4
 
