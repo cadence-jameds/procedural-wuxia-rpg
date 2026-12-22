@@ -1,5 +1,14 @@
 # 青溪行記 · GitHub Pages 發布紀錄
 
+## 現行版本 · P5.1 Art Edition RC3
+
+[遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 沿用原有網址與存檔。[Pages 工作流程](../.github/workflows/pages.yml) 只接受 `main` 的版本。先跑 `npm ci`、`npm test` 與 `npm run build:pages`，只發布 `dist-pages/procedural-wuxia-rpg/` 的遊戲檔案。第三方通知隨 HTML 快取。更新時先連網載入，再關閉同站所有遊戲分頁後開啟。請勿為了更新清掉網站資料。
+
+- 當 Pages 設為從分支發布時，`gh-pages` 只保存主線通過測試的靜態產物，禁止在此開發。自動流程會請求建置並核對發布的提交。
+- 當管理員把 Settings → Pages → Source 改成 GitHub Actions、在 Environments → github-pages 允許 `main` 後，同一工作流程會直接部署。請在 Actions 選「青溪行記 Pages」並從 `main` 執行，確認 deploy 成功後才移除舊發布分支。不要直接發布主線根目錄，該處是需要編譯的 TypeScript 原始碼。
+
+## 歷史紀錄 · P4
+
 [遊戲公開網址](https://cadence-jameds.github.io/procedural-wuxia-rpg/) 由 `gh-pages` 分支根目錄提供。初次發布為 P4 RC1，後續更新見 [RC2 畫卷版](P4_畫卷.md)、[RC3 程序水墨](P4_程序水墨.md)、[RC4 街巷與交手](P4_街巷與交手.md) 和 [RC5 傳送點](P4_傳送點.md)。GitHub Pages API 回報 HTTPS 已啟用，`pages build and deployment` 工作成功。原始開發分支仍是 `dev/p2-prototype`，`main` 沒有合併。
 
 Pages 使用 `/procedural-wuxia-rpg/` 作為 Vite 基底路徑。`sw.js` 在同一子目錄註冊，只快取該遊戲的首頁、CSS 和 JavaScript。RC3 重新開頁啟用後會清除先前含三張 WebP 的遊戲快取。瀏覽器存檔屬於目前網址，原本在本機網址的角色須先匯出，再從 Pages 匯入。
@@ -33,7 +42,7 @@ RC4 沿用同一子路徑。更新時請關閉所有遊戲分頁再重開，右�
 
 目前雲端執行環境對 `github.io` 的直接連線回覆代理 403，故此處沒有聲稱從公開網址完成瀏覽器實測。GitHub 回報 Pages 已建置，網站檔案與子目錄版本已核對。
 
-## 更新
+## P4 當時的手動更新方式（已停用）
 
 在開發分支先執行 `npm test` 與 `npm run build:pages`。將 `dist-pages/procedural-wuxia-rpg/` 的五個檔案複製到 `gh-pages` 分支根目錄，移除上一版專用的雜湊檔，核對建置目錄和發布內容一致。提交並推送後，查看 GitHub Pages 的部署工作。保留原始 `.nojekyll`。切換舊存檔或發布新版本前先匯出備份。
 

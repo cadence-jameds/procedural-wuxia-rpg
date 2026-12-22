@@ -1,3 +1,9 @@
+# 青溪行記開發流程
+
+- 最新版本以遠端 `main` 為準。新功能與修正從更新後的 `main` 開分支，PR 指向 `main`。舊版驗收文件的分支與發布限制僅描述當時狀態。
+- 合併前跑 `npm test`、`npm run build`、`npm run build:pages`，並依改動完成瀏覽器驗收。合併到 `main` 會觸發 Pages 流程，合併前須有發布授權。
+- 新增外部程式或素材須先確認權利並維護 `docs/SOURCES.md` 與 `THIRD_PARTY_NOTICES.txt`。歷史原型契約如下。
+
 # Codex：P2 技術原型工作指示
 
 - 先讀 `README.md`、`docs/P1_工程封口契約.md`、基線 P0-R3、P1-R1；本包對 P2 的補充細則優先於舊稿不明確之處。使用者定案優先於一切提案數值。

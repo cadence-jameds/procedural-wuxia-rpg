@@ -9,6 +9,12 @@ if (pages) {
   await build({ base, build: { outDir: out } });
   writeFileSync(out + ".nojekyll", "");
 }
+// Keep notices in both offline and Pages builds, inside the cached document.
+const notices = readFileSync("THIRD_PARTY_NOTICES.txt", "utf8").trim();
+if (notices.includes("--")) throw new Error("第三方聲明含有 HTML 註解分隔符");
+const html = out + "index.html";
+const page = readFileSync(html, "utf8").split("<!-- Qingxi notices\n")[0];
+writeFileSync(html, page.trimEnd() + "\n<!-- Qingxi notices\n" + notices + "\n-->\n");
 const files = [
   base + "index.html",
   ...readdirSync(out + "assets").map((f) => base + "assets/" + f),
