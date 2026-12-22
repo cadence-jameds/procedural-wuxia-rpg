@@ -1,0 +1,24 @@
+{
+  "name": "qingxi",
+  "gameVersion": "P5.1 Art Edition RC3",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node tools/cache.mjs",
+    "build:pages": "tsc && node tools/cache.mjs --pages",
+    "test": "python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs",
+    "types": "node tools/types.mjs",
+    "browser": "node tests/browser.mjs",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.2",
+    "typescript": "5.9",
+    "vite": "^7.3.8"
+  }
+}

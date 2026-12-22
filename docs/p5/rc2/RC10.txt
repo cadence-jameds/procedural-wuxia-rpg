@@ -1,0 +1,2 @@
+RC10 loc.market accepted
+PASS Pages RC10 cf5ad3d to P5.0 RC2 retained character, offline version and 臂力, 1 cache, 0 images

@@ -1,0 +1,33 @@
+初 澄江社 wins / 24 per foe 11/6/0 mean ticks 121 casts move.tide
+初 葦渡門 wins / 24 per foe 18/14/0 mean ticks 107 casts move.reed
+初 照雪莊 wins / 24 per foe 7/12/0 mean ticks 120 casts move.plum
+中 澄江社 wins / 24 per foe 24/23/17 mean ticks 88 casts move.tide,move.tide.return
+中 葦渡門 wins / 24 per foe 24/24/13 mean ticks 72 casts move.reed,move.reed.return
+中 照雪莊 wins / 24 per foe 22/24/14 mean ticks 83 casts move.plum,move.plum.return
+後 澄江社 wins / 24 per foe 24/24/24 mean ticks 55 casts move.tide,move.tide.return
+後 葦渡門 wins / 24 per foe 24/24/24 mean ticks 47 casts move.reed,move.reed.return
+後 照雪莊 wins / 24 per foe 24/24/24 mean ticks 54 casts move.plum,move.plum.return
+長 澄江社 wins / 24 per foe 24/24/24 mean ticks 42 casts move.tide,move.tide.return
+長 葦渡門 wins / 24 per foe 24/24/24 mean ticks 36 casts move.reed,move.reed.return
+長 照雪莊 wins / 24 per foe 24/24/24 mean ticks 41 casts move.plum,move.plum.return
+battles 864
+shop buy/sell [
+  [ 'item.sword', 20, 14 ],
+  [ 'item.herb', 5, 3 ],
+  [ 'item.coat', 12, 8 ],
+  [ 'item.jade', 32, 22 ],
+  [ 'item.sash', 38, 26 ]
+]
+12 letters total silver 148,144,140,144,148,144,140,144,148,144,144,148,144,140,144,148,144,140,144,148,148,144,140,144
+insight 10 school hours to gate (one external art) 6,61,321,936,2438
+insight 10 school hours to gate (one external art) 6,61,321,936,2438
+insight 16 school hours to gate (one external art) 6,56,296,864,2251
+10 active hours 18 letters { 'faction.school': 0, tide: 100, reed: 40, plum: 42 } bytes 17678
+730 days with 244 manually initiated sessions and repeated logins { level: 78, xp: 14744 } 200 83340
+PASS long simulation, no new inventory, no duplicate claims
+assessment realm 0 wins /24 11/12/10
+assessment realm 1 wins /24 10/12/10
+assessment realm 2 wins /24 13/15/12
+assessment realm 3 wins /24 12/15/12
+assessment realm 4 wins /24 10/16/8
+assessment realm 5 wins /24 8/12/6

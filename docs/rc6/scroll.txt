@@ -1,0 +1,4 @@
+PASS 1280 800 zero downloaded images, offline title, creation, village, 臂力, map
+PASS 390 844 zero downloaded images, offline title, creation, village, 臂力, map
+PASS 820 1180 zero downloaded images, offline title, creation, village, 臂力, map
+PASS 800 360 zero downloaded images, offline title, creation, village, 臂力, map

@@ -1,0 +1,23 @@
+RC1 loc.qingxi {
+  activityId: 'activity.23',
+  kind: 'training',
+  startWallMs: 1797168356416,
+  rateMilliPerSec: 180,
+  carry: 0,
+  targetArtId: 'art.palm',
+  maxDurationMs: 28800000,
+  elapsedEligibleMs: 3603196,
+  rulesVersion: 5
+}
+RC1 rollback clock, carried fraction { 'art.palm': 61933400 } RC2 {
+  activityId: 'activity.23',
+  kind: 'training',
+  startWallMs: 1797168356416,
+  rateMilliPerSec: 104,
+  carry: 0,
+  targetArtId: 'art.palm',
+  maxDurationMs: 28800000,
+  elapsedEligibleMs: 3603196,
+  rulesVersion: 5
+}
+PASS Pages RC1 bb47049 to P5.0 RC2 retained character, offline version and 臂力, 1 cache, 0 images

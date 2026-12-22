@@ -1,0 +1,13 @@
+PASS 390 澄江水寨 2 NPC 3 clues
+PASS 390 聽潮臺 2 NPC 3 clues
+PASS 390 怒濤崖 2 NPC 3 clues
+PASS return 澄江社
+PASS 390 葦渡山門 2 NPC 3 clues
+PASS 390 洗劍池 2 NPC 3 clues
+PASS 390 千葦迷林 2 NPC 3 clues
+PASS return 葦渡門
+PASS 390 照雪山莊 2 NPC 3 clues
+PASS 390 寒梅庭 2 NPC 3 clues
+PASS 390 雪嶺古道 2 NPC 3 clues
+PASS return 照雪莊
+PASS 390 persisted

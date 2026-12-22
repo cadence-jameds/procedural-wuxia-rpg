@@ -1,0 +1,10 @@
+Chromium 156.0.8078.79 first menu visible 633 ms
+Service worker at http://127.0.0.1:4968/procedural-wuxia-rpg/sw.js
+390 844 PASS five menu controls and offline edition P4 RC7
+820 1180 PASS five menu controls and offline edition P4 RC7
+800 360 PASS five menu controls and offline edition P4 RC7
+1280 800 PASS five menu controls and offline edition P4 RC7
+PASS cached play, allocation feedback, reopen, map, name
+summary 3 of 15
+PASS two stories, archive, arrow, Escape, saved scroll 0 1145 same summary and game time, 3 persisted reads
+PASS reopened via 江湖, nested return, continued, 5 reads after reload, zero additional events or rewards

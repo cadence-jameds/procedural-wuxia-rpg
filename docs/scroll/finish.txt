@@ -1,0 +1,2 @@
+PASS dusk, initial mute, user enabled Web Audio oscillator starts 4 touching map label and stopping travel
+PASS night, six exits, two rubbings, one chest, no second claim

@@ -1,0 +1,16 @@
+Chromium 156.0.8078.79 { shaderMs: '17.40', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Walking to school
+Arrived 雲松武館 · 晨
+resume 1317 {"settlementId":"settlement.1797060573535.1797092974350","fromMs":1797060573535,"toMs":1797092974350,"actualElapsedMs":32400815,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799700,"jianghu":32400815},"hpGain":0,"mpGain":0,"trainingGains":[{"artId":"art.sword","levelBefore":1,"levelAfter":11,"xpGain":4147,"stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
+resume 1317 {"settlementId":"settlement.1797092975007.1797092975762","fromMs":1797092975007,"toMs":1797092975762,"actualElapsedMs":755,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":755},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 1339 {"settlementId":"settlement.1797092977470.1797093578179","fromMs":1797092977470,"toMs":1797093578179,"actualElapsedMs":600709,"appliedMsByActivity":{"hp":0,"meditation":4352,"training":0,"jianghu":600709},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 1472 {"settlementId":"settlement.1797093586300.1797095386929","fromMs":1797093586300,"toMs":1797095386929,"actualElapsedMs":1800629,"appliedMsByActivity":{"hp":424400,"meditation":0,"training":0,"jianghu":1800629},"hpGain":119,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+Walking to qingxi
+Arrived 青溪村 · 晨
+Walking to bamboo
+Arrived 聽竹林 · 晨
+resume 3867 {"settlementId":"settlement.1797095507285.1797181908173","fromMs":1797095507285,"toMs":1797181908173,"actualElapsedMs":86400888,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.7.0","jianghu.7.1","jianghu.7.2","jianghu.8.0","jianghu.11.0","jianghu.11.1","jianghu.11.2","jianghu.12.0","jianghu.15.0","jianghu.15.1","jianghu.15.2","jianghu.16.0"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
+Walking to school
+Arrived 雲松武館 · 晝
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory

@@ -1,0 +1,136 @@
+—— test ——
+Ran 16 tests in 0.514s
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+ℹ tests 170
+ℹ suites 0
+ℹ pass 170
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15922.843965
+—— browser ——
+Chromium 156.0.8078.79 { shaderMs: '29.90', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Arrived 雲松武館 · 晨
+Arrived 青溪村 · 晨
+Arrived 聽竹林 · 晨
+Arrived 雲松武館 · 晨
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory
+—— package ——
+Chromium 156.0.8078.79 first menu visible 603 ms
+Service worker at http://127.0.0.1:4298/sw.js
+390 844 PASS five menu controls and offline edition P5.1 RC3
+820 1180 PASS five menu controls and offline edition P5.1 RC3
+800 360 PASS five menu controls and offline edition P5.1 RC3
+1280 800 PASS five menu controls and offline edition P5.1 RC3
+PASS cached play, allocation feedback, reopen, map, name
+—— fullui ——
+390 844 2 PASS
+360 800 7 PASS
+412 915 3 PASS
+768 1024 8 PASS
+1440 900 11 PASS
+360 800 11 PASS
+1920 1080 1 PASS
+3440 1440 9 PASS
+390 844 20 PASS
+1440 900 20 PASS
+—— logUI ——
+390 { top: 8, gap: 0, n: 7 }
+390 { top: 69, gap: 0, n: 9 }
+停捲、最新、放大、終局 390 { top: 2718, gap: 0, n: 74 }
+1440 { top: 9, gap: 0, n: 7 }
+1440 { top: 81, gap: 0, n: 9 }
+停捲、最新、放大、終局 1440 { top: 2092, gap: 0, n: 74 }
+—— routes ——
+PASS 306 routes by actual movement 18237 ticks
+—— roadui ——
+PASS 雲松武館
+PASS 聽竹林
+PASS 白沙鎮
+PASS 葦渡山門
+PASS 洗劍池
+PASS 千葦迷林
+PASS 藥泉谷
+PASS 照雪山莊
+PASS 寒梅庭
+PASS 雪嶺古道
+PASS 回聲洞
+PASS 天池秘境
+PASS 斷霞嶺
+PASS 石渡
+PASS 澄江水寨
+PASS 聽潮臺
+PASS 怒濤崖
+PASS 青溪村
+—— upgrades ——
+PASS Pages RC7 5d14693 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC7 5d14693 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC7 5d14693 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC6 9447de9 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC10 cf5ad3d to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC1 bb47049 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC2 be83a61 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+PASS Pages RC3 f73b7c4 to P5.1 RC3 retained character, offline version and 臂力, 1 cache, 0 images
+—— import1 ——
+pre52 PASS original package -> RC3 import, exact backup, offline restart, potential
+—— import2 ——
+pre53 PASS original package -> RC3 import, exact backup, offline restart, potential
+—— 8hours ——
+{ level: 19, xp: 263 } 74314346
+—— fights ——
+全部 52800 28.897 22.8 5.9 57.85 94.184
+遠弱 3300 2.04 1.8 1.2 3.05 99.97
+野地 3300 5.657 5.5 4 7.75 99.818
+相近 3300 11.467 11.3 8.4 14.7 99.848
+同門 3300 13.766 13.55 10.9 16.55 97.758
+切磋 3300 19.809 19.45 13.75 26.65 85.061
+精英 3300 22.583 22.25 17.05 28.1 97.788
+考校 3300 23.659 23.25 20.3 27.85 91
+大比 3300 29.739 29.5 25.3 34.65 91.03
+怒濤 3300 50.874 50.85 45.1 57.75 99.758
+千葦 3300 43.777 43.2 38.2 49.7 95.242
+雪嶺 3300 55.719 55.4 49.7 62.75 97.242
+隱士 3300 55.64 55.5 42.2 68.65 99.152
+爭掌 3300 69.471 70.1 52.5 85.15 94.818
+對澄江 3300 18.92 18.5 13.45 24.8 90.939
+對葦渡 3300 18.708 18.55 13.45 24.45 85.576
+對照雪 3300 20.521 20.1 14.15 26.7 81.939
+—— size ——
+Source bytes 657707 runtime JSON bytes 163041
+dist/index.html 1605 743 549 412759a10aef16e74b8b43101ee33dafbe7b4bd2dda5690d0da0326df9fcc4db
+dist/sw.js 702 419 342 2dbc3fdf26a7b296723d69a248be8421a027ce5be6e847c8fb1076831bd18fff
+dist/assets/index-0fhnfVmB.js 406595 157617 128989 ad36bfd41a9b9aa8734f5a5e84223d32bf7cad20e792f82be7b64a2b917d907b
+dist/assets/index-X8_OJfr2.css 29873 8775 7843 32a2ff89f2d51a5711e8c95b11efead0660a8de307145d94244c55369148c8b5
+Build bytes raw / gzip / Brotli 438775 167554 137723
+T22 static asset/import checks 9755 paths [
+  {
+    id: 'source.p1_examples',
+    origin: 'original-p1',
+    status: 'original-design',
+    notes: 'P1 原創示範數值與名稱；未匯入上游素材。'
+  }
+]
+initial envelope bytes 39262 validate + SHA ms 31.366 journal 0
+10 active hours envelope bytes 46449 validate + SHA ms 5.057 journal 5
+1006 events envelope bytes 111515 validate + SHA ms 8.501 journal 200
+30-day catch-up n=100 ms median / max 1.112 2.693
+—— perf ——
+RC2 0 104.4 52.6 5271432
+RC3 0 109.5 86.5 5894856
+RC3 1 107.2 75.3 5803356
+RC2 1 116.9 91.3 5477712
+RC2 2 106.9 56.2 5704252
+RC3 2 115.2 52.3 4739648
+RC3 3 110.3 47.0 5788208
+RC2 3 87.0 53.0 5296216
+RC2 4 88.4 97.7 5734936
+RC3 4 89.5 88.5 6727604
+RC3 5 88.2 90.3 5364496
+RC2 5 105.2 42.3 5232056
+RC2 median loadMs mapTwoFramesMs usedHeapBytes [ 104.8, 54.6, 5386964 ]
+RC3 median loadMs mapTwoFramesMs usedHeapBytes [ 108.3, 80.9, 5795782 ]
+—— checksum ——
+Qingxi-P5.1-RC3.zip 168124 e4cde6b5c0f82515d6ea0a4e5612088a0b2f6a53e4a66649fe02a30e16b4db89

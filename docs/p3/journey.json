@@ -1,0 +1,442 @@
+{
+  "seed": "qingxi-e2e",
+  "tick": 6266,
+  "quests": {
+    "quest.visit_school": {
+      "questId": "quest.visit_school",
+      "instanceId": "task.1",
+      "state": "completed",
+      "objectiveProgress": [
+        1
+      ],
+      "acceptedTick": 25,
+      "rewardEventId": "reward.quest.visit_school"
+    },
+    "quest.bandit": {
+      "questId": "quest.bandit",
+      "instanceId": "task.3",
+      "state": "completed",
+      "objectiveProgress": [
+        1
+      ],
+      "acceptedTick": 1248,
+      "rewardEventId": "reward.quest.bandit"
+    }
+  },
+  "rewards": [
+    "reward.quest.visit_school",
+    "reward.battle.35",
+    "reward.quest.bandit"
+  ],
+  "summary": {
+    "settlementId": "settlement.1797060573535.1797092974350",
+    "fromMs": 1797060573535,
+    "toMs": 1797092974350,
+    "actualElapsedMs": 32400815,
+    "appliedMsByActivity": {
+      "hp": 0,
+      "meditation": 0,
+      "training": 28799700,
+      "jianghu": 32400815
+    },
+    "hpGain": 0,
+    "mpGain": 0,
+    "trainingGains": [
+      {
+        "artId": "art.sword",
+        "levelBefore": 1,
+        "levelAfter": 11,
+        "xpGain": 4147,
+        "stopReason": "duration"
+      }
+    ],
+    "eventIds": [
+      "jianghu.1.0",
+      "jianghu.2.0",
+      "jianghu.3.0",
+      "jianghu.4.0",
+      "jianghu.4.1"
+    ],
+    "slotsProcessed": 4,
+    "noNewEvents": false,
+    "clockWarning": false
+  },
+  "region": {
+    "threatByLocation": {
+      "loc.bamboo": 1
+    },
+    "visitor": {
+      "eventId": "jianghu.4.1",
+      "expiresSlot": 7,
+      "locationId": "loc.qingxi",
+      "actorId": "npc.merchant"
+    },
+    "notice": {
+      "eventId": "jianghu.3.0",
+      "expiresSlot": 7,
+      "locationId": "loc.school",
+      "questId": "quest.bandit"
+    }
+  },
+  "events": [
+    {
+      "eventId": "jianghu.1.0",
+      "slot": 1,
+      "ruleVersion": 1,
+      "kind": "arrival",
+      "locationId": "loc.qingxi",
+      "actorIds": [
+        "npc.merchant"
+      ],
+      "occurredEventClockMs": 7200000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "npc.merchant",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "kind": "stock",
+          "targetId": "item.herb",
+          "before": 2,
+          "after": 5
+        }
+      ],
+      "newsTemplateId": "log.arrival",
+      "newsParams": {},
+      "status": "history",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.2.0",
+      "slot": 2,
+      "ruleVersion": 1,
+      "kind": "threat",
+      "locationId": "loc.bamboo",
+      "actorIds": [
+        "npc.bandit"
+      ],
+      "occurredEventClockMs": 14400000,
+      "changes": [
+        {
+          "kind": "threat",
+          "targetId": "loc.bamboo",
+          "before": 0,
+          "after": 1
+        }
+      ],
+      "newsTemplateId": "log.threat",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.3.0",
+      "slot": 3,
+      "ruleVersion": 1,
+      "kind": "notice",
+      "locationId": "loc.school",
+      "actorIds": [
+        "npc.master"
+      ],
+      "occurredEventClockMs": 21600000,
+      "changes": [
+        {
+          "kind": "notice",
+          "targetId": "quest.bandit",
+          "before": 0,
+          "after": 1
+        }
+      ],
+      "newsTemplateId": "log.notice",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.4.0",
+      "slot": 4,
+      "ruleVersion": 1,
+      "kind": "expireVisitor",
+      "locationId": "loc.qingxi",
+      "actorIds": [],
+      "occurredEventClockMs": 28800000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "loc.qingxi",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "newsTemplateId": "log.expirevisitor",
+      "newsParams": {},
+      "status": "history",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.4.1",
+      "slot": 4,
+      "ruleVersion": 1,
+      "kind": "arrival",
+      "locationId": "loc.qingxi",
+      "actorIds": [
+        "npc.merchant"
+      ],
+      "occurredEventClockMs": 28800000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "npc.merchant",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "kind": "stock",
+          "targetId": "item.herb",
+          "before": 5,
+          "after": 8
+        }
+      ],
+      "newsTemplateId": "log.arrival",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    }
+  ],
+  "combat": [
+    [
+      0,
+      "你出身山居樵戶，今日來到青溪村。先向村民問路吧。"
+    ],
+    [
+      1357,
+      "江遙步隨柳影，向程師父使出「流雲劍法・穿柳式」！"
+    ],
+    [
+      1361,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1365,
+      "穿柳式・第1式〔閃避〕程師父側身閃避。"
+    ],
+    [
+      1366,
+      "拂塵掌〔命中〕江遙中招，氣血減少22。"
+    ],
+    [
+      1369,
+      "穿柳式・第2式〔命中〕程師父中招，氣血減少33。"
+    ],
+    [
+      1376,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1380,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1381,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      1385,
+      "破風式〔閃避〕程師父側身閃避。"
+    ],
+    [
+      1391,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1395,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1396,
+      "拂塵掌〔格擋〕江遙格擋，仍損失10點氣血。"
+    ],
+    [
+      1400,
+      "破風式〔命中〕程師父中招，氣血減少47。"
+    ],
+    [
+      1406,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1410,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1411,
+      "拂塵掌〔命中〕江遙中招，氣血減少20。"
+    ],
+    [
+      1415,
+      "破風式〔命中〕程師父中招，氣血減少43。"
+    ],
+    [
+      1421,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1425,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1426,
+      "拂塵掌〔命中〕江遙中招，氣血減少22。"
+    ],
+    [
+      1430,
+      "破風式〔命中〕程師父中招，氣血減少48。"
+    ],
+    [
+      1436,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1440,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1441,
+      "拂塵掌〔命中〕江遙中招，氣血減少21。"
+    ],
+    [
+      1445,
+      "破風式〔命中〕程師父中招，氣血減少42。"
+    ],
+    [
+      1451,
+      "程師父拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      1455,
+      "江遙斜引一縷清光，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      1456,
+      "拂塵掌〔命中〕江遙中招，氣血減少24。"
+    ],
+    [
+      1460,
+      "破風式〔命中〕程師父中招，氣血減少6。"
+    ],
+    [
+      1460,
+      "【切磋得勝】"
+    ],
+    [
+      3838,
+      "江遙步隨柳影，向山路匪徒使出「流雲劍法・穿柳式」！"
+    ],
+    [
+      3842,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3846,
+      "穿柳式・第1式〔命中〕山路匪徒中招，氣血減少34。"
+    ],
+    [
+      3847,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      3850,
+      "穿柳式・第2式〔命中〕山路匪徒中招，氣血減少34。"
+    ],
+    [
+      3857,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3861,
+      "江遙斜引一縷清光，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      3862,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      3866,
+      "破風式〔命中〕山路匪徒中招，氣血減少42。"
+    ],
+    [
+      3872,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3876,
+      "江遙斜引一縷清光，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      3877,
+      "拂塵掌〔招架〕江遙招架化解攻勢。"
+    ],
+    [
+      3881,
+      "破風式〔命中〕山路匪徒中招，氣血減少44。"
+    ],
+    [
+      3887,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3891,
+      "江遙斜引一縷清光，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      3892,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      3896,
+      "破風式〔命中〕山路匪徒中招，氣血減少46。"
+    ],
+    [
+      3902,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3906,
+      "江遙斜引一縷清光，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      3907,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      3911,
+      "破風式〔閃避〕山路匪徒側身閃避。"
+    ],
+    [
+      3917,
+      "山路匪徒拂袖進步，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      3921,
+      "江遙斜引一縷清光，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      3922,
+      "拂塵掌〔命中〕江遙中招，氣血減少24。"
+    ],
+    [
+      3926,
+      "破風式〔命中〕山路匪徒中招，氣血減少20。"
+    ],
+    [
+      3926,
+      "【勝出】"
+    ],
+    [
+      3926,
+      "拾得青葉草。"
+    ]
+  ]
+}

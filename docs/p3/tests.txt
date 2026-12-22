@@ -1,0 +1,67 @@
+
+> test
+> python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs
+
+test_clock (__main__.Contract.test_clock) ... ok
+test_combat_frozen (__main__.Contract.test_combat_frozen) ... ok
+test_damage (__main__.Contract.test_damage) ... ok
+test_event (__main__.Contract.test_event) ... ok
+test_events_long (__main__.Contract.test_events_long) ... ok
+test_hp_example (__main__.Contract.test_hp_example) ... ok
+test_idle (__main__.Contract.test_idle) ... ok
+test_invalid (__main__.Contract.test_invalid) ... ok
+test_meditation (__main__.Contract.test_meditation) ... ok
+test_partition (__main__.Contract.test_partition) ... ok
+test_prng (__main__.Contract.test_prng) ... ok
+test_reject_invalid_refs (__main__.Contract.test_reject_invalid_refs) ... ok
+test_schema (__main__.Contract.test_schema) ... ok
+test_stats (__main__.Contract.test_stats) ... ok
+test_training (__main__.Contract.test_training) ... ok
+test_training_cap (__main__.Contract.test_training_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.994s
+
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+✔ C1 structure and registries (12.018845ms)
+✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (29.351852ms)
+✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (12.917856ms)
+✔ T06 legal fallback and rejection (1.386424ms)
+✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (22.166821ms)
+✔ T02 opened chest stays empty on return (195.668503ms)
+✔ T18 full bag preserves pending quest and victory drop until enough space exists (15.590159ms)
+✔ C1 ordered inputs, passive growth and explicit realm confirmation (4.579279ms)
+✔ T04,T08,T25 v1 vectors and saturation (4.980508ms)
+✔ C1 offline projection + summary idle (2.535062ms)
+✔ C1 offline projection + summary meditation (2.174752ms)
+✔ C1 offline projection + summary training (11.000028ms)
+✔ C1 offline projection + summary rollback (2.829862ms)
+✔ C1 offline projection + summary events5h (3.819064ms)
+✔ T12–15 segmentation, bounded expiry and no inventory mutations (269.771287ms)
+✔ J1 100 seeds, each northern anchor reachable, cave exits stable and varied (31869.173484ms)
+✔ J4 J7 deterministic autonomous simulation and v1 migration, no offline actor simulation (85.194889ms)
+✔ J2 J3 J5 J6 澄江社 apprenticeship, letters and chain casts (45.41063ms)
+✔ J2 J3 J5 J6 葦渡門 apprenticeship, letters and chain casts (27.856048ms)
+✔ J2 J3 J5 J6 照雪莊 apprenticeship, letters and chain casts (37.740454ms)
+✔ J5 J6 no resale profit, bounded chain, actual trial and one relic (296.341681ms)
+state+events 2646ae064a926e49cb5b5de432073c728fc88521940c6759e3fb4132e2d14022
+✔ T01 headless replay under synthetic frame schedules (305.513584ms)
+✔ T06 T07 T11 all registered moves, guard break and cancelled retreat; force friendly cooldowns only in fixture (188.625147ms)
+✔ T06 illegal blade, protected zone, locked move, insufficient MP (1.070548ms)
+✔ T23 read-only news, expiry deferred for master, accepted quest survives (10.095667ms)
+✔ T17 round trip, corrupted bytes, unknown versions and malformed references (73.214399ms)
+✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (11134.177721ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33337.108146
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

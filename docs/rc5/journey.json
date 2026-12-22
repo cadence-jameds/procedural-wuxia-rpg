@@ -1,0 +1,438 @@
+{
+  "seed": "qingxi-e2e",
+  "tick": 919,
+  "quests": {
+    "quest.visit_school": {
+      "questId": "quest.visit_school",
+      "instanceId": "task.1",
+      "state": "completed",
+      "objectiveProgress": [
+        1
+      ],
+      "acceptedTick": 48,
+      "rewardEventId": "reward.quest.visit_school"
+    },
+    "quest.bandit": {
+      "questId": "quest.bandit",
+      "instanceId": "task.3",
+      "state": "completed",
+      "objectiveProgress": [
+        1
+      ],
+      "acceptedTick": 230,
+      "rewardEventId": "reward.quest.bandit"
+    }
+  },
+  "rewards": [
+    "reward.quest.visit_school",
+    "reward.battle.34",
+    "reward.quest.bandit"
+  ],
+  "summary": {
+    "settlementId": "settlement.1797100621866.1797133023252",
+    "fromMs": 1797100621866,
+    "toMs": 1797133023252,
+    "actualElapsedMs": 32401386,
+    "appliedMsByActivity": {
+      "hp": 0,
+      "meditation": 0,
+      "training": 28799600,
+      "jianghu": 32401386
+    },
+    "hpGain": 0,
+    "mpGain": 0,
+    "trainingGains": [
+      {
+        "artId": "art.sword",
+        "levelBefore": 1,
+        "levelAfter": 11,
+        "xpGain": 4147,
+        "stopReason": "duration"
+      }
+    ],
+    "eventIds": [
+      "jianghu.1.0",
+      "jianghu.2.0",
+      "jianghu.3.0",
+      "jianghu.4.0",
+      "jianghu.4.1"
+    ],
+    "slotsProcessed": 4,
+    "noNewEvents": false,
+    "clockWarning": false
+  },
+  "region": {
+    "threatByLocation": {
+      "loc.bamboo": 1
+    },
+    "visitor": {
+      "eventId": "jianghu.4.1",
+      "expiresSlot": 7,
+      "locationId": "loc.qingxi",
+      "actorId": "npc.merchant"
+    },
+    "notice": {
+      "eventId": "jianghu.3.0",
+      "expiresSlot": 7,
+      "locationId": "loc.school",
+      "questId": "quest.bandit"
+    }
+  },
+  "events": [
+    {
+      "eventId": "jianghu.1.0",
+      "slot": 1,
+      "ruleVersion": 1,
+      "kind": "arrival",
+      "locationId": "loc.qingxi",
+      "actorIds": [
+        "npc.merchant"
+      ],
+      "occurredEventClockMs": 7200000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "npc.merchant",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "kind": "stock",
+          "targetId": "item.herb",
+          "before": 2,
+          "after": 5
+        }
+      ],
+      "newsTemplateId": "log.arrival",
+      "newsParams": {},
+      "status": "history",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.2.0",
+      "slot": 2,
+      "ruleVersion": 1,
+      "kind": "threat",
+      "locationId": "loc.bamboo",
+      "actorIds": [
+        "npc.bandit"
+      ],
+      "occurredEventClockMs": 14400000,
+      "changes": [
+        {
+          "kind": "threat",
+          "targetId": "loc.bamboo",
+          "before": 0,
+          "after": 1
+        }
+      ],
+      "newsTemplateId": "log.threat",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.3.0",
+      "slot": 3,
+      "ruleVersion": 1,
+      "kind": "notice",
+      "locationId": "loc.school",
+      "actorIds": [
+        "npc.master"
+      ],
+      "occurredEventClockMs": 21600000,
+      "changes": [
+        {
+          "kind": "notice",
+          "targetId": "quest.bandit",
+          "before": 0,
+          "after": 1
+        }
+      ],
+      "newsTemplateId": "log.notice",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.4.0",
+      "slot": 4,
+      "ruleVersion": 1,
+      "kind": "expireVisitor",
+      "locationId": "loc.qingxi",
+      "actorIds": [],
+      "occurredEventClockMs": 28800000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "loc.qingxi",
+          "before": 1,
+          "after": 0
+        }
+      ],
+      "newsTemplateId": "log.expirevisitor",
+      "newsParams": {},
+      "status": "history",
+      "read": false
+    },
+    {
+      "eventId": "jianghu.4.1",
+      "slot": 4,
+      "ruleVersion": 1,
+      "kind": "arrival",
+      "locationId": "loc.qingxi",
+      "actorIds": [
+        "npc.merchant"
+      ],
+      "occurredEventClockMs": 28800000,
+      "changes": [
+        {
+          "kind": "visitor",
+          "targetId": "npc.merchant",
+          "before": 0,
+          "after": 1
+        },
+        {
+          "kind": "stock",
+          "targetId": "item.herb",
+          "before": 5,
+          "after": 8
+        }
+      ],
+      "newsTemplateId": "log.arrival",
+      "newsParams": {},
+      "status": "active",
+      "read": false
+    }
+  ],
+  "combat": [
+    [
+      0,
+      "你出身山居樵戶，今日來到青溪村。先向村民問路吧。"
+    ],
+    [
+      384,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      387,
+      "程師父輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      389,
+      "破風式〔閃避〕程師父側身閃避。"
+    ],
+    [
+      392,
+      "拂塵掌〔命中〕江遙中招，氣血減少22。"
+    ],
+    [
+      399,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      402,
+      "程師父左袖一揚，右掌自袖底翻出，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      404,
+      "破風式〔命中〕程師父中招，氣血減少44。"
+    ],
+    [
+      407,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      414,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      417,
+      "程師父矮身穿步，反手一掌拂向腰間，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      419,
+      "破風式〔閃避〕程師父側身閃避。"
+    ],
+    [
+      422,
+      "拂塵掌〔格擋〕江遙格擋，仍損失10點氣血。"
+    ],
+    [
+      429,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      432,
+      "程師父輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      434,
+      "破風式〔命中〕程師父中招，氣血減少47。"
+    ],
+    [
+      437,
+      "拂塵掌〔命中〕江遙中招，氣血減少20。"
+    ],
+    [
+      444,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      447,
+      "程師父左袖一揚，右掌自袖底翻出，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      449,
+      "破風式〔命中〕程師父中招，氣血減少43。"
+    ],
+    [
+      452,
+      "拂塵掌〔命中〕江遙中招，氣血減少22。"
+    ],
+    [
+      459,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      462,
+      "程師父矮身穿步，反手一掌拂向腰間，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      464,
+      "破風式〔命中〕程師父中招，氣血減少48。"
+    ],
+    [
+      467,
+      "拂塵掌〔命中〕江遙中招，氣血減少21。"
+    ],
+    [
+      474,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向程師父使出「流雲劍法・破風式」！"
+    ],
+    [
+      477,
+      "程師父輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      479,
+      "破風式〔命中〕程師父中招，氣血減少37。"
+    ],
+    [
+      479,
+      "拂塵掌〔收勢〕此段攻勢已中止。"
+    ],
+    [
+      479,
+      "【切磋得勝】"
+    ],
+    [
+      701,
+      "江遙抖腕點出兩星寒芒，一高一低，向山路匪徒使出「流雲劍法・穿柳式」！"
+    ],
+    [
+      706,
+      "山路匪徒輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      709,
+      "穿柳式・第1式〔命中〕山路匪徒中招，氣血減少34。"
+    ],
+    [
+      711,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      713,
+      "穿柳式・第2式〔命中〕山路匪徒中招，氣血減少34。"
+    ],
+    [
+      721,
+      "山路匪徒矮身穿步，反手一掌拂向腰間，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      724,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      726,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      729,
+      "破風式〔命中〕山路匪徒中招，氣血減少42。"
+    ],
+    [
+      736,
+      "山路匪徒輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      739,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      741,
+      "拂塵掌〔招架〕江遙招架化解攻勢。"
+    ],
+    [
+      744,
+      "破風式〔命中〕山路匪徒中招，氣血減少44。"
+    ],
+    [
+      751,
+      "山路匪徒左袖一揚，右掌自袖底翻出，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      754,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      756,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      759,
+      "破風式〔命中〕山路匪徒中招，氣血減少46。"
+    ],
+    [
+      766,
+      "山路匪徒矮身穿步，反手一掌拂向腰間，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      769,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      771,
+      "拂塵掌〔閃避〕江遙側身閃避。"
+    ],
+    [
+      774,
+      "破風式〔閃避〕山路匪徒側身閃避。"
+    ],
+    [
+      781,
+      "山路匪徒輕縱半步，掌緣斜削而下，向江遙使出「青石掌・拂塵掌」！"
+    ],
+    [
+      784,
+      "江遙腳下一錯，劍鋒自下而上斜挑，向山路匪徒使出「流雲劍法・破風式」！"
+    ],
+    [
+      786,
+      "拂塵掌〔命中〕江遙中招，氣血減少24。"
+    ],
+    [
+      789,
+      "破風式〔命中〕山路匪徒中招，氣血減少20。"
+    ],
+    [
+      789,
+      "【勝出】"
+    ],
+    [
+      789,
+      "拾得青葉草。"
+    ]
+  ]
+}

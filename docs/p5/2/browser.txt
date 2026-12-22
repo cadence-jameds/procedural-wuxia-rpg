@@ -1,0 +1,21 @@
+
+> browser
+> node tests/browser.mjs
+
+Chromium 156.0.8078.79 { shaderMs: '22.60', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Arrived 雲松武館 · 晨
+resume 205 {"settlementId":"settlement.1797144387362.1797176788372","fromMs":1797144387362,"toMs":1797176788372,"actualElapsedMs":32401010,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799650,"jianghu":32401010},"hpGain":0,"mpGain":0,"trainingGains":[{"levelBefore":1,"levelAfter":26,"xpGain":7805,"artId":"art.sword","stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
+resume 205 {"settlementId":"settlement.1797176789011.1797176789938","fromMs":1797176789011,"toMs":1797176789938,"actualElapsedMs":927,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":927},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 230 {"settlementId":"settlement.1797176791846.1797177392804","fromMs":1797176791846,"toMs":1797177392804,"actualElapsedMs":600958,"appliedMsByActivity":{"hp":0,"meditation":4302,"training":0,"jianghu":600958},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 346 {"settlementId":"settlement.1797177400331.1797179201570","fromMs":1797177400331,"toMs":1797179201570,"actualElapsedMs":1801239,"appliedMsByActivity":{"hp":263386,"meditation":0,"training":0,"jianghu":1801239},"hpGain":74,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+Arrived 青溪村 · 晨
+Arrived 聽竹林 · 晨
+resume 506 {"settlementId":"settlement.1797179210630.1797265611836","fromMs":1797179210630,"toMs":1797265611836,"actualElapsedMs":86401206,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.6.0","jianghu.6.1","jianghu.7.0","jianghu.7.1","jianghu.10.0","jianghu.10.1","jianghu.10.2","jianghu.11.0","jianghu.13.0","jianghu.13.1","jianghu.15.0","jianghu.15.1","jianghu.16.0","jianghu.16.1"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
+Arrived 雲松武館 · 晨
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

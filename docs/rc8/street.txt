@@ -1,0 +1,11 @@
+PASS villager screen positions 60 porter tap 343.728813559322 305.9552542372882
+PASS locate and approach crane
+PASS 青溪村 tap to NPC visible (ms) 1979
+PASS 聽竹林 tap to NPC visible (ms) 1977
+PASS 雲松武館 tap to NPC visible (ms) 2177
+PASS 白沙鎮 tap to NPC visible (ms) 2929
+PASS 石渡 tap to NPC visible (ms) 2078
+PASS 藥泉谷 tap to NPC visible (ms) 3711
+PASS 斷霞嶺 tap to NPC visible (ms) 3117
+PASS 回聲洞 tap to NPC visible (ms) 3479
+PASS 天池秘境 tap to NPC visible (ms) 1418

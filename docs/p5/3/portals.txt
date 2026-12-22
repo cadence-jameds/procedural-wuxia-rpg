@@ -1,0 +1,3 @@
+PASS portal 390 844 joystick to edge, proximity, reverse, south, cancel, four hops
+PASS portal 820 1180 atlas east, reverse, south, cancel, four hops
+PASS portal 1280 800 atlas east, reverse, south, cancel, four hops

@@ -1,0 +1,79 @@
+
+> test
+> python reference/check.py && node reference/verify_vectors.mjs && node --test tests/*.test.mjs
+
+test_clock (__main__.Contract.test_clock) ... ok
+test_combat_frozen (__main__.Contract.test_combat_frozen) ... ok
+test_damage (__main__.Contract.test_damage) ... ok
+test_event (__main__.Contract.test_event) ... ok
+test_events_long (__main__.Contract.test_events_long) ... ok
+test_hp_example (__main__.Contract.test_hp_example) ... ok
+test_idle (__main__.Contract.test_idle) ... ok
+test_invalid (__main__.Contract.test_invalid) ... ok
+test_meditation (__main__.Contract.test_meditation) ... ok
+test_partition (__main__.Contract.test_partition) ... ok
+test_prng (__main__.Contract.test_prng) ... ok
+test_reject_invalid_refs (__main__.Contract.test_reject_invalid_refs) ... ok
+test_schema (__main__.Contract.test_schema) ... ok
+test_stats (__main__.Contract.test_stats) ... ok
+test_training (__main__.Contract.test_training) ... ok
+test_training_cap (__main__.Contract.test_training_cap) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.862s
+
+OK
+PASS: independent JS PRNG, FNV-1a, five draws, 5 damage and 5 training vectors. Offline JSON vectors available for P2 runtime comparison.
+✔ RC guide follows orders and transmission without modifying the book (26.914429ms)
+✔ RC assessment checks master, HP, battle identity and once per active day through save & reload (109.947723ms)
+✔ C1 structure and registries (10.325807ms)
+✔ T03 T07 approach, defeat, spar, retreat, no duplicate resolution (42.842531ms)
+✔ T05 T11 T23 two stages, cancellation, frozen battle and journal isolation (21.357495ms)
+✔ T06 legal fallback and rejection (5.642639ms)
+✔ T18 T25 buy/sell, learn, quest once, no overflow or free MP (16.063598ms)
+✔ T02 opened chest stays empty on return (130.225106ms)
+✔ T18 full bag preserves pending quest and victory drop until enough space exists (7.826814ms)
+✔ C1 ordered inputs, passive growth and explicit realm confirmation (1.427329ms)
+✔ T04,T08,T25 v1 vectors and saturation (3.675763ms)
+✔ C1 offline projection + summary idle (2.095908ms)
+✔ C1 offline projection + summary meditation (22.79553ms)
+✔ C1 offline projection + summary training (12.605022ms)
+✔ C1 offline projection + summary rollback (6.761635ms)
+✔ C1 offline projection + summary events5h (1.109352ms)
+✔ T12–15 segmentation, bounded expiry and no inventory mutations (472.91856ms)
+✔ J1 100 seeds, each northern anchor reachable, cave exits stable and varied (270.981621ms)
+✔ J4 J7 deterministic autonomous simulation and v1 migration, no offline actor simulation (189.044397ms)
+✔ J2 J3 J5 J6 澄江社 apprenticeship, letters and chain casts (43.822336ms)
+✔ J2 J3 J5 J6 葦渡門 apprenticeship, letters and chain casts (27.312226ms)
+✔ J2 J3 J5 J6 照雪莊 apprenticeship, letters and chain casts (41.891042ms)
+✔ J5 J6 no resale profit, bounded chain, actual trial and one relic (201.66575ms)
+✔ 九地經陣紋抵達，舊路徑取消，沒有跳時或領賞 (125.940141ms)
+✔ 地名、舊版世界、閉關、打坐與交手限制 (40.31946ms)
+✔ 巡行可存讀、可停談、離線不走路，九地接引人不離交談範圍 (57.160701ms)
+✔ 十一招、拂塵三式及穿柳二擊各有不同定勢，收招回復 (3.888063ms)
+✔ 十對傳送點雙向靠近、穩定落地與區域隔離 (117.415865ms)
+✔ 多站保存與停止，離線不代走，拒絕未登錄目的地 (95.647695ms)
+✔ 舊路中途存檔校驗後安全返回，擴大可走範圍 (68.755246ms)
+✔ 舊輿圖北境行走中遷移一次，保留傳送站、角色與路徑 (18.375458ms)
+✔ 九區各有比例與輪廓，長軸兩端相距 120 公尺，邊界隔離 (454.493359ms)
+✔ 九區從長軸兩端引路回中心，行至半途重載，經過其他陣心不停靠 (477.607726ms)
+state+events b8a5ede79c35fcbae52b46c96c09eabc358d4a26cd53b720ed0c1ef8d4974bfb
+✔ T01 headless replay under synthetic frame schedules (251.460297ms)
+✔ T06 T07 T11 all registered moves, guard break and cancelled retreat; force friendly cooldowns only in fixture (207.405182ms)
+✔ T06 illegal blade, protected zone, locked move, insufficient MP (4.23282ms)
+✔ T23 read-only news, expiry deferred for master, accepted quest survives (16.849384ms)
+✔ T17 round trip, corrupted bytes, unknown versions and malformed references (72.492772ms)
+✔ T02 BFS across 100 worlds, reload chunks out of order, walk back (5969.03126ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8653.22962
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

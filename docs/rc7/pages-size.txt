@@ -1,0 +1,5 @@
+index.html 1647
+sw.js 861
+assets/index-CTitcrUe.css 19486
+assets/index-DEW-ZNro.js 231845
+Pages bytes raw / gzip / Brotli 253839 86507 71866

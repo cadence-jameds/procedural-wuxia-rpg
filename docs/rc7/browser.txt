@@ -1,0 +1,12 @@
+Chromium 156.0.8078.79 { shaderMs: '27.80', backend: 'webgl2' }
+Offline cold navigation after closing first page
+Arrived 雲松武館 · 晨
+resume 229 {"settlementId":"settlement.1797128468877.1797160870025","fromMs":1797128468877,"toMs":1797160870025,"actualElapsedMs":32401148,"appliedMsByActivity":{"hp":0,"meditation":0,"training":28799650,"jianghu":32401148},"hpGain":0,"mpGain":0,"trainingGains":[{"artId":"art.sword","levelBefore":1,"levelAfter":11,"xpGain":4147,"stopReason":"duration"}],"eventIds":["jianghu.1.0","jianghu.2.0","jianghu.3.0","jianghu.4.0","jianghu.4.1"],"slotsProcessed":4,"noNewEvents":false,"clockWarning":false}
+resume 229 {"settlementId":"settlement.1797160871570.1797160872691","fromMs":1797160871570,"toMs":1797160872691,"actualElapsedMs":1121,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":1121},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 252 {"settlementId":"settlement.1797160875198.1797161476231","fromMs":1797160875198,"toMs":1797161476231,"actualElapsedMs":601033,"appliedMsByActivity":{"hp":0,"meditation":4302,"training":0,"jianghu":601033},"hpGain":0,"mpGain":4,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+resume 381 {"settlementId":"settlement.1797161484999.1797163286057","fromMs":1797161484999,"toMs":1797163286057,"actualElapsedMs":1801058,"appliedMsByActivity":{"hp":338486,"meditation":0,"training":0,"jianghu":1801058},"hpGain":95,"mpGain":0,"trainingGains":[],"eventIds":[],"slotsProcessed":0,"noNewEvents":true,"clockWarning":false}
+Arrived 青溪村 · 晨
+Arrived 聽竹林 · 晨
+resume 573 {"settlementId":"settlement.1797163296841.1797249698083","fromMs":1797163296841,"toMs":1797249698083,"actualElapsedMs":86401242,"appliedMsByActivity":{"hp":0,"meditation":0,"training":0,"jianghu":86400000},"hpGain":0,"mpGain":0,"trainingGains":[],"eventIds":["jianghu.7.0","jianghu.7.1","jianghu.7.2","jianghu.8.0","jianghu.11.0","jianghu.11.1","jianghu.11.2","jianghu.12.0","jianghu.15.0","jianghu.15.1","jianghu.15.2","jianghu.16.0"],"slotsProcessed":12,"noNewEvents":false,"clockWarning":false}
+Arrived 雲松武館 · 晨
+PASS offline journey, touch, transactions, timed settlements, battle resume and victory

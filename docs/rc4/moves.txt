@@ -1,0 +1,12 @@
+move.dust 命中 −29 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.stone 命中 −49 9 山路匪徒空門乍露！
+move.wind 命中 −37 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.cloud 命中 −51 8 回雲式〔命中〕山路匪徒中招，氣血減少51。
+move.willow 命中 −31 9 穿柳式・第1式〔命中〕山路匪徒中招，氣血減少31。
+move.tide 命中 −31 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.tide.return 命中 −49 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.reed 命中 −38 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.reed.return 命中 −62 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.plum 命中 −31 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+move.plum.return 命中 −51 6 拂塵掌〔命中〕無名俠客中招，氣血減少21。
+PASS 11 moves, visible damage, journal, MP and HP match
