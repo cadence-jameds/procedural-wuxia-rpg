@@ -252,7 +252,7 @@ function riverPage() {
   };
   show(
     "river",
-    titles[route] ?? issue.chapterTitle,
+    titles[route] ?? "江湖恩仇",
     (q.notice && route !== "encounter"
       ? '<p class="seal">' + safe(q.notice) + "</p>"
       : "") + render(s, folio),
@@ -324,7 +324,7 @@ function show(
     ["npc", "settings", "news", "bag", "explore"].includes(name)
       ? btn(
           "river:" + (name === "npc" ? "person:" + selected : "home"),
-          name === "npc" ? "江湖往來 · 查看人物" : issue.chapterTitle,
+          name === "npc" ? "江湖往來 · 查看人物" : "江湖恩仇",
         )
       : "") +
     (playing && name === "npc" && duty(s) && close(s, selected)
@@ -353,7 +353,7 @@ function home() {
     btn("settings", "遊戲設定"),
   ];
   cover.innerHTML =
-    '<canvas aria-hidden="true"></canvas><h1>青溪行記</h1><small class="edition">' +
+    '<canvas aria-hidden="true"></canvas><div class="rills"></div><h1>青溪行記</h1><small class="edition">' +
     esc(issue.version) +
     `</small><div class="front ${issue.theme.ornament}" style="--chapter:${issue.theme.ink}"><div class="chapter">${issue.chapterTitle}</div><div class="poem">${issue.chapterPoem}</div>` +
     actions.join("") +
@@ -1353,7 +1353,6 @@ function settings() {
       (playing && kit(s) ? btn("leaf:all", "江湖指南") : "") +
       Object.entries({
         quiet: "靜音（取消勾選即可聆聽）",
-        low: "低畫質",
         reduced: "減少動態",
         hat: "佩戴斗笠",
       })
@@ -1368,6 +1367,15 @@ function settings() {
             "</label>",
         )
         .join("") +
+      '<label>畫質　<select id="quality">' +
+      ["低畫質", "標準畫質", "高畫質"]
+        .map((name, i) =>
+          '<option value="' + i + '"' +
+          (i === (view.settings.low ? 0 : view.settings.high ? 2 : 1) ? " selected" : "") +
+          ">" + name + "</option>",
+        )
+        .join("") +
+      "</select></label>" +
       '<details class="soundmix"><summary>琴簫與聲響 · 音量調整</summary>' +
       Object.entries({
         master: "總音量",
@@ -1476,6 +1484,9 @@ panel.oninput = (e) => {
   else if (k) {
     view.settings[k] = el.checked;
     if (k === "quiet") view.sound(true);
+  } else if (el.id === "quality") {
+    view.settings.low = el.value === "0";
+    view.settings.high = el.value === "2";
   } else if (el.id === "zoom") zoom = Number(el.value);
   else if (el.id === "font") font = Number(el.value);
   else return;

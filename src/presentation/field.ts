@@ -1,6 +1,6 @@
 import { court } from "./courts.ts";
 import { siteAt } from "../content/gates.ts";
-import { brushes, paper, type Paper } from "./ink.ts";
+import { brushes, nib, paper, type Paper } from "./ink.ts";
 import { seed, next } from "../core/math.ts";
 import { landmark } from "./landmarks.ts";
 import { landscape } from "./village.ts";
@@ -13,8 +13,11 @@ import { npc, loc } from "../content/data.ts";
 import type { GameSave } from "../content/types.ts";
 
 const { abs, min, max, round, floor, ceil } = Math;
-export const pitch = 0.68,
-  lift = Math.sqrt(1 - pitch * pitch);
+import { pitch, lift, groundY, climbs } from "../world/relief.ts";
+export { pitch, lift };
+import { district } from "./scrollwork.ts";
+import { garden } from "./garden.ts";
+import { terraces } from "./crags.ts";
 // Rings are fixed in world space. The same anchors drive input and simulation.
 export function seal(
   g: Paper,
@@ -64,7 +67,7 @@ function meadow(world: string, index: number) {
   c.height = 256;
   const g = c.getContext("2d")!,
     { r, dot, line } = brushes(g, seed(world, "meadow", index));
-  g.fillStyle = "#b9c1a5";
+  g.fillStyle = "#e7e5d3";
   g.fillRect(0, 0, 384, 256);
   for (let i = 0; i < 720; i++) {
     const x = r(0, 384),
@@ -73,9 +76,10 @@ function meadow(world: string, index: number) {
       h = r(0.5, 18);
     for (const dx of [0, x < 192 ? 384 : -384])
       for (const dy of [0, y < 128 ? 256 : -256])
-        dot(x + dx, y + dy, w, h, i % 3 ? "#fff6dc0e" : "#355d5217", -0.22);
+        if (x + dx >= -60 && x + dx <= 444 && y + dy >= -36 && y + dy <= 292)
+          dot(x + dx, y + dy, w, h, i % 3 ? "#fffdf410" : "#607f7914", -0.22);
   }
-  for (let j = 0; j < 870; j++) {
+  for (let j = 0; j < 390; j++) {
     const x = r(0, 384),
       y = r(0, 256);
     line(
@@ -87,7 +91,22 @@ function meadow(world: string, index: number) {
       j % 2 ? "#243f363e" : "#fff9da88",
     );
   }
-  paper(g, 384, 256, 0.92);
+  for (let j = 0; j < 22; j++) {
+    const x = r(36, 345),
+      y = r(20, 236);
+    nib(
+      g,
+      712 + j,
+      x,
+      y,
+      x + r(-30, 30),
+      y + r(-6, 6),
+      r(-5, 5),
+      r(0.4, 4),
+      "#607f7922",
+      0.74,
+    );
+  }
   return c;
 }
 
@@ -97,15 +116,18 @@ export function field() {
   const plates = () => ({ place: "", land: landscape(), bank: riverbank() });
   let active = plates(),
     previous = plates();
-  const scroll = document.createElement("canvas"),
-    ctx = scroll.getContext("2d")!;
+  // Current view plus two return views. Never retain an oversized extra.
+  type View = { key: string; x: number; z: number; sheet: HTMLCanvasElement };
+  const views: View[] = [];
+  let scroll: HTMLCanvasElement;
+  const pixels = (v: View) => v.sheet.width * v.sheet.height;
   let fabric: HTMLCanvasElement[] = [];
   let key = "",
     world = "",
     x0 = 0,
     z0 = 0;
   function rebuild(s: GameSave, S: number, low: boolean) {
-    const g = ctx,
+    const g = scroll.getContext("2d")!,
       w = scroll.width,
       h = scroll.height;
     if (world !== s.worldSeed || !fabric.length) {
@@ -139,7 +161,7 @@ export function field() {
       "loc.market": "#b9a47777",
       "loc.ferry": "#43888552",
       "loc.valley": "#87a85747",
-      "loc.ridge": "#9b50454d",
+      "loc.ridge": "#607F7934",
       "loc.summit": "#cee9f3aa",
     };
     const tint = siteAt(place);
@@ -164,6 +186,13 @@ export function field() {
       g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     }
 
+    g.fillStyle =
+      place === "loc.bamboo"
+        ? "#5e9c8bb0"
+        : place === "loc.cavern"
+          ? "#1d3644c4"
+          : "#f3efdf87";
+    g.fillRect(x0 - rx, z0 - rz, 2 * rx, 2 * rz);
     const plants: {
       x: number;
       z: number;
@@ -189,25 +218,28 @@ export function field() {
             z > z0 + rz + 9
           )
             continue;
+          const visible = abs(x - x0) <= rx + 1 && abs(z - z0) <= rz + 1;
+          if (!visible && a >= (bamboo ? 6 : 3)) continue;
           // Town squares are reserved by the same world geometry.
           const d = clearance(round(x * 1000), round(z * 1000)) / 1000;
           if (d < 0) {
+            if (!visible) continue;
             if (f < 0.18)
               dot(
                 x,
                 z,
                 0.09 + 0.19 * b,
                 0.044 + m * 0.06,
-                "#96846651",
+                "#80735f32",
                 f - 0.18,
               );
             else if (f < 0.67)
-              line(x, z, x + 0.23 * m, z - 0.08 * b, 0.021, "#6f594447");
+              line(x, z, x + 0.23 * m, z - 0.08 * b, 0.021, "#6f594423");
             else dot(x, z, 0.24 * m, 0.07 * b, "#fff9e388");
           } else {
-            if (f < 0.38)
+            if (visible && f < 0.38)
               dot(x, z, 0.29 + m * 0.48, 0.13 + b * 0.32, "#34584c21", m - 0.6);
-            if (!low || a % 3 === 0) {
+            if (visible && (!low || a % 3 === 0)) {
               const size = 0.09 + m * 0.22;
               for (let v = -1; v <= 1; v++)
                 line(
@@ -234,19 +266,25 @@ export function field() {
           }
         }
       }
-    const site = siteAt(place);
-    if (!site) active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
+    const site = siteAt(place),
+      k = place.slice(4),
+      custom = k !== "school";
+    if (!site && !custom)
+      active.bank(g, place, world, stone ? "#d0cbc0" : "#e2d5bb");
     const home = loc[place];
     g.beginPath();
     for (const [x, z] of areas[place].coast)
-      g.lineTo(home.anchorX / 1000 + x, home.anchorZ / 1000 + z);
+      g.lineTo(
+        home.anchorX / 1000 + x,
+        home.anchorZ / 1000 + groundY(k, x, z) / pitch,
+      );
     g.closePath();
     g.strokeStyle = "#384b4380";
     g.lineWidth = 1;
     g.lineJoin = "round";
     g.stroke();
     g.rect(x0 - rx - 1, z0 - rz - 1, rx * 2 + 2, rz * 2 + 2);
-    g.fillStyle = "#142e29bc";
+    g.fillStyle = "#9db5b1d8";
     g.fill("evenodd");
     g.restore();
     const nearby = map(s).nearby(
@@ -255,6 +293,7 @@ export function field() {
       ceil((max(rx, rz) + 9) * 1000),
     );
     for (const p of nearby) {
+      if (climbs[k] && p.zMm < home.anchorZ) continue;
       const n = seed(world, p.id);
       plants.push({
         x: p.xMm / 1000,
@@ -270,9 +309,22 @@ export function field() {
       if (abs(x - x0) > rx + 4 || z - z0 > rz + 9 || z - z0 < -rz - 2) continue;
       const px = sx(x),
         py =
-          sy(z) -
-          (lift * height(world, round(x * 1000), round(z * 1000), true) * S) /
-            1000;
+          sy(home.anchorZ / 1000) +
+          S *
+            groundY(
+              place.slice(4),
+              x - home.anchorX / 1000,
+              z - home.anchorZ / 1000,
+            );
+      // Conservative union of stamp and shadow in projected pixels.
+      const m = S * k;
+      if (
+        py + m * 1.6 < -1 ||
+        py - m * 5 > h + 1 ||
+        px + m * 5 < -1 ||
+        px - m * 5 > w + 1
+      )
+        continue;
       dot(
         px - S * k * 0.41,
         py + S * k * 0.14,
@@ -285,16 +337,56 @@ export function field() {
     }
     const hx = sx(home.anchorX / 1000),
       hy = sy(home.anchorZ / 1000 - 8.4);
-    if (site)
+    g.save();
+    g.translate(hx, sy(home.anchorZ / 1000));
+    g.scale(S, S);
+    terraces(
+      g,
+      s,
+      place.slice(4),
+      x0 - home.anchorX / 1000,
+      z0 - home.anchorZ / 1000,
+      rx,
+      rz,
+    );
+    g.restore();
+    if (site && [1, 3, 5].includes(site.i))
       court(g, site, world, hx, sy(home.anchorZ / 1000), S, active.land);
-    else if (abs(hx - w / 2) < w / 2 + 11 * S && hy > -2 * S && hy < h + 3 * S)
+    else if (
+      !custom &&
+      abs(hx - w / 2) < w / 2 + 11 * S &&
+      hy > -2 * S &&
+      hy < h + 3 * S
+    )
       landmark(g, place, world, hx, hy, S);
+    g.save();
+    g.translate(hx, sy(home.anchorZ / 1000));
+    g.scale(S, S);
+    if (
+      abs(hx - w / 2) < w / 2 + 50 * S &&
+      abs(sy(home.anchorZ / 1000) - h / 2) < h / 2 + 32 * S
+    )
+      district(g, k, world, low);
+    g.restore();
     for (const p of buildings) {
       const px = sx(p.xMm / 1000),
         py = sy(p.zMm / 1000);
       if (px < -4 * S || px > w + 4 * S || py < -S || py > h + 6 * S) continue;
-      active.land.hall(g, px, py, S, p.right);
+      g.save();
+      g.translate(px, py + S * 1.04);
+      g.scale(S, S);
+      const title =
+        place === "loc.qingxi"
+          ? "青溪"
+          : place === "loc.school"
+            ? "雲松"
+            : p.right
+              ? "百草堂"
+              : "來福客棧";
+      garden(g, seed(world, title)).house(0, 0, 0.96, title);
+      g.restore();
     }
+    paper(g, w, h, 0.82, hx, sy(home.anchorZ / 1000));
     if (!s.worldDeltas.some((d) => d.id === "chest.qingxi")) {
       g.save();
       g.translate(sx(-2.5), sy(1.5));
@@ -334,7 +426,7 @@ export function field() {
       S,
       s.worldSeed,
       place,
-      s.worldDeltas.length,
+      s.worldDeltas.some((d) => d.id === "chest.qingxi"),
       low,
     ].join();
     const mx = X / 1000,
@@ -343,10 +435,40 @@ export function field() {
       key = version;
       x0 = mx;
       z0 = mz;
-      scroll.width = w + ceil(6.4 * S);
-      scroll.height = h + ceil(6.4 * S * pitch);
-      active.land.prepare(seed(s.worldSeed, "brush"), place);
-      rebuild(s, S, low);
+      const index = views.findIndex(
+        (v) => v.key === key && abs(v.x - mx) <= 3 && abs(v.z - mz) <= 3,
+      );
+      if (index >= 0) {
+        const [view] = views.splice(index, 1);
+        views.unshift(view);
+        x0 = view.x;
+        z0 = view.z;
+        scroll = view.sheet;
+      } else {
+        const sw = w + ceil(6.4 * S),
+          sh = h + ceil(6.4 * S * pitch);
+        let spare: HTMLCanvasElement | undefined;
+        while (
+          views.length &&
+          (views.length >= 3 ||
+            views.reduce((a, v) => a + pixels(v), sw * sh) > 12000000)
+        ) {
+          const sheet = views.pop()!.sheet;
+          if (sheet.width === sw && sheet.height === sh && !spare)
+            spare = sheet;
+          else sheet.width = 0;
+        }
+        scroll = spare ?? document.createElement("canvas");
+        if (spare && typeof scroll.getContext("2d")!.reset === "function")
+          scroll.getContext("2d")!.reset();
+        else {
+          scroll.width = sw;
+          scroll.height = sh;
+        }
+        active.land.prepare(seed(s.worldSeed, "brush"), place);
+        rebuild(s, S, low);
+        views.unshift({ key, x: x0, z: z0, sheet: scroll });
+      }
     }
     const x = (scroll.width - w) / 2 + (mx - x0) * S,
       z = (scroll.height - h) / 2 + (mz - z0) * S * pitch;
@@ -373,7 +495,7 @@ export function compass(el: HTMLCanvasElement | null) {
       angle,
       m?.targetX,
       m?.targetZ,
-      s.worldDeltas.length,
+      s.worldDeltas.some((d) => d.id === "chest.qingxi"),
       s.book?.gates?.pins,
       s.book?.gates?.found.length,
       floor(s.activeTick / 6),

@@ -265,7 +265,7 @@ export function migrateSave(raw: unknown, target = 1) {
   const world = map(s);
   let legacy: ReturnType<typeof map> | undefined;
   const validCell = (x: number, z: number) =>
-    world.walkable(x, z) ||
+    world.legacyCell(x, z) ||
     (!!book &&
       !book.atlas &&
       !book.destination &&

@@ -1958,13 +1958,14 @@ dialog button {
 }
 .front .chapter {
   font:
-    bold clamp(20px, 3.4vh, 36px)/1.4 KaiTi,
+    bold clamp(15px, min(2vw, 2.9vh), 32px)/1.4 KaiTi,
     "DFKai-SB",
     serif;
   color: var(--chapter);
   margin-bottom: 0.3em;
   gap: 0.42em;
-  letter-spacing: 0.42em;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
 }
 .poem {
   font-size: clamp(14px, 1.95vh, 22px);
@@ -2045,7 +2046,7 @@ dialog button {
   }
   .front .chapter {
     gap: 0.23em;
-    font-size: clamp(19px, 2.9vh, 28px);
+    font-size: clamp(16px, min(4.95vw, 2.9vh), 28px);
   }
   .poem {
     width: 9em;
@@ -2105,3 +2106,21 @@ dialog button {
  #game.duel #quick button{font-size:13px;line-height:16px;padding:2px 1px;width:100%;letter-spacing:0;white-space:nowrap}
  #game.duel #quick .fair{width:100%;text-align:center;padding:0;line-height:44px}
 }
+
+/* 墨韻江湖 · 古絹、木軸與行水 */
+.rills {position:absolute;pointer-events:none;inset:78% 0 0;opacity:.59;mask-image:radial-gradient(ellipse at 51% 41%,#111,transparent 72%);background:repeating-linear-gradient(178deg,transparent 0 6px,#fffff4a6 7px,transparent 8px 15px);animation:rills 14s linear infinite}
+@keyframes rills{to{background-position:0 45px}}
+body[data-hour=dawn] #scene:after{background:linear-gradient(145deg,#ffdd8f28,transparent 55%,#4356601a)}
+body[data-hour=dusk] #scene:after{background:linear-gradient(130deg,#40315049,#b9491245 42%,#fbad3837)}
+body[data-hour=night] #scene:after{background:linear-gradient(145deg,#17245790,#142c5a56,#091735a3)}
+#scene:after{box-shadow:inset 0 0 9vw #192d3426}
+#shade article {border-block:5px solid #503826;outline:1px solid #bf9a60;outline-offset:-5px;background-color:#f4f0e2;box-shadow:0 12px 58px #10191d66}
+#panel h3,.gazette h3{letter-spacing:.09em;color:#643b2f;border-bottom:1px solid #ad874766}
+#panel button:not(.slot){border-radius:2px}
+#panel .primary,#prologue .primary{background:linear-gradient(135deg,#1d4d48,#20383d);color:#fff7d7;box-shadow:inset 0 0 0 2px #e8c88b55}
+#hero,#enemy,#log{border-block-color:#be9b61;color:#fff3db}
+#cover .edition{font-size:clamp(12px,1.6vh,18px);letter-spacing:.045em;padding:.2em .65em;background:#172f35bc;text-shadow:none}
+.roads .chosen{animation:goldstream 1.5s linear infinite;stroke:#bb8019}
+@keyframes goldstream{to{stroke-dashoffset:-24}}
+.still .roads .chosen,.still .rills{animation:none}
+@media(prefers-reduced-motion:reduce){.roads .chosen,.rills{animation:none}}
